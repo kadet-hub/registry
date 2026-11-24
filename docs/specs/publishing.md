@@ -151,7 +151,20 @@ since the documented package API has no visibility call.
   version has no `<version>` tag. A single verify job MUST run the sign
   job's checks of PUB-1, PUB-2 and PUB-15 on every other entry the build
   job built, and MUST NOT push or tag. The index job MUST NOT run unless
-  the verify job succeeded and the sign jobs succeeded or were skipped.
+  the build and verify jobs succeeded and the sign jobs succeeded, failed
+  or were skipped. It MUST NOT run after a cancelled sign job.
+
+  A failed sign job holds back only its own entry. Its last step sets the
+  `<version>` tag, after the push and the attestations (PUB-2), so a job
+  that fails leaves no tag, and the index job, which collects tagged and
+  attested versions only (PUB-4), lists every other version and leaves
+  this one out. The next run finds it untagged and signs it again. Until
+  this change one failed sign job also held back the index, and with it
+  every other new version, every yank (PUB-11), the catalog and the site.
+  The run of 5fc4bdc on 2026-11-23 stopped there after `sign
+  (recipes/keycloak)` could not download `actions/download-artifact`. The
+  run still ends red. A cancelled sign job stops the index, because
+  cancelling a run is a deliberate stop.
 
   Until this change the matrix held every entry. For a tagged version a
   sign job only compared the tar and checked the tag's attestation, in 3
@@ -196,7 +209,7 @@ since the documented package API has no visibility call.
     (`BuildAll.test_only_untagged_versions_reach_the_sign_matrix`,
     `VerifyPublished`); manual: the first release run after the merge
     without a new version runs no sign job
-  - Since: this change
+  - Since: #721, this change
 
 - PUB-3: Every published artifact MUST carry a GitHub artifact attestation
   (SLSA provenance) from the release workflow. The documented verification
