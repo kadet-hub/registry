@@ -20,8 +20,9 @@
   {{- $title = printf "%s · Kapitan generator · kadet-hub" .name -}}
   {{- if gt (len $title) 65 }}{{ $title = printf "%s · Kapitan generator" .name }}{{ end -}}
   {{- $out := cond (in .tags "kubernetes") "Kubernetes manifests" (cond (in .tags "terraform") "Terraform JSON" "") -}}{{/* CAT-11: the output the tag's gate evidence checks */}}
+  {{- if and (in .tags "kubernetes") (in .tags "terraform") }}{{ $out = "Kubernetes manifests and Terraform JSON" }}{{ end -}}
   {{- if and $out (in .tags "clusters") }}{{ $out = "cluster config" }}{{/* CAT-11: kind, k3d, talos write a cluster */}}
-  {{- else if and (in .tags "kubernetes") (strings.Contains (lower .name) "kubernetes") }}{{ $out = "manifests" }}{{ end -}}
+  {{- else if and (in .tags "kubernetes") (strings.Contains (lower .name) "kubernetes") }}{{ $out = strings.TrimPrefix "Kubernetes " $out }}{{ end -}}
   {{- with $out -}}
     {{- $t := printf "%s %s from a Kapitan generator" $g.name . -}}
     {{- if gt (len $t) 65 }}{{ $t = printf "%s %s from Kapitan" $g.name . }}{{ end -}}
