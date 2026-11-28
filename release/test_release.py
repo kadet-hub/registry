@@ -1022,11 +1022,12 @@ class VerifyPublished(unittest.TestCase):
                 self.assertIn(message, log)
 
     def test_index_waits_for_the_verify_job(self):
+        # A failed sign job holds back only its own entry; a cancelled one stops the index (PUB-16).
         with open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8") as f:
             workflow = f.read()
         for line in ("if: needs.build.outputs.new != '[]'", "name: ${{ fromJSON(needs.build.outputs.new) }}",
                      "run: release/verify-published built", "needs: [build, sign, verify]",
-                     "needs.verify.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped')"):
+                     "needs.verify.result == 'success' && needs.sign.result != 'cancelled'"):
             self.assertIn(line, workflow)
 
 

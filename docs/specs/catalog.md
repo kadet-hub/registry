@@ -569,6 +569,38 @@ remembered in the browser's `localStorage`.
     against the text
   - Since: #651
 
+
+- CAT-11o: A guide or post whose title or description contains a query
+  from the table of CAT-11f MUST link to a page that row names, unless it
+  is that page.
+
+  CAT-11f gives each query one page and asks the others on the topic to
+  link to it instead of competing with it. This makes that sentence a
+  check. A row's pages are its guides and posts by title and its
+  `/recipes/<name>/` paths; a link to any of them counts. Only queries of
+  two or more words count, because a row such as "postgres, redis, ...
+  helm chart without bitnami" splits at its commas into single words. A
+  row that names "the matching" recipe names no fixed page and is left
+  out. On 2026-11-23 all 54 guides and posts met it.
+
+  - Test: `catalog/test_catalog.py` (`test_query_owners_linked`)
+  - Since: #724
+- CAT-11p: The guides `actions-runner-controller-dind`,
+  `cert-manager-helm-chart-patches` and `kustomize-json-patch-helm-chart`
+  MUST show a fix that works without Kapitan, as a code block, before
+  their first `h2`.
+
+  A reader who searches for the fix may not use Kapitan. Under their old
+  `/blog/` URLs these three had the most Google impressions of the moved
+  guides (Search Console, 1 October to 28 November 2026). Each opens with
+  a Kustomize patch over `helm template` that the page's own tests or a
+  recorded run cover. The Kapitan version follows.
+
+  - Test: `catalog/test_catalog.py` (`test_guides_answer_first`: the first
+    code block comes before the first `h2` and is a `kustomization.yaml`
+    with no `parameters:` of an inventory)
+  - Since: #731
+
 - CAT-11c: Every `img` MUST have a non-empty `alt`, and every page MUST
   link an Apple touch icon.
 
@@ -1887,8 +1919,8 @@ Related: CAT-15, CAT-30, CON-2.
   `topics`, and the next older and newer post. The page MUST carry
   `BlogPosting` JSON-LD with headline, description, image, publication and
   update dates, and the maintainers as an `Organization` author, and
-  `og:type` `article`. Body text MUST be 18 px with lines of at most 68
-  characters; code blocks scroll sideways instead of wrapping.
+  `og:type` `article`. Body text MUST be 18 px and span the column
+  (CAT-76); code blocks scroll sideways instead of wrapping.
 
   The choices follow published guidance rather than taste. Google asks
   for a visible, labelled date that matches `datePublished` and
@@ -1899,8 +1931,8 @@ Related: CAT-15, CAT-30, CON-2.
   Readers scan: in Nielsen's study 79 % scanned, and concise, scannable
   text measured 124 % more usable
   ([NN/g](https://www.nngroup.com/articles/how-users-read-on-the-web/)),
-  hence the lead, the contents list and the anchors. WCAG 1.4.8 sets lines
-  of at most 80 characters and line height of at least 1.5. The author is
+  hence the lead, the contents list and the anchors. WCAG 1.4.8 sets a
+  line height of at least 1.5. The author is
   the maintainers as an organization because the site names no person
   (the imprint is `tbd`).
 
@@ -1938,8 +1970,9 @@ Related: CAT-15, CAT-30, CON-2.
 
   Related: CAT-36, CAT-11d.
 
-  - Test: `catalog/test_catalog.py` (`test_blog_post_page`)
-  - Since: #272, #278
+  - Test: `catalog/test_catalog.py` (`test_blog_post_page`); the width
+    of the text: the checks of CAT-76
+  - Since: #272, #278; lines across the column: #732
 
 - CAT-36h: `release.yml` MUST run on two daily schedules, at 04:17 and
   10:47 UTC.
@@ -2750,6 +2783,22 @@ narrow them.
   `Site.test_recipe_sources_listed`, `Site.test_recipe_finder`; manual:
   browser run on the built site (2026-11-12).
 
+- CAT-37j: A heading of a recipe README section that the page shows MAY
+  end in a fixed anchor, `## Left out {#bitnami-mongodb}`. The page MUST
+  then give that section and its entry in "On this page" that anchor and
+  show the heading without it; a heading without one keeps
+  `s-<heading>`.
+
+  A comment on an upstream issue links the section that answers it, and
+  that link has to outlive a reworded heading (kadet-hub/outreach OUT-9).
+  The anchor the page builds from the heading changes with its wording,
+  and so does the one GitHub builds for the README. The page matches
+  sections by their heading ("Include", "Left out", CAT-37c), so the
+  anchor is stripped before the match. The anchor is lower-case letters,
+  digits and hyphens.
+
+  - Test: `catalog/test_catalog.py` (`test_recipe_fixed_anchor`, `test_chart_recipe`)
+  - Since: #726
 - CAT-38: Once the index lists a recipe (REC-13), its CAT-37c page MUST
   keep its URL and take the README sections, the chart, the level and the
   generators from the latest version that is not yanked, read from its
@@ -3914,8 +3963,8 @@ drawing. Inner pages get layout work beyond the tokens: the catalog's
 cards (CAT-22), two columns of cards on the lists of guides, posts,
 stacks and recipes (CAT-79), a three-step block for each version on a
 generator page (CAT-74), and from 78rem a rail beside the main column
-with the list "On this page" (CAT-19, CAT-75), so a wide screen is used
-while running text keeps its measure (CAT-76). Operational pages, such
+with the list "On this page" (CAT-19, CAT-75). Below the band, text and
+code span the column (CAT-76). Operational pages, such
 as the catalog, a generator page, the compatibility table, the kinds, a
 security report and the playground, stay dense and put their task first.
 
@@ -4155,15 +4204,34 @@ unused.
     from 78rem and the rail in `chart-recipe.html` and `prose.html`)
   - Since: #711
 
-- CAT-76: A line of running text MUST hold at most 80 characters.
+- CAT-76: Below the head band, running text, code blocks and the list
+  "On this page" MUST end at the right edge of their column, which is
+  the band's or, where the rail of CAT-75 stands beside them, the main
+  column's.
 
-  WCAG 2.2 success criterion 1.4.8 (AAA) sets 80 characters as the
-  limit. The rail of CAT-75 takes the width of a wide screen, so the
-  lines of the main column need not grow.
+  The operator decided on 2026-11-28 that text and code align with the
+  page. Until then a post at 1440 px had three right edges: the band at
+  1168 px wide, the contents list and the code blocks at 832 px, the
+  52rem of `.prose-page`, and the paragraphs at 575 px, 51ch of 18 px
+  Manrope. Only the band, the start page and the footer keep a measure,
+  56ch or about 75 characters.
+
+  Long lines are harder to follow from one to the next, and the site no
+  longer meets WCAG 2.2 success criterion 1.4.8 (AAA), which sets 80
+  characters as the limit. The longest line of running text on a page,
+  counted in Chrome on the fixture build of `InChrome` at 1440 px, went
+  from 75 to 150 characters on a post, from 74 to 122 on a guide beside
+  the rail and from 80 to 160 on the glossary. At 1024 px, with the rail
+  above the text, a guide reaches 135.
 
   - Test: `catalog/browser.mjs` through `InChrome.test_rendered_pages`:
-    the characters of the longest line of running text on each page type
-  - Since: #711
+    on every page with a head band at 375, 1024 and 1440 px, the column,
+    or the rail beside it, ends where the band does, and every block of
+    text, code or contents fills its parent from the column down;
+    `catalog/test_catalog.py` (`Site.test_text_spans_the_column`: no
+    `max-width` on `.prose-page`, and a measure in `ch` only for the
+    band, the start page and the footer)
+  - Since: #711; across the column: #732
 
 - CAT-77: The head band of a recipe page and the start page's Recipes
   tile MUST explain the word "recipe" in one maritime line.
@@ -4183,7 +4251,7 @@ unused.
   The head band above a list spans the column. A single column at
   reading width would leave a third of a wide screen empty beside it,
   while two columns show twice the cards per screen and keep the lines
-  of a card short (CAT-76). The catalog's cards (CAT-22) fill the column
+  of a card short. The catalog's cards (CAT-22) fill the column
   too.
 
   - Test: `catalog/test_catalog.py`
@@ -4230,7 +4298,8 @@ CAT-62, CAT-63, CAT-65.
      Playground, Quickstart and Guides, each with one line on what it
      holds and, where the index or the content gives one, its count,
      followed by "Request a generator" and "Wanted generators";
-  5. the section "How a version gets listed" (CAT-62).
+  5. the section "Selected guides" (CAT-67k);
+  6. the section "How a version gets listed" (CAT-62).
 
   The counts come from the build. Generators counts the generators with
   a listed version (CAT-26), Recipes the recipes of the index with a
@@ -4254,11 +4323,25 @@ CAT-62, CAT-63, CAT-65.
   nor Kubernetes or Terraform, which CAT-11a asks of it; the hero keeps
   an `h1` that meets both.
 
-  - Test: `catalog/test_catalog.py` (`Site.test_start_page`: the five
+  - Test: `catalog/test_catalog.py` (`Site.test_start_page`: the six
     parts in this order in the HTML of `/`, the heading, the six
     destinations and their counts against `/generators/`, `/stacks/` and
     `/guides/`, no count of 0, the two request links after the tiles)
   - Since: #710
+
+- CAT-67k: The section "Selected guides" MUST link, by title, every
+  page of `/guides/` whose front matter has `selected: true`.
+
+  The 17 posts that moved from `/blog/` (CAT-36e) carry it. On
+  2026-11-27 and 2026-11-28 Search Console's URL Inspection reported all
+  17 old URLs as indexed, and of the new ones 1 as indexed, 4 as
+  discovered and 12 as unknown. The links give the new URLs a path from
+  the start page. Whether that gets them indexed is not known. The field
+  is separate from `aliases` (CAT-36f), so a redirect does not decide
+  what the start page shows.
+
+  - Test: `catalog/test_catalog.py` (`Site.test_start_page_moved_guides`)
+  - Since: #730
 
 - CAT-67a: The catalog of CAT-8, CAT-10, CAT-22, CAT-26, CAT-29a and
   CAT-29e MUST be at `/generators/`, with its own title and description

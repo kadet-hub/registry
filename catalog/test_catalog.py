@@ -351,7 +351,7 @@ CHART_RECIPE_FILES = {
                  f"Source: `oci://quay.io/jetstack/charts/cert-manager:v1.21.2@sha256:{'c' * 64}`\n\nLevel: `deploys`\n\n"
                  "## Include\n\n```yaml\nclasses:\n  - recipes.cert-manager\n  - recipes.cert-manager.crds   # the chart's crds.enabled\n```\n\n"
                  "## Required parameters\n\nNo parameter has to be set.\n\n## Settings\n\n| Chart value | Inventory |\n|---|---|\n| `replicaCount` | `components.cert-manager.replicas` |\n\n"
-                 "## Left out\n\nThe hook <script>alert(8)</script> `Job/cert-manager-startupapicheck`.\n\n"
+                 "## Left out {#startupapicheck-hook}\n\nThe hook <script>alert(8)</script> `Job/cert-manager-startupapicheck`.\n\n"
                  "## Renamed RBAC objects\n\n| Chart | Recipe |\n|---|---|\n| `cert-manager:leaderelection` | `cert-manager-leaderelection` |\n\n"
                  "## Proof\n\n`check cert-manager --level deploys` on kind.\n\n## Replacing a Helm release\n\nNot tested.\n",
     # A leading comment with a comma before any colon, as homepage's kubernetes.yml has: Hugo reads such a string as CSV.
@@ -661,6 +661,18 @@ def front_matter(path):
         return f.read().split("\n---\n", 1)[0]
 
 
+class AnswerFirst(unittest.TestCase):  # CAT-11p
+    def test_guides_answer_first(self):
+        for name in ("actions-runner-controller-dind", "cert-manager-helm-chart-patches", "kustomize-json-patch-helm-chart"):
+            with open(os.path.join(CONTENT, "guides", f"{name}.md"), encoding="utf-8") as f:
+                intro = f.read().split("\n---\n", 1)[1].split("\n## ", 1)[0]
+            block = re.search(r"^```yaml\n(.*?)^```$", intro, re.MULTILINE | re.DOTALL)
+            self.assertIsNotNone(block, name)
+            self.assertEqual(intro.index("```"), block.start(), name)
+            self.assertTrue(block.group(1).startswith("resources:\n  - helm.yaml\n"), name)
+            self.assertNotIn("parameters:", block.group(1), name)
+
+
 def titles(field="title"):
     """CAT-11j: the hand-written title (or another front matter field) of every page under content/, by its path without .md."""
     found = {}
@@ -713,6 +725,25 @@ def title_queries():
         above = named or above
     return found
 
+
+def query_rows():
+    """CAT-11o: per row of the CAT-11f table its queries and the pages it names, guides and posts by title, recipes by path."""
+    with open(os.path.join(HERE, "..", "docs", "specs", "catalog.md"), encoding="utf-8") as f:
+        table = f.read().split("\n- CAT-11f:", 1)[1].split("\n- CAT-", 1)[0]
+    rows, above = [], ([], [])
+    for query, pages in re.findall(r"^ *\| (.+) \| (.+) \|$", table, re.MULTILINE):
+        if query == "Query":
+            continue
+        also = [a for group in re.findall(r"\(also ([^)]*)\)", query) for a in re.findall(r'"([^"]+)"', group)]
+        query = re.sub(r"\((also|checked|Google)[^)]*\)", "", query)
+        named = re.findall(r'(?:guide|blog post) "([^"]+)"', pages)
+        recipes = re.findall(r"`/(recipes/[a-z0-9-]+)/`", pages)
+        if not named and re.search(r"\bsame (guide|post)\b", pages):
+            named = above[0]
+        above = (named or above[0], recipes)
+        if "the matching" not in pages:  # "the matching `/recipes/<name>/` page" names no fixed page
+            rows.append(([q.strip() for q in query.split(",") if q.strip()] + also, named, recipes))
+    return rows
 
 class Site(unittest.TestCase):
     @classmethod
@@ -1100,16 +1131,21 @@ class Site(unittest.TestCase):
 
     def test_card_lists_span_the_column(self):  # CAT-79
         css = self.css()
-        self.assertIn(".prose-page:has(> .columns) { max-width: none; }", css)
         self.assertIn("@media (min-width: 64rem) { .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }", css)
         self.assertNotRegex(css, r"\.(guide-list|columns)[^{]*\{[^}]*max-width: (?!none)")
         for parts in (("guides",), ("blog",), ("stacks",), ("recipes",)):
             self.assertIn('<ul class="guide-list columns">', self.page(*parts), parts)
 
+    def test_text_spans_the_column(self):  # CAT-76: the band, the start page and the footer keep the only measure
+        css = self.css()
+        self.assertNotIn("max-width", re.search(r"\n\.prose-page \{([^}]*)\}", css).group(1))
+        self.assertEqual(re.findall(r"\n([^\n{]+) \{[^}]*max-width: [\d.]+ch", css),
+                         [":where(.page-head, main:has(> .home-hero), footer.site) :where(p, dd, blockquote, figcaption, ul:not([class]), ol:not([class]))"])
+
     def test_start_page(self):  # CAT-67, CAT-26a, CAT-67e
         home = self.page()
         order = ['<section class="home-hero wrap">', '<section class="harbour wrap"', '<section class="live-edit band"', '<h2 id="doors">Where to go next</h2>',
-                 '<h2 id="listing">']
+                 '<h2 id="selected">Selected guides</h2>', '<h2 id="listing">']
         self.assertEqual([home.index(m) for m in order], sorted(home.index(m) for m in order))
         hero = home[home.index(order[0]):home.index(order[1])]
         self.assertIn("<h1>", hero)
@@ -1128,6 +1164,14 @@ class Site(unittest.TestCase):
         self.assertNotIn('<ul class="cards', home)  # the catalog is on /generators/ (CAT-67a)
         self.assertLess(home.index('<ul class="dests">'), home.index(">Request a generator</a>"))
         self.assertLess(home.index(">Request a generator</a>"), home.index(">wanted generators</a>"))
+
+    def test_start_page_moved_guides(self):  # CAT-67k
+        section = self.page().split('<h2 id="selected">Selected guides</h2>', 1)[1].split("</section>", 1)[0]
+        links = re.findall(r'<a href="\./guides/([a-z0-9-]+)/">[^<]+</a>', section)
+        self.assertEqual(sorted(links), sorted(MOVED_POSTS))
+        marked = [name for name in MOVED_POSTS
+                  if re.search(r"^selected: true$", front_matter(os.path.join(CONTENT, "guides", f"{name}.md")), re.MULTILINE)]
+        self.assertEqual(sorted(marked), sorted(MOVED_POSTS))
 
     def test_catalog_page(self):  # CAT-67a, CAT-8, CAT-10, CAT-11, CAT-16, CAT-5, CAT-6
         catalog, home = self.page("generators"), self.page()
@@ -1486,6 +1530,14 @@ class Site(unittest.TestCase):
         for heading in ("Consumer dispute resolution", "Liability for content", "Liability for links", "Copyright"):  # LEG-1a
             self.assertIn(f">{heading}</h2>", imprint)
         self.assertIn("§ 36 VSBG", imprint)
+        # LEG-1: the operator's name and the c/o address, no placeholder left.
+        self.assertIn("Danny Heinrich<br>", imprint)
+        self.assertIn("69214 Eppelheim", imprint)
+        self.assertIn("The controller is the operator of kadet-hub named in the", privacy)
+        self.assertNotIn("Heinrich", privacy)
+        for page in (imprint, privacy):
+            self.assertNotIn("tbd", page)
+            self.assertNotIn("placeholders", page)
         with open(os.path.join(HERE, "..", "README.md"), encoding="utf-8") as f:
             self.assertIn("not affiliated with or endorsed by\nthe Kapitan project or kapicorp", f.read())
 
@@ -1796,7 +1848,7 @@ class Site(unittest.TestCase):
         self.assertEqual(code(re.search(r'<pre id="commands"><code>(.*?)</code></pre>', page, re.DOTALL).group(1)),
                          "kapitan compile --inventory-path fetch --fetch --output-path .\nkapitan compile --fetch")
         self.assertIn(f'<a href="https://github.com/{OWNER}/recipes#using-a-recipe">Using a recipe</a>', page)
-        self.assertEqual([h for h in re.findall(r'<h2 id="s-[^"]+">([^<]+)</h2>', page) if h != "Used in stacks"],  # CAT-48 follows the real posts' dates; Stacks tests it
+        self.assertEqual([h for h in re.findall(r'<h2 id="(?:s-[^"]+|startupapicheck-hook)">([^<]+)</h2>', page) if h != "Used in stacks"],  # CAT-48 follows the real posts' dates; Stacks tests it
                          ["What it deploys", "Required parameters", "Include", "Fetching it", "Settings", "Left out", "Renamed RBAC objects", "Proof"])
         self.assertIn("<h2 id=\"s-required-parameters\">Required parameters</h2>\n<p>No parameter has to be set.</p>", page)
         self.assertIn("<td><code>replicaCount</code></td>", page)  # rendered from the README
@@ -1823,6 +1875,19 @@ class Site(unittest.TestCase):
         md = self.markdown("recipes", "valkey")
         self.assertRegex(md, r"\n- Page: \S+\n\n## Replaces\n\nThis recipe replaces the `valkey` recipe of kadet-hub/examples\..*\n\n"
                              r"\| kadet-hub/examples \| This recipe \|\n\|---\|---\|\n\| StatefulSet `valkey` \| Deployment `valkey` \|\n\n## Required parameters\n")
+
+    def test_recipe_fixed_anchor(self):  # CAT-37j
+        page = self.page("recipes", "cert-manager")
+        self.assertIn('<h2 id="startupapicheck-hook">Left out</h2>', page)  # the README's anchor, the heading without it
+        self.assertIn('<a href="#startupapicheck-hook">Left out</a>', page)  # "On this page" follows it
+        self.assertNotIn("{#", page)
+        self.assertNotIn('id="s-left-out"', page)
+        self.assertIn("cert-manager-startupapicheck", page)  # still matched as "Left out" (CAT-37c)
+        self.assertIn('<h2 id="s-settings">Settings</h2>', page)  # a heading without an anchor keeps s-<heading>
+        self.assertIn('<a href="#s-settings">Settings</a>', page)
+        md = self.markdown("recipes", "cert-manager")  # CAT-28: the Markdown variant shows the heading without the anchor
+        self.assertIn("\n## Left out\n", md)
+        self.assertNotIn("{#", md)
 
     def test_compose_recipe(self):  # CAT-37e
         page = self.page("recipes", "miniflux")
@@ -2115,6 +2180,24 @@ class Site(unittest.TestCase):
             for phrase in set(zip(words, words[1:], words[2:])):
                 phrases.setdefault(phrase, []).append(name)
         found += [f"CAT-11k: {' '.join(p)!r} in {len(names)} titles: {', '.join(names)}" for p, names in sorted(phrases.items()) if len(names) > 2]
+        self.assertFalse(found, "\n" + "\n".join(found))
+
+    def test_query_owners_linked(self):  # CAT-11o
+        pages, descriptions, found = titles(), titles("description"), []
+        by_title = {title: name for name, title in pages.items()}
+        for queries, named, recipes in query_rows():
+            owners = [by_title[t] for t in named if t in by_title] + recipes
+            for name, title in pages.items():
+                if name in owners or not name.startswith(("guides/", "blog/")):
+                    continue
+                text = joined(title) + " " + joined(descriptions.get(name, ""))
+                hit = next((q for q in queries if len(q.split()) > 1 and joined(q) in text), None)  # a comma splits "postgres, redis, ... helm chart" into single words
+                if not hit:
+                    continue
+                with open(os.path.join(CONTENT, name + ".md"), encoding="utf-8") as f:
+                    body = f.read().split("\n---\n", 1)[1]
+                if not any(f"](/{o}/" in body for o in owners):
+                    found.append(f"CAT-11o: {name} names {hit!r} but links none of {owners}")
         self.assertFalse(found, "\n" + "\n".join(found))
 
     def test_moved_posts(self):  # CAT-36e to CAT-36g
