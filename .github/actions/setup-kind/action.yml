@@ -14,7 +14,7 @@ runs:
         # Renovate moves the version only; tests/checksum-pins names the SHA-256.
         # renovate: datasource=github-releases depName=kubernetes/kubernetes
         KUBECTL_VERSION: v1.37.3
-        KUBECTL_SHA256: 65691ff77eb6fa44c908b77a1082c9f092c3b9733b5cefabec0d1104890e21a8
+        KUBECTL_SHA256: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
         # renovate: datasource=github-release-attachments depName=astral-sh/uv
         UV_VERSION: 0.13.9
         UV_SHA256: a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5
