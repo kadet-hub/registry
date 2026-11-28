@@ -273,7 +273,10 @@ remembered in the browser's `localStorage`.
   its tags: `<name> Kubernetes manifests from a Kapitan generator` for a
   generator tagged `kubernetes`, `<name> Terraform JSON from a Kapitan
   generator` for one tagged `terraform`. These are the outputs the gate
-  checks as evidence for the two tags (CAT-13). A generator also tagged
+  checks as evidence for the two tags (CAT-13). A generator with both
+  tags gets `<name> Kubernetes manifests and Terraform JSON from
+  Kapitan`, because naming one output would hide the other. That title
+  fits 65 characters only for a name of up to 12. A generator also tagged
   `clusters`, such as kind, k3d and talos, writes the configuration of a
   cluster rather than workloads, so its title reads `<name> cluster
   config from a Kapitan generator`. A name that already contains
