@@ -101,9 +101,10 @@ class Index(unittest.TestCase):
         self.assertEqual((record["digest"], record["yanked"], record["advisories"], record["published"]),
                          ("sha256:" + "a" * 64, "malicious, see advisory", ["GHSA-2345-6789-cfgh"], NOW))
 
-    def test_deleted_version_that_is_not_yanked_is_dropped(self):
+    def test_missing_version_that_is_not_yanked_fails(self):  # PUB-4a
         first = build([version("gen", "1.0.0")], {"gen": {}}, None, NOW)
-        self.assertEqual(build([], {"gen": {}}, first, LATER)["generators"], {})
+        with self.assertRaisesRegex(SystemExit, "PUB-4a: gen 1.0.0 is in the previous index"):
+            build([], {"gen": {}}, first, LATER)
 
     def test_release_notes(self):
         first = build([version("gen", "1.0.0")], {"gen": {}}, None, NOW)
@@ -300,6 +301,7 @@ case "$1 $2" in
   "blob fetch") cp -- "$FAKE_INDEX" "$4" ;;
   "blob push") ;;
   "manifest push") [[ -z ${FAKE_PUSHED:-} ]] || cp -- "${@: -1}" "$FAKE_PUSHED" ;;
+  "resolve --") [[ " ${FAKE_TAGGED:-} " == *" $3 "* ]] || { echo "$3: not found" >&2; exit 1; }; echo sha256:tagged ;;
   *) echo "$*: not found" >&2; exit 1 ;;
 esac
 """,
@@ -536,23 +538,28 @@ class PublishIndex(unittest.TestCase):
         "oras": '[[ $2 == push ]] && exit 0\nf=$FAKE/$1/$(tr / _ <<<"${!#}")\n'
                 '[[ -f $f ]] || { echo "${!#}: not found" >&2; exit 1; }\n'
                 'if [[ $3 == --output && $4 != - ]]; then cp -- "$f" "$4"; else cat -- "$f"; fi',
-        "gh": 'last=${!#}\ncase $1 in api) case $last in *"/contents/CHANGELOG.md?ref=index-"*) cat -- "$FAKE/changelog-${last##*-}" ;;\n'
+        "gh": 'last=${!#}\ncase $1 in api) case $2 in */commits/main) cat -- "$FAKE/main"; exit ;; */releases/latest) cat -- "$FAKE/release"; exit ;; esac\n'
+              '  case $last in *"/contents/CHANGELOG.md?ref=index-"*) cat -- "$FAKE/changelog-${last##*-}" ;;\n'
               '  *) echo public ;; esac ;; attestation) echo + >>"$FAKE/log"; sleep 0.2; echo - >>"$FAKE/log"\n'
               '  ! grep -qxF -- "$3" "$FAKE/unattested" ;; esac',
         "yq": 'cat -- "${!#}"',
     }
 
-    def publish(self, unattested="", no_config="", previous=None, changelogs=None):
+    def publish(self, unattested="", no_config="", previous=None, changelogs=None, release=None, attempt="1", main="c" * 40):
         """Runs the job; returns its exit code, log, $GITHUB_OUTPUT, index, notes and the most gh calls at once.
 
-        previous is the index at `latest`; changelogs maps "root" and release serials to CHANGELOG.md texts."""
+        previous is the index at `latest`; changelogs maps "root" and release serials to CHANGELOG.md texts; release is
+        the serial of the newest GitHub release; attempt is the run attempt and main the head of main, the run's commit
+        being "c" * 40."""
         def oras(command, ref):
             return f"fake/{command}/{ref.replace('/', '_')}"
 
         with tempfile.TemporaryDirectory() as tmp:
             fake, root = os.path.join(tmp, "fake"), os.path.join(tmp, "root")
             shutil.copytree(os.path.join(ROOT, "release"), os.path.join(root, "release"))
-            files = {"root/policy/reserved-names.txt": "index\n", "fake/unattested": ""}
+            files = {"root/policy/reserved-names.txt": "index\n", "fake/unattested": "", "fake/log": "", "fake/main": main + "\n"}
+            if release is not None:
+                files["fake/release"] = f"index-{release}\n"
             if previous:
                 d, layer = digest("index"), digest("index layer")
                 files[oras("resolve", f"{self.REG}/index:latest")] = d + "\n"
@@ -587,7 +594,8 @@ class PublishIndex(unittest.TestCase):
                                env=dict(os.environ, PATH=os.path.join(tmp, "bin") + os.pathsep + os.environ["PATH"], FAKE=fake,
                                         REGISTRY=self.REG, IDENTITY="i", GITHUB_REPOSITORY="kadet-hub/registry", GH_TOKEN="x",
                                         PACKAGES_API="orgs/kadet-hub", ATTESTED_DELAY_SCALE="0", GITHUB_OUTPUT=result["output"],
-                                        INDEX_OUT=result["index.json"], NOTES_OUT=result["notes.md"]), check=False)
+                                        INDEX_OUT=result["index.json"], NOTES_OUT=result["notes.md"],
+                                        GITHUB_RUN_ATTEMPT=attempt, GITHUB_SHA="c" * 40), check=False)
             texts = {}
             for k, path in result.items():
                 if os.path.exists(path):
@@ -621,15 +629,38 @@ class PublishIndex(unittest.TestCase):
         previous = build([version("a", "1.0.0")], {"a": {}}, None, NOW)
         released = "# Changelog\n\n## 2026-11-05: a (#1)\n\nA.\n"
         current = "# Changelog\n\n## 2026-11-06: b (#2)\n\nB.\n\n## 2026-11-05: a (#1)\n\nA.\n"
-        rc, log, out, index, notes_text, _ = self.publish(previous=previous, changelogs={"root": current, 1: released})
+        rc, log, out, index, notes_text, _ = self.publish(previous=previous, changelogs={"root": current, 1: released}, release=1)
         self.assertEqual((rc, out["serial"]), (0, "2"), log)
         self.assertEqual(notes_text, notes(previous, json.loads(index))
                          + "\nConsumer workflow changes (CHANGELOG.md):\n\n## 2026-11-06: b (#2)\n\nB.\n")
         # No CHANGELOG.md at the previous release's tag: the notes leave the sections out and the run warns.
-        rc, log, out, index, notes_text, _ = self.publish(previous=previous, changelogs={"root": current})
+        rc, log, out, index, notes_text, _ = self.publish(previous=previous, changelogs={"root": current}, release=1)
         self.assertEqual(rc, 0, log)
         self.assertEqual(notes_text, notes(previous, json.loads(index)))
         self.assertIn("::warning::CHANGELOG.md of the previous index release not read", log)
+
+    def test_changelog_since_the_newest_release(self):  # CON-10, PUB-12
+        # Serial 2 got no GitHub release; serial 3's notes list what serial 2's would have.
+        one = build([version("a", "1.0.0")], {"a": {}}, None, NOW)
+        two = build([version("a", "1.0.0"), version("a", "1.1.0")], {"a": {}}, one, NOW)
+        released = "# Changelog\n\n## 2026-11-05: a (#1)\n\nA.\n"
+        current = "# Changelog\n\n## 2026-11-07: c (#3)\n\nC.\n\n## 2026-11-06: b (#2)\n\nB.\n\n" + released[len("# Changelog\n\n"):]
+        rc, log, out, _, notes_text, _ = self.publish(previous=two, changelogs={"root": current, 1: released}, release=1)
+        self.assertEqual((rc, out["serial"]), (0, "3"), log)
+        self.assertTrue(notes_text.endswith("\nConsumer workflow changes (CHANGELOG.md):\n\n## 2026-11-07: c (#3)\n\nC.\n\n"
+                                            "## 2026-11-06: b (#2)\n\nB.\n"), notes_text)
+
+    def test_rerun_of_an_old_commit_does_not_publish(self):  # PUB-16
+        rc, log, out, index, _, _ = self.publish(attempt="2", main="d" * 40)
+        self.assertEqual(rc, 1, log)
+        self.assertIn(f"PUB-16: attempt 2 of a run at {'c' * 40}, main is at {'d' * 40}", log)
+        self.assertEqual(out, {})
+        self.assertIsNone(index)
+        # A re-run while main has not moved, and a first attempt behind main, publish.
+        for attempt, main in (("2", "c" * 40), ("1", "d" * 40)):
+            with self.subTest(attempt=attempt, main=main):
+                rc, log, out, _, _, _ = self.publish(attempt=attempt, main=main)
+                self.assertEqual((rc, out["publish"]), (0, "true"), log)
 
     def test_any_failed_check_fails_the_job(self):
         cfg = digest(f"config {self.REG}/a:1.1.0")
@@ -688,6 +719,29 @@ echo '[]' >"$out/names.json"
         subprocess.run([os.path.join(self.root, "release", "build-all"), out], env=self.env, check=True, capture_output=True)
         with open(os.path.join(out, "licenses.txt"), encoding="utf-8") as f:
             self.assertEqual(f.read(), f"./demo.LICENSE:license at {'c' * 40}:LICENSE\n")
+
+    def test_only_untagged_versions_reach_the_sign_matrix(self):  # PUB-16
+        docker = """#!/usr/bin/env bash
+for a; do [[ $a == type=bind,src=*,dst=/out ]] && out=${a#type=bind,src=} && out=${out%,dst=/out}; done
+for n in demo other; do mkdir -p -- "$out/$n"; echo "{\\"name\\": \\"$n\\", \\"version\\": \\"1.13.0\\"}" >"$out/$n/meta.json"; done
+echo '["demo", "other"]' >"$out/names.json"
+"""
+        for rel, text in dict(BUILD_FAKES, **{"bin/docker": docker}).items():
+            path = os.path.join(self.tmp, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            os.chmod(path, 0o755)
+        out = os.path.join(self.tmp, "out")
+        for tagged, new in (("ghcr.io/kadet-hub/other:1.13.0", ["demo"]),
+                            ("ghcr.io/kadet-hub/demo:1.13.0 ghcr.io/kadet-hub/other:1.13.0", [])):
+            with self.subTest(new=new):
+                shutil.rmtree(out, ignore_errors=True)
+                p = subprocess.run([os.path.join(self.root, "release", "build-all"), out], env=dict(self.env, FAKE_TAGGED=tagged),
+                                   check=True, capture_output=True, text=True)
+                with open(os.path.join(out, "new.json"), encoding="utf-8") as f:
+                    self.assertEqual(json.load(f), new)
+                self.assertEqual(p.stdout.count("published, not compiled"), 2 - len(new), p.stdout)
 
     def build_recipe(self, source, renders_rc=0, rev="d" * 40, declared=None):  # REC-12, REC-13, REC-18
         recipe = {"pins": [f"ghcr.io/kadet-hub/kubernetes:1.9.0@sha256:{'a' * 64}", f"ghcr.io/kadet-hub/certmanager:1.0.2@sha256:{'b' * 64}"],
@@ -915,6 +969,66 @@ exec {shutil.which("git")} "${{args[@]}}"
         p, _, manifest = self.sign("gen", sha, shipped)
         self.assertEqual((p.returncode, manifest), (1, None))
         self.assertIn("PUB-15: gen 1.0.0: no LICENSE in the tree or at the repository root", p.stdout)
+
+
+class VerifyPublished(unittest.TestCase):
+    """PUB-16: release/verify-published runs release/sign's checks on the built names new.json does not list."""
+
+    setUp = OutputDiff.setUp
+    FILES = Recipe.FILES
+    commit = Recipe.commit
+
+    def verify(self, sha, tar, new=(), tagged="ghcr.io/kadet-hub/gen:1.0.0", attested=True):
+        """Runs the job on gen at sha, built with the tar's files {path: text}, and on the names in new, built as empty directories."""
+        with open(os.path.join(self.root, "generators", "gen.yaml"), "w", encoding="utf-8") as f:
+            f.write(f"source:\n  repo: {REPO}\n  path: gen\n  tag: gen-v1.0.0\n  sha: {sha}\n")
+        built = os.path.join(self.tmp, "built")
+        shutil.rmtree(built, ignore_errors=True)
+        for name in ("gen", *new):
+            os.makedirs(os.path.join(built, name))
+        write_tar({p: (False, t.encode()) for p, t in tar.items()}, os.path.join(built, "gen", "gen.tar"))
+        shipped = {p[4:]: (False, t.encode()) for p, t in self.FILES.items() if p.startswith("gen/")}
+        files = {"gen/meta.json": {"name": "gen", "version": "1.0.0", "tree": tree_id(shipped),
+                                   "source": {"repo": REPO, "path": "gen", "tag": "gen-v1.0.0", "sha": sha}},
+                 "names.json": ["gen", *new], "new.json": list(new)}
+        for rel, data in files.items():
+            with open(os.path.join(built, rel), "w", encoding="utf-8") as f:
+                json.dump(data, f)
+        with open(os.path.join(self.tmp, "bin", "gh"), "w", encoding="utf-8") as f:
+            f.write("#!/usr/bin/env bash\n[[ $1 == attestation && -z ${FAKE_UNATTESTED:-} ]]\n")
+        os.chmod(os.path.join(self.tmp, "bin", "gh"), 0o755)
+        pushed = os.path.join(self.tmp, "manifest.json")
+        p = subprocess.run([os.path.join(self.root, "release", "verify-published"), built], capture_output=True, text=True,
+                           env=dict(self.env, FAKE_TAGGED=tagged, FAKE_PUSHED=pushed, FAKE_UNATTESTED="" if attested else "1",
+                                    ATTESTED_DELAY_SCALE="0"), cwd=self.root, check=False)
+        self.assertFalse(os.path.exists(pushed))
+        return p.returncode, p.stdout + p.stderr
+
+    def test_tagged_versions_are_checked_as_by_the_sign_job(self):
+        sha = self.commit()
+        shipped = {p[4:]: t for p, t in self.FILES.items() if p.startswith("gen/")}
+        tar = dict(shipped, LICENSE=self.FILES["LICENSE"])
+        # recipes/demo is in the sign matrix: its empty directory would fail release/sign.
+        rc, log = self.verify(sha, tar, new=["recipes/demo"])
+        self.assertEqual(rc, 0, log)
+        self.assertEqual(log, "gen 1.0.0: published as sha256:tagged\n")
+        # No untagged version: the sign matrix is empty and gen still fails on each of the sign job's findings.
+        for kwargs, message in (({"tar": shipped}, "PUB-1: gen 1.0.0: tar tree"),  # without the root LICENSE (PUB-15)
+                                ({"attested": False}, "PUB-2: ghcr.io/kadet-hub/gen:1.0.0 points to sha256:tagged without"),
+                                ({"tagged": ""}, "PUB-16: ghcr.io/kadet-hub/gen:1.0.0 is not tagged, though the build job found it")):
+            with self.subTest(message=message):
+                rc, log = self.verify(sha, **dict({"tar": tar}, **kwargs))
+                self.assertNotEqual(rc, 0, log)
+                self.assertIn(message, log)
+
+    def test_index_waits_for_the_verify_job(self):
+        # A failed sign job holds back only its own entry; a cancelled one stops the index (PUB-16).
+        with open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8") as f:
+            workflow = f.read()
+        for line in ("if: needs.build.outputs.new != '[]'", "name: ${{ fromJSON(needs.build.outputs.new) }}",
+                     "run: release/verify-published built", "needs: [build, sign, verify]",
+                     "needs.verify.result == 'success' && needs.sign.result != 'cancelled'"):
+            self.assertIn(line, workflow)
 
 
 class Mirror(unittest.TestCase):

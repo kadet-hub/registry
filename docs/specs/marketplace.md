@@ -452,6 +452,19 @@ cover none of the changed files.
   is available only on the Team plan for private and internal
   repositories.
 
+  The app also reaches `main`. GI-2a lets a Renovate pull request change
+  `.github/workflows/*.yml` and `.github/actions/*/action.yml`; the gate
+  passes it with "no entry changed", `renders` is skipped, and Renovate
+  merges through its `pull_request` bypass of the `main` ruleset without
+  the code owner review. The next release run executes that workflow as
+  `release.yml@refs/heads/main`, the identity consumers verify, and the
+  `release` environment has a branch policy but no required reviewer. A
+  compromised app can therefore publish artifacts that verify. Accepted:
+  a required reviewer on `release` would make every release wait for the
+  maintainer, and a maintainer merge for every action update costs the
+  same. #664 and #662 merged this way while their review state was
+  `REVIEW_REQUIRED`.
+
   Pending: the `kadet-hub-upstream` App key in `generators` is a repository
   secret, readable by a workflow on any branch there. Moving it into an
   environment that admits only `main`, and rotating it, is open.
@@ -560,19 +573,13 @@ coverage is named at each:
 
 ## Open questions
 
-- OQ-2: The operator supplies the name for the imprint and the privacy
-  notice, and the address of an address service for private persons
-  whose staffed reception accepts court and authority letters for the
-  operator, as the imprint's serviceable address (c/o); a
-  mail-forwarding address or PO box does not suffice, and the operator's
-  private address is not published. The services with an explicit power
-  to accept service (Zustellungsvollmacht) checked on 2026-11-21 accept
-  businesses only, so the operator asks the chosen service to confirm the
-  acceptance of service in writing before booking. § 18(1) MStV requires the
-  real full name; a pseudonym or group name does not satisfy it. Until then
-  the name reads `tbd` and the imprint says the address follows. The e-mail
-  addresses are decided: `contact@`, `privacy@`, `abuse@` and
-  `security@kadet-hub.org`, role addresses the operator routes.
+- OQ-2: Whether impressum-ohne-adresse.de has confirmed in writing that
+  its staffed reception accepts court and authority letters for the
+  operator, a private person, is not recorded. The imprint publishes its
+  c/o address as the serviceable address. A mail-forwarding address or PO
+  box would not suffice. The services checked on 2026-11-21 that grant an
+  explicit power to accept service (Zustellungsvollmacht) took businesses
+  only. The operator owns this check.
 
 ## Implementation inventory
 
@@ -606,8 +613,8 @@ coverage is named at each:
 | `.github/workflows/{consumer-selftest,catalog-tests,release-tests}.yml` | CI-1: `consumer-selftest`, `catalog-tests`, `release-tests` |
 | `.github/workflows/code-lint.yml`, `ruff.toml` | CI-3 |
 | `concurrency` of every workflow that runs on pull request commits | CI-4 |
-| `.github/workflows/release.yml` | PUB-1 to PUB-14, GI-8, CAT-1, CAT-7, CAT-14, CAT-27, CAT-33, CAT-39c, index and catalog |
-| `release/` | PUB-1, PUB-4, PUB-5, PUB-9 to PUB-15: `build.py`, `build-all`, `tree.py`, `index.py`, `output-diff`, `mirror-image`, `publish-sandbox` |
+| `.github/workflows/release.yml` | PUB-1 to PUB-16, GI-8, CAT-1, CAT-7, CAT-14, CAT-27, CAT-33, CAT-39c, index and catalog |
+| `release/` | PUB-1, PUB-4, PUB-5, PUB-9 to PUB-16: `build.py`, `build-all`, `verify-published`, `tree.py`, `index.py`, `output-diff`, `mirror-image`, `publish-sandbox` |
 | `.github/workflows/scheduled.yml`, `scan/rescan`, `scan/rescan_issues.py` | SEC-15, SEC-16 |
 | `.github/workflows/sandbox-advisories.yml`, `.github/actions/setup-trivy/`, `sandbox/.trivyignore.yaml`, `sandbox/gopclntab/` | SEC-18 |
 | `scan/images.py`, `scan/image_report.py`, `.github/actions/setup-trivy/` | SEC-19, CAT-39a: the images a version names and their Trivy scan |
