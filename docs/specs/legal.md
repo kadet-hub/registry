@@ -21,9 +21,11 @@ state what the review does not promise. No lawyer reviews them
 The imprint names the operator by full name, with the c/o address of
 the address service impressum-ohne-adresse.de in Eppelheim as the
 postal address. § 18(1) MStV requires the real full name. The operator's
-private address is not published. Whether the service has confirmed that
-it accepts court and authority letters for the operator is OQ-2 in
-[marketplace.md](marketplace.md). The privacy notice identifies the
+private address is not published. On 2026-11-28 the operator confirmed
+that the service's written confirmation is at hand: its staffed reception
+accepts court and authority letters for the operator, a private person. A
+mail-forwarding address or PO box would not suffice. The document is not
+in the repository (formerly OQ-2). The privacy notice identifies the
 controller as the operator named in the imprint and gives `privacy@` as
 the contact. It does not repeat the name. The e-mail
 addresses are the role addresses `contact@`, `privacy@`, `abuse@` and
