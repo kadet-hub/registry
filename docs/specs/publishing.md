@@ -159,7 +159,7 @@ since the documented package API has no visibility call.
   that fails leaves no tag, and the index job, which collects tagged and
   attested versions only (PUB-4), lists every other version and leaves
   this one out. The next run finds it untagged and signs it again. Until
-  this change one failed sign job also held back the index, and with it
+  #733 one failed sign job also held back the index, and with it
   every other new version, every yank (PUB-11), the catalog and the site.
   The run of 5fc4bdc on 2026-11-23 stopped there after `sign
   (recipes/keycloak)` could not download `actions/download-artifact`. The
@@ -209,7 +209,7 @@ since the documented package API has no visibility call.
     (`BuildAll.test_only_untagged_versions_reach_the_sign_matrix`,
     `VerifyPublished`); manual: the first release run after the merge
     without a new version runs no sign job
-  - Since: #721, this change
+  - Since: #721, #733
 
 - PUB-3: Every published artifact MUST carry a GitHub artifact attestation
   (SLSA provenance) from the release workflow. The documented verification
