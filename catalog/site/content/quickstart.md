@@ -2,6 +2,7 @@
 title: "Kapitan quickstart: Uptime Kuma on Kubernetes with kind"
 description: "Kapitan quickstart: install Kapitan, fetch a recipe pinned by digest, verify it, compile it and run Uptime Kuma on a kind cluster in about five minutes."
 layout: quickstart
+lastmod: 2026-11-07
 ---
 
 ## Coming from Helm?

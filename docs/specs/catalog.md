@@ -270,21 +270,39 @@ remembered in the browser's `localStorage`.
   - Since: #45; at `/generators/`: #710
 
 - CAT-11: Every page MUST have a title of 30 to 65 characters, a meta
-  description of 50 to 160 characters, one `h1` and an absolute canonical
+  description of 110 to 160 characters, one `h1` and an absolute canonical
   URL; the site MUST publish `sitemap.xml` with every generator page and a
   `robots.txt` that names it.
 
-  The length limits are the ones kapicorp/kapitan enforces for its
-  documentation (`tests/test_docs_rendering.py`); here they are checked on
-  the built HTML. Filtered views (`?tags=`, `?q=`) are `/generators/` and
+  The title limits and the upper limit of the description are the ones
+  kapicorp/kapitan enforces for its documentation
+  (`tests/test_docs_rendering.py`); here they are checked on the built
+  HTML. Kapitan's lower limit of 50 was raised to 110, because Ahrefs' Site
+  Audit reports shorter descriptions as too short. Its crawl of 2026-11-29
+  reported 25 pages. A crawl of the live sitemap the same day found 25
+  pages below 100 characters and 32 below 110, all of them generator, tag
+  and kind pages and one weekly release post. A search of Ahrefs' help
+  center finds no article on the issue, and third-party descriptions of the
+  check name 110, so the floor is the higher value.
+
+  Filtered views (`?tags=`, `?q=`) are `/generators/` and
   share its canonical URL. Generator pages carry schema.org
   `SoftwareSourceCode` as JSON-LD, which the CSP does not block because a
   data block is never executed. A generator description that leaves the
   title or description outside the limits is padded or cut by the
-  template, not rejected at the gate.
+  template, not rejected at the gate. Below 110 characters the template
+  appends "A Kapitan generator on kadet-hub, gate-checked and attested." and
+  then "Each listed version comes with its inventory entry and the command
+  that verifies it.", and it cuts the result at 160. Every description the
+  manifest schema allows, 1 to 300 characters, therefore ends within the
+  limits. Kind pages (CAT-29b) and the weekly release posts (CAT-36b) have
+  113 and 106 characters of fixed text around their names. A tag page
+  appends a sentence while its definition stays below 110 characters. No
+  name in the index can therefore stop the deploy (CAT-11d).
 
   - Test: `catalog/test_catalog.py`
-  - Since: #45
+    (`Site.test_generator_descriptions_padded_and_cut`); `catalog/seo_check.py`
+  - Since: #45; the floor of 110: #738
 
 - CAT-11a: The home page MUST have a title of 50 to 60 characters and
   MUST carry schema.org `WebSite` and `Organization` as JSON-LD.
@@ -418,9 +436,12 @@ remembered in the browser's `localStorage`.
   - Test: `catalog/test_catalog.py` (`test_home_identity_schema_and_title`)
   - Since: #284, #287, #288, #290, #291, #297, #298, #299, #304, #312, #313, #314, #315, #316, #318, #319, #320, #323, #324, #329, #331, #444, #539, #538, #556
 
-- CAT-11g: Every guide and recipe MUST carry `lastmod` in its front
-  matter, the day its text last changed, and schema.org `TechArticle`
-  JSON-LD with that date as `dateModified`.
+- CAT-11g: Every guide and recipe and the quickstart MUST carry `lastmod`
+  in its front matter, the day its text last changed, and schema.org
+  `TechArticle` JSON-LD with that date as `dateModified`.
+
+  The quickstart is a step-by-step tutorial like the guides, and until this
+  change it carried no JSON-LD.
 
   Without a date, guides and recipes were the only content pages without
   `<lastmod>` in the sitemap and without JSON-LD (55 of 110 pages had
@@ -431,7 +452,7 @@ remembered in the browser's `localStorage`.
   recipes keep their order by title.
 
   - Test: `catalog/test_catalog.py` (`test_guides_and_recipes_dated`)
-  - Since: #322
+  - Since: #322; the quickstart: #738
 
 - CAT-11h: A guide, recipe or post that names a listed generator as
   "`<name>` generator" MUST link that generator's page there.
@@ -614,7 +635,7 @@ remembered in the browser's `localStorage`.
   - Since: #228
 
 - CAT-11d: Every HTML page of the built site MUST pass the checks of CAT-8a,
-  CAT-11 to CAT-11c, CAT-11p, CAT-11q to CAT-11v and CAT-67k, in
+  CAT-11 to CAT-11c, CAT-11p, CAT-11q to CAT-11w, CAT-11y, CAT-11z and CAT-67k, in
   `catalog-tests` and `seo-guard` (CI-5) on the fixture build and in the
   release before the site is deployed. A failure MUST stop the deploy, so
   the previous site stays live.
@@ -651,6 +672,10 @@ remembered in the browser's `localStorage`.
   reported. On the real site such a link is broken, since generator pages
   keep their URLs (CAT-5). On 2026-11-29 the 262 pages of the live site,
   mirrored with `wget`, had no finding under any of the checks.
+  CAT-11w, CAT-11y, CAT-11z and the floor of CAT-11 came later the same
+  day. A Hugo build of their templates from the live `catalog.json`,
+  `policy/tags.yaml` and kadet-hub/recipes at main had no finding apart
+  from links to the SBOM and diff files that only the release writes.
 
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py` (`test_seo`,
     `test_seo_check_finds_violations`, `test_seo_rules_find_violations`:
@@ -658,11 +683,12 @@ remembered in the browser's `localStorage`.
     reported without `--fixture` only); release step "Check the built site
     (CAT-11d)" in `.github/workflows/release.yml`
   - Since: #227; `seo_rules.json`, `--fixture`, CAT-11p, CAT-11q to
-    CAT-11v and CAT-67k: #735
+    CAT-11v and CAT-67k: #735; CAT-11w, CAT-11y and CAT-11z: #738
 
 - CAT-11q: Every link the site writes to its own pages and files MUST
   resolve to a file of the build, a fragment MUST name an `id` on the
-  target page, and no such link MUST point to a redirect page.
+  target page, and no such link MUST point to a redirect page or to the
+  site's host over `http` or under `www.`.
 
   A link is the `href` of any element, the `src` of `img` and `script`
   and the `action` of `form`, relative or on the site's origin. A link to
@@ -679,6 +705,22 @@ remembered in the browser's `localStorage`.
   page is not checked. On 2026-11-29 the live site's 262 pages held 17,355
   links to the site, counted per occurrence and including the SVG `use`
   of the icons, 7,864 of them with a fragment.
+
+  GitHub Pages answers `http://kadet-hub.org/`, `http://www.kadet-hub.org/`
+  and `https://www.kadet-hub.org/` with a 301 to `https://kadet-hub.org/`.
+  These are the three URLs of Ahrefs' "3XX redirect" warning of 2026-11-29,
+  and the first two are its "HTTP to HTTPS redirect" notice. A crawl the same
+  day found no other redirect and no page that links one of the three. The
+  redirects stay, since they enforce HTTPS and the apex domain. The check
+  keeps the site's own links from adding more.
+
+  Ahrefs' notices "nofollow outgoing internal links" (3 pages) and
+  "nofollow and dofollow incoming internal links" (2 pages) are README
+  links. The READMEs of docker, kubernetes and cloudnative-pg link
+  `/generators/kubernetes/` and `/generators/prometheus-operator/` by
+  absolute URL. Ahrefs' counts match the crawl when a page's links to itself
+  are left out; with them, 38 generator pages have nofollow README links
+  into the site. They stay nofollow (CAT-7).
 
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`)
@@ -714,12 +756,23 @@ remembered in the browser's `localStorage`.
 
 - CAT-11t: Every JSON-LD block MUST parse, and the home page MUST carry
   `WebSite` and `Organization` (CAT-11a), a post `BlogPosting` (CAT-36a),
-  a guide or recipe `TechArticle` (CAT-11g) and a generator page
-  `SoftwareSourceCode` (CAT-11).
+  a guide, a recipe and the quickstart `TechArticle` (CAT-11g) and a
+  generator page `SoftwareSourceCode` (CAT-11).
 
   `ld` in the rules maps a path pattern to its types. The checker reads
   the `@type` of each block and of its `@graph`. It does not check the
   properties against schema.org.
+
+  Ahrefs' Site Audit of 2026-11-29 reported 146 article pages without
+  Article schema and one product page without Product schema. Ahrefs picks
+  these page types with a classifier, and the audit's list of pages was not
+  available, so which pages it meant is not known. `BlogPosting` and
+  `TechArticle` are schema.org types below `Article`. Google's Article
+  documentation names `Article`, `NewsArticle` and `BlogPosting`.
+  Generator, tag, kind, report and legal pages are not articles and carry
+  no `Article` type. No page carries `Product`. Google's Product markup
+  is for pages where a product is sold or reviewed, and a generator is
+  free source code, which `SoftwareSourceCode` describes.
 
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`)
@@ -741,13 +794,13 @@ remembered in the browser's `localStorage`.
 
   | | Largest page, bytes | Budget, bytes |
   |---|---|---|
-  | CSS | 100,755: `style.css` | 110,000 |
+  | CSS | 90,787: `style.css` after CAT-11z, in the build of this change | 100,000 |
   | JavaScript | 41,515 on `/playground/`: `theme.js`, `playground.js`, `site.js`, `count.js` | 46,000 |
   | Fonts | 52,956: Sora 30,136 and Manrope 22,820 | 58,000 |
 
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`)
-  - Since: #735
+  - Since: #735; the CSS budget of 100,000: #738
 
 - CAT-11v: Every page that `queries` in the rules names MUST have every
   word of its primary query in its title, its `h1` or the first
@@ -777,6 +830,75 @@ remembered in the browser's `localStorage`.
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`)
   - Since: #735; the four guides: #736
+
+- CAT-11w: Every guide and every kind page (CAT-29b) MUST have followed
+  links from at least two other pages.
+
+  Ahrefs' Site Audit of 2026-11-29 reported 81 pages with only one
+  followed link from another page of the site. A crawl of the live sitemap
+  the same day found the same 81 once a page's links to itself are left
+  out. They were the 16 kind pages, linked only from `/kinds/`, and 58
+  recipe and 4 generator image reports (CAT-39b), linked only from their
+  recipe or generator page. The guides "Helm vs Terraform" and
+  "ingress-nginx Gateway API migration" were linked only from `/guides/`,
+  and `/tags/helm/` is a tag no listed generator carries. `/security/`
+  links every report since #735 (CAT-39d), generator pages link their kind
+  pages (CAT-82), and a guide on the same subject links each of the two
+  guides.
+
+  `linked_twice` in the rules holds the path patterns. Tag pages and
+  image reports are not among them. Their links depend on the index and on
+  the rescan, so one of them with a single link would stop the deploy
+  (CAT-11d). A kind has a page only while two generators render it, and
+  each of their pages links it.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`,
+    `Site.test_kind_pages_for_kinds_two_generators_render`)
+  - Since: #738
+
+CAT-11x stays unused: CAT-11d writes it as the placeholder in the format of
+a finding.
+
+- CAT-11y: `/generators/`, every tag page and every kind page MUST carry
+  schema.org `ItemList` JSON-LD with one `ListItem` per generator card, in
+  the order of the cards, with `position` counted from 1 and the card's
+  generator page as `url`. A page without generator cards MUST NOT carry
+  `ItemList`.
+
+  These are the site's category pages, each a list of generators whose
+  cards link the generator pages. On 2026-11-29 Ahrefs reported 11 category
+  pages without ItemList, which 11 is not known (CAT-11t). The live site
+  had 27 pages with generator cards: `/generators/`, 10 tag pages and 16
+  kind pages. The markup takes Google's form for a summary page, `@type`,
+  `position` and `url` per item. Google shows ItemList carousels only for
+  courses, movies, recipes and restaurants, so the markup is for other
+  readers of structured data. The checker compares the `ItemList` with the
+  links of the cards (`a.stretched` in `ul.cards`), so the two cannot
+  drift apart.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`,
+    `Site.test_kind_pages_for_kinds_two_generators_render`)
+  - Since: #738
+
+- CAT-11z: The published `style.css` MUST carry no comments.
+
+  `catalog/build` removes them after Hugo copies the file; the source in
+  `static/` keeps them. Ahrefs reported `style.css` as larger than 15 kB,
+  its limit for a CSS file. Its help article does not say whether it counts
+  compressed bytes. Without its 87 comments the file has 90,787 instead of
+  100,784 bytes, and gzip at level 9 makes 16,599 instead of 21,529 bytes
+  of it (own measurement on the file of this change). GitHub Pages serves
+  it with gzip. The file stays above 15 kB either way. Getting below would
+  take the start page's figure styles out of `style.css`, which CAT-71
+  does not allow. The checker reports a comment in any stylesheet a page
+  loads.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`); `catalog/browser.mjs` renders the
+    published file (`InChrome.test_rendered_pages`)
+  - Since: #738
 
 - CAT-12: The generator page MUST link to an issue form for reporting a
   problem with that generator, prefilled with its name and latest version,
@@ -2485,6 +2607,20 @@ Related: CAT-15, CAT-30, CON-2.
 
   - Test: `catalog/test_catalog.py` (`Site.test_generator_page_links_its_guides`)
   - Since: #736
+
+- CAT-82: Every generator page MUST have a section "Kinds" that links the
+  kind page (CAT-29b) of each kind the generator renders, and MUST NOT
+  have the section when none of its kinds has a page.
+
+  A kind page lists the generators that render the kind. Until this change
+  no generator page linked back, so each kind page had one link, from
+  `/kinds/` (CAT-11w). The section follows "Guides" (CAT-80), and the "On
+  this page" list of CAT-19 links it before Versions. The Markdown variant
+  (CAT-28) does not carry it.
+
+  - Test: `catalog/test_catalog.py`
+    (`Site.test_kind_pages_for_kinds_two_generators_render`)
+  - Since: #738
 
 - CAT-49: The build MUST fail when a published stack post names a recipe
   without a page at `/recipes/<name>/` or names no `example`.
