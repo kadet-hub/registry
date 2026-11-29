@@ -41,7 +41,7 @@ const first = async (dir) => {
 };
 const PAGES = ["/", "/generators/", "/generators/demo/", "/recipes/", "/recipes/uptime-kuma/", "/stacks/", "/playground/", "/guides/",
   "/guides/how-kadet-hub-works/", "/blog/", "/blog/chainsaw-kind/", "/quickstart/", "/popularity/", "/wanted/", "/tags/", "/tags/helm/",
-  "/kinds/", await first("kinds"), "/compatibility/", "/glossary/", "/stats/", await first("security"), "/imprint/", "/privacy/"].filter(Boolean);
+  "/kinds/", await first("kinds"), "/compatibility/", "/glossary/", "/stats/", "/security/", await first("security"), "/imprint/", "/privacy/"].filter(Boolean);
 const SHOTS = { "/": "start", "/generators/": "catalog", "/generators/demo/": "generator", "/guides/how-kadet-hub-works/": "guide", "/recipes/uptime-kuma/": "recipe" };
 const LISTS = ["/guides/", "/blog/", "/stacks/", "/recipes/"]; // CAT-79
 
@@ -140,6 +140,8 @@ try {
       for (const width of [375, 1024, 1440]) {
         if (width === 1024 && theme === "dark") continue; // the width checks need one theme
         const { context, page } = await open(path, { width, theme });
+        // CAT-9: the generator page's README has a code block and a table, so the width checks below see one (test_rendered_pages).
+        if (path === "/generators/demo/" && !(await page.$("section.readme pre") && await page.$("section.readme table"))) fail(`CAT-9: ${path} has no README code block and table`);
         for (const low of await page.evaluate(contrast)) fail(`CAT-54: ${path} ${theme} ${width}px: ${low}`);
         if (theme === "light") {
           for (const gap of await page.evaluate(edges)) fail(`CAT-76: ${path} ${width}px: ${gap}`);

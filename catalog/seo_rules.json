@@ -1,0 +1,73 @@
+{
+  "title": [
+    30,
+    65
+  ],
+  "description": [
+    50,
+    160
+  ],
+  "home_title": [
+    50,
+    60
+  ],
+  "ld": {
+    "index\\.html": [
+      "WebSite",
+      "Organization"
+    ],
+    "blog/[^/]+/index\\.html": [
+      "BlogPosting"
+    ],
+    "guides/[^/]+/index\\.html": [
+      "TechArticle"
+    ],
+    "recipes/[^/]+/index\\.html": [
+      "TechArticle"
+    ],
+    "generators/[^/]+/index\\.html": [
+      "SoftwareSourceCode"
+    ]
+  },
+  "readme_pages": [
+    "generators/[^/]+/index\\.html",
+    "recipes/[^/]+/index\\.html"
+  ],
+  "index_pages": "generators/[^/]+/index\\.html",
+  "slug": "[a-z0-9]+(?:[.-][a-z0-9]+)*",
+  "origins": {
+    "script": [],
+    "style": [],
+    "font": []
+  },
+  "budget": {
+    "css": 110000,
+    "js": 46000,
+    "font": 58000
+  },
+  "answer_first": {
+    "guides/actions-runner-controller-dind/index.html": "resources:\n  - helm.yaml\n",
+    "guides/cert-manager-helm-chart-patches/index.html": "resources:\n  - helm.yaml\n",
+    "guides/kustomize-json-patch-helm-chart/index.html": "resources:\n  - helm.yaml\n"
+  },
+  "selected": [
+    "guides/actions-runner-controller-dind/",
+    "guides/apiserver-dry-run/",
+    "guides/bitnami/",
+    "guides/cert-manager-helm-chart-patches/",
+    "guides/config-tools/",
+    "guides/first-platform/",
+    "guides/gvisor-ci/",
+    "guides/helm-chart-vs-kapitan-inventory/",
+    "guides/helm-chart-vs-operator/",
+    "guides/kube-prometheus-stack-dashboards/",
+    "guides/kustomize-delete-resource-helm-chart/",
+    "guides/kustomize-json-patch-helm-chart/",
+    "guides/kustomize-patch-env-helm-chart/",
+    "guides/nextcloud-helm-chart-bitnami/",
+    "guides/renovate-automerge-required-reviews/",
+    "guides/same-app/",
+    "guides/verify-oci/"
+  ],
+  "queries": {}
+}
