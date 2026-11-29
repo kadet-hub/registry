@@ -1,4 +1,4 @@
-// AC-50 and the rendered checks of CAT-9h, CAT-25a, CAT-35c, CAT-54, CAT-76 and CAT-79: node browser.mjs <built site dir> [<screenshot dir>]
+// AC-50 and the rendered checks of CAT-9h, CAT-25a, CAT-35c, CAT-54, CAT-71b, CAT-76 and CAT-79: node browser.mjs <built site dir> [<screenshot dir>]
 // Serves the site as http://kadet-hub.test, opens one page of every page type in Chrome ($CHROME, default
 // /usr/bin/google-chrome) in the light and the dark theme, writes the 20 screenshots of AC-50 when a directory is given,
 // and exits 1 on any finding. playwright-core is the one catalog/playground/package.json pins.
@@ -29,6 +29,23 @@ const origin = `http://kadet-hub.test:${server.address().port}`;
 const counter = "https://stats.kadet-hub.org";
 const findings = [];
 const fail = (msg) => { findings.push(msg); console.log(`FAIL ${msg}`); };
+
+// CAT-71b: only the start page links harbour.css, so none of its rules may match an element of another page. A rule for
+// :hover counts by the element it needs.
+const harbourCss = await readFile(join(root, "harbour.css"), "utf8").catch(() => { fail("CAT-71b: no harbour.css in the build"); return ""; });
+const strays = (text) => {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(text);
+  const hits = [];
+  const walk = (rules) => {
+    for (const r of rules) {
+      if (r instanceof CSSStyleRule) { if (document.querySelector(r.selectorText.replace(/:hover\b/g, ""))) hits.push(r.selectorText); }
+      else if (r.cssRules) walk(r.cssRules);
+    }
+  };
+  walk(sheet.cssRules);
+  return hits;
+};
 
 // One page of every page type of "Page types"; the kind and security pages are found in the build.
 const first = async (dir) => {
@@ -143,6 +160,7 @@ try {
         // CAT-9: the generator page's README has a code block and a table, so the width checks below see one (test_rendered_pages).
         if (path === "/generators/demo/" && !(await page.$("section.readme pre") && await page.$("section.readme table"))) fail(`CAT-9: ${path} has no README code block and table`);
         for (const low of await page.evaluate(contrast)) fail(`CAT-54: ${path} ${theme} ${width}px: ${low}`);
+        if (path !== "/" && theme === "light" && width === 1440) for (const rule of await page.evaluate(strays, harbourCss)) fail(`CAT-71b: ${path}: harbour.css's rule ${rule} matches an element`);
         if (theme === "light") {
           for (const gap of await page.evaluate(edges)) fail(`CAT-76: ${path} ${width}px: ${gap}`);
           if (width === 375 && await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) fail(`CAT-9: ${path} scrolls sideways at 375px`);

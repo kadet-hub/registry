@@ -1,4 +1,5 @@
 import glob
+import gzip
 import hashlib
 import itertools
 import json
@@ -899,9 +900,8 @@ class Site(unittest.TestCase):
                      ".filters { position: static; }"):
             self.assertIn(rule, narrow)
 
-    def css(self):
-        with open(os.path.join(self.out, "style.css"), encoding="utf-8") as f:
-            return f.read()
+    def css(self):  # the published stylesheets, style.css and the start page's harbour.css (CAT-71b)
+        return "".join(read(self.out, name) for name in ("style.css", "harbour.css"))
 
     def test_words_wrap_between_words(self):  # CAT-9b
         css = self.css()
@@ -1065,14 +1065,15 @@ class Site(unittest.TestCase):
     def test_digests_in_code_panels(self):  # CAT-64, CAT-64a
         self.assertGreaterEqual(digests_shown(self, self.out), 4)
 
-    def test_one_stylesheet(self):  # CAT-71, CAT-72
+    def test_one_stylesheet(self):  # CAT-71, CAT-71b, CAT-72
         for path in glob.glob(os.path.join(self.out, "**", "index.html"), recursive=True):
             with open(path, encoding="utf-8") as f:
                 html = f.read()
             if "<footer" not in html:  # an alias of a moved post
                 continue
             sheets = [os.path.normpath(os.path.join(os.path.dirname(path), h)) for h in re.findall(r'<link rel="stylesheet" href="([^"]*)"', html)]
-            self.assertEqual(sheets, [os.path.join(self.out, "style.css")], path)
+            home = path == os.path.join(self.out, "index.html")
+            self.assertEqual(sheets, [os.path.join(self.out, name) for name in (["style.css", "harbour.css"] if home else ["style.css"])], path)
             self.assertEqual('class="sc scene' in html, path == os.path.join(self.out, "index.html"), path)  # the scene on the start page only
         layouts = os.path.join(HERE, "site", "layouts")
         for name in ("harbour.html", "harbour-wide.html", "harbour-narrow.html", "harbour-crop.html", "live-edit.html"):
@@ -1285,7 +1286,7 @@ class Site(unittest.TestCase):
         self.assertIn(".h-pin.on .h-pin-dot { fill: var(--accent); transform: scale(1.7); }", css)
 
     def test_figure_in_print(self):  # CAT-66m
-        block = re.search(r"@media print \{(.*?)\n\}", self.css(), re.DOTALL).group(1)
+        block = "".join(re.findall(r"@media print \{(.*?)\n\}", self.css(), re.DOTALL))
         for rule in (":root, :root[data-theme], .dark-panel { color-scheme: light; }", ".harbour.live .station-tabs, .scene-bar, .term-more { display: none; }",
                      ".harbour.live .station:not(.on) { visibility: visible; }", ".harbour.live .station { grid-area: auto; }",
                      ".harbour.live .term pre { max-height: none; overflow: visible; }"):
@@ -2665,11 +2666,14 @@ class Site(unittest.TestCase):
                     f.write(html.replace(old, new, 1))
             with open(os.path.join(out, "big.js"), "w", encoding="utf-8") as f:
                 f.write("//" + "x" * 20000)
-            with open(os.path.join(out, "extra.css"), "w", encoding="utf-8") as f:  # with style.css above the CSS budget (CAT-11u)
-                f.write('@font-face { font-family: X; src: url("https://fonts.example.org/x.woff2"); }' + " " * 15000)
+            noise = "".join(hashlib.sha256(str(i).encode()).hexdigest() for i in range(800))  # gzip leaves about half of it
+            with open(os.path.join(out, "extra.css"), "w", encoding="utf-8") as f:  # with style.css above both CSS budgets (CAT-11u)
+                f.write('@font-face { font-family: X; src: url("https://fonts.example.org/x.woff2"); }' + f" .x {{ --x: {noise}; }}")
             with open(os.path.join(out, "style.css"), "a", encoding="utf-8") as f:
                 f.write("/* a note */\n")
             css = os.path.getsize(os.path.join(out, "style.css")) + os.path.getsize(os.path.join(out, "extra.css"))
+            with open(os.path.join(out, "extra.css"), "rb") as f:
+                packed = len(gzip.compress(f.read(), 9))
             short = "How kadet-hub.org handles personal data: no cookies, nothing from other origins."
             change("privacy/index.html", '<html lang="en">', "<html>")
             change("privacy/index.html", '<meta name="viewport" content="width=device-width, initial-scale=1">', "")
@@ -2723,6 +2727,7 @@ class Site(unittest.TestCase):
             "CAT-11y: privacy/index.html: ItemList JSON-LD does not list the 0 generator cards in their order (1 entries)",
             "CAT-11u: privacy/index.html: CSP script-src is 'self' https://cdn.example.org, not within 'self'",
             "CAT-11u: privacy/index.html: style from https://styles.example.org",
+            f"CAT-11u: extra.css: {packed} bytes with gzip, more than the budget of 14000",
             "CAT-11u: privacy/index.html: font from https://fonts.example.org in extra.css",
             "CAT-11u: privacy/index.html: script from https://cdn.example.org",
             f"CAT-11u: privacy/index.html: loads {css} bytes of css, more than the budget of 100000",
@@ -3280,7 +3285,7 @@ class Diagrams(unittest.TestCase):
             self.assertNotEqual(svg_findings(svg), [], bad)
         self.assertEqual(svg_findings('<svg xmlns="http://www.w3.org/2000/svg"><use href="#i-x"/></svg>'), [])
 
-class InChrome(unittest.TestCase):  # AC-50, CAT-9h, CAT-25a, CAT-35c, CAT-54, CAT-76, CAT-79
+class InChrome(unittest.TestCase):  # AC-50, CAT-9h, CAT-25a, CAT-35c, CAT-54, CAT-71b, CAT-76, CAT-79
     """catalog/browser.mjs renders one page of every page type in Chrome. It takes the playwright-core of
     catalog/playground/package.json (npm ci there) and Chrome ($CHROME); without them the test is skipped.
     With SHOTS=<dir> it keeps the 20 screenshots of AC-50 there."""
@@ -3310,7 +3315,7 @@ class Harbour(unittest.TestCase):  # CAT-66, CAT-68, CAT-69 to CAT-69j, CAT-73b 
         for part in ("assets/harbour", "layouts/_partials"):
             shutil.copytree(os.path.join(SITE, part), os.path.join(tmp, "site", part))
         os.makedirs(os.path.join(tmp, "site", "static"))
-        shutil.copy(os.path.join(SITE, "static", "style.css"), os.path.join(tmp, "site", "static"))
+        shutil.copy(os.path.join(SITE, "static", "harbour.css"), os.path.join(tmp, "site", "static"))
         return os.path.join(tmp, "site")
 
     def test_figure_is_written_from_the_recording(self):  # CAT-66, CAT-68
@@ -3367,7 +3372,7 @@ class Harbour(unittest.TestCase):  # CAT-66, CAT-68, CAT-69 to CAT-69j, CAT-73b 
             subprocess.run([sys.executable, os.path.join(tmp, "harbour_scene.py")], check=True, capture_output=True)  # asserts the gate's clearance
             for name in SCENE:
                 self.assertEqual(read(site, "layouts", "_partials", name), read(PARTIALS, name), name)
-            self.assertEqual(read(site, "static", "style.css"), read(SITE, "static", "style.css"))  # the block between the markers
+            self.assertEqual(read(site, "static", "harbour.css"), read(SITE, "static", "harbour.css"))  # the block between the markers
 
     def test_drawings_carry_no_colour_or_style(self):  # CAT-69a, CAT-69b, CAT-69h, CAT-73b, CAT-73f, CAT-73g
         for name in SCENE:
@@ -3386,9 +3391,10 @@ class Harbour(unittest.TestCase):  # CAT-66, CAT-68, CAT-69 to CAT-69j, CAT-73b 
         self.assertEqual(re.findall(r'\sid="([^"]+)"', wide), ["hw-ck", "hw-ct"])
         self.assertEqual(re.findall(r'\sid="([^"]+)"', narrow), ["hn", "hn-ck", "hn-ct"])
 
-    def test_scene_classes_have_rules(self):  # CAT-69a, CAT-73g: every class of the drawings is bound in style.css
-        css = read(SITE, "static", "style.css")
+    def test_scene_classes_have_rules(self):  # CAT-69a, CAT-71b, CAT-73g: every class of the drawings is bound in a stylesheet
         for name in SCENE:
+            # the spot drawings stand on pages without harbour.css
+            css = read(SITE, "static", "style.css") + ("" if name == "spot.html" else read(SITE, "static", "harbour.css"))
             for cls in {c for attr in re.findall(r'class="([^"]+)"', read(PARTIALS, name)) for c in attr.split()} - HOOKS:
                 self.assertRegex(css, rf"\.{re.escape(cls)}(?![\w-])", (name, cls))
 
@@ -3426,8 +3432,11 @@ class Harbour(unittest.TestCase):  # CAT-66, CAT-68, CAT-69 to CAT-69j, CAT-73b 
             if name != "mark.svg":  # the mark keeps the favicon's colours (CAT-61)
                 self.assertEqual({c.lower() for c in re.findall(r"#[0-9a-fA-F]{6}\b", svg)} - light, set(), name)
 
-    def test_motion_changes_transform_and_opacity_only(self):  # CAT-69f, CAT-73e
-        css = read(SITE, "static", "style.css")
+    def test_motion_changes_transform_and_opacity_only(self):  # CAT-69f, CAT-71b, CAT-73e
+        style = read(SITE, "static", "style.css")
+        used = set(re.findall(r"animation: ([\w-]+)", style)) - {"none"}
+        self.assertLessEqual(used, set(re.findall(r"@keyframes ([\w-]+)", style)))  # the spot drawings' pages load no harbour.css
+        css = style + read(SITE, "static", "harbour.css")
         for name, frames in re.findall(r"@keyframes ([\w-]+) \{(.*?\})\s*\}", css, re.DOTALL):
             if name.startswith(("hb-", "hw-", "hn-", "sp-")):
                 props = set(re.findall(r"([\w-]+):", frames)) - {"animation-timing-function"}
@@ -4000,7 +4009,8 @@ class Stacks(unittest.TestCase):  # CAT-45 to CAT-50
         result = subprocess.run([sys.executable, "-I", SEO_CHECK, self.out, "--fixture"], capture_output=True, text=True, check=False)
         removed = "|".join(stack_posts())  # CAT-11q: the fixture replaces the committed stack posts, which other posts link
         once = r"CAT-11w: guides/[a-z0-9-]+/index\.html: linked from 1 other page, not two"  # CAT-11w: a removed post linked it
-        css = r"CAT-11z: style\.css: has a comment|CAT-11u: \S+: loads \d+ bytes of css, more than the budget of \d+"  # Hugo alone: no CAT-11z step
+        css = (r"CAT-11z: (style|harbour)\.css: has a comment|CAT-11u: \S+: loads \d+ bytes of css, more than the budget of \d+"  # Hugo alone: no CAT-11z step
+               r"|CAT-11u: style\.css: \d+ bytes with gzip, more than the budget of \d+")
         left = [line for line in result.stdout.splitlines()
                 if not re.fullmatch(rf"CAT-11q: blog/[a-z0-9-]+/index\.html: link to \.\./\.\./blog/({removed})/(#[a-z0-9-]+)?: no such page or file|{once}|{css}",
                                     line)]

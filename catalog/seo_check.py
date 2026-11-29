@@ -7,6 +7,7 @@ list is not reported. Prints one finding per line as `<requirement>: <path>: <me
 A Hugo alias page (a meta refresh to the page's new URL) is a redirect, not a page, and is not checked. Standard
 library only.
 """
+import gzip
 import json
 import os
 import re
@@ -248,6 +249,9 @@ def check(site, rules=None, fixture=False):
                             css = f.read()
                         if "/*" in css:
                             out.append(f"CAT-11z: {local}: has a comment")
+                        packed = len(gzip.compress(css.encode(), 9))  # Python 3.15 lowered the default to 6
+                        if packed > rules["budget"]["css_gzip"]:
+                            out.append(f"CAT-11u: {local}: {packed} bytes with gzip, more than the budget of {rules['budget']['css_gzip']}")
                         refs_css = set(re.findall(r"url\(\s*[\"']?([^\"')]+)", css))
                         for u in refs_css:
                             font = urlsplit(urljoin(f"{origin}/{local}", u))
