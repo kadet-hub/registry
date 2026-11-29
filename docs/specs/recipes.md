@@ -423,8 +423,8 @@ the rules it is judged by.
   secret.
 
   The `renders` job checks out `main`, fetches `check` with
-  `.github/actions/setup-check/` and installs kind v0.33.0, kubectl v1.37.1,
-  uv 0.13.5 and cloud-provider-kind v0.12.0 (REC-17) with
+  `.github/actions/setup-check/` and installs kind v0.33.0, kubectl v1.37.3,
+  uv 0.13.9 and cloud-provider-kind v0.12.0 (REC-17) with
   `.github/actions/setup-kind/`, each pinned by sha256 (GI-6). The node
   image is the one `check` pins,
   `kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5`,
