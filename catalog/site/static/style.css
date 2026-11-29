@@ -1016,6 +1016,7 @@ details.version:target { border-color: var(--accent); }
 .with-rail { display: grid; gap: 1.5rem 2.5rem; }
 .with-rail > * { min-width: 0; }
 .stack { display: grid; gap: 1.5rem; align-content: start; }
+.stack > * { min-width: 0; }
 .stack > .versions { margin-top: .5rem; }
 @media (min-width: 78rem) {
   .with-rail:has(> .rail) { grid-template-columns: minmax(0, 1fr) 16.5rem; align-items: start; }
