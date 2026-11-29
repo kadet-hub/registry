@@ -2154,6 +2154,10 @@ class Site(unittest.TestCase):
                 ld = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.page(section, name), re.DOTALL)]
                 self.assertIn(("TechArticle", day.group(1)), [(b["@type"], b.get("dateModified")) for b in ld], name)
                 self.assertRegex(sitemap, rf"/{section}/{name}/</loc>\s*<lastmod>{day.group(1)}")
+        with open(os.path.join(HERE, "site", "content", "quickstart.md"), encoding="utf-8") as f:  # the quickstart as a guide
+            day = re.search(r"^lastmod: (\d{4}-\d{2}-\d{2})$", f.read(), re.MULTILINE).group(1)
+        ld = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.page("quickstart"), re.DOTALL)]
+        self.assertIn(("TechArticle", day), [(b["@type"], b.get("dateModified")) for b in ld])
         titles = re.findall(r'<li><a href="[^"]*">([^<]*)</a>', self.page("guides"))
         self.assertEqual(titles, sorted(titles, key=str.lower))  # lastmod does not reorder the list
 
@@ -2603,6 +2607,17 @@ class Site(unittest.TestCase):
         self.assertNotIn("<", ld)
         self.assertEqual(json.loads(ld)["description"], "<script>alert(1)</script>")
 
+    def test_generator_descriptions_padded_and_cut(self):  # CAT-11: any description the manifest schema allows, 1 to 300 characters
+        descriptions = {"one": "x", "short": "Renders a ConfigMap for an app with its labels and one key per value of the inventory, in one file.",
+                        "long": " ".join(["Renders"] * 37)}
+        with tempfile.TemporaryDirectory() as tmp:
+            out = build({"serial": 1, "generators": {n: {"1.0.0": record(d, description=t)} for (n, t), d in zip(descriptions.items(), "abc")}}, tmp)
+            found = {n: _unescape(re.search(r'<meta name="description" content="([^"]*)"', read(out, "generators", n, "index.html")).group(1))
+                     for n in descriptions}
+        self.assertEqual({n: 110 <= len(d) <= 160 for n, d in found.items()}, dict.fromkeys(descriptions, True), found)
+        self.assertEqual(found["one"], "x A Kapitan generator on kadet-hub, gate-checked and attested. Each listed version comes with its inventory "
+                                       "entry and the command that verifies it.")
+
     def test_seo_check_finds_violations(self):
         with tempfile.TemporaryDirectory() as tmp:
             arts = os.path.join(tmp, "artifacts")
@@ -2631,7 +2646,7 @@ class Site(unittest.TestCase):
             "CAT-11q: privacy/index.html: link to x.png: no such page or file",
         ])
 
-    def test_seo_rules_find_violations(self):  # CAT-11d: CAT-11p, CAT-11q to CAT-11v and CAT-67k with the rules of seo_rules.json
+    def test_seo_rules_find_violations(self):  # CAT-11d: CAT-11, CAT-11p, CAT-11q to CAT-11w, CAT-11y, CAT-11z and CAT-67k with seo_rules.json
         with open(seo_check.RULES, encoding="utf-8") as f:
             rules = json.load(f)
         self.assertEqual(seo_check.check(self.out, rules, fixture=True), [])
@@ -2650,15 +2665,27 @@ class Site(unittest.TestCase):
                     f.write(html.replace(old, new, 1))
             with open(os.path.join(out, "big.js"), "w", encoding="utf-8") as f:
                 f.write("//" + "x" * 20000)
-            with open(os.path.join(out, "extra.css"), "w", encoding="utf-8") as f:
-                f.write('@font-face { font-family: X; src: url("https://fonts.example.org/x.woff2"); }')
+            with open(os.path.join(out, "extra.css"), "w", encoding="utf-8") as f:  # with style.css above the CSS budget (CAT-11u)
+                f.write('@font-face { font-family: X; src: url("https://fonts.example.org/x.woff2"); }' + " " * 15000)
+            with open(os.path.join(out, "style.css"), "a", encoding="utf-8") as f:
+                f.write("/* a note */\n")
+            css = os.path.getsize(os.path.join(out, "style.css")) + os.path.getsize(os.path.join(out, "extra.css"))
+            short = "How kadet-hub.org handles personal data: no cookies, nothing from other origins."
             change("privacy/index.html", '<html lang="en">', "<html>")
             change("privacy/index.html", '<meta name="viewport" content="width=device-width, initial-scale=1">', "")
             change("privacy/index.html", "script-src 'self';", "script-src 'self' https://cdn.example.org;")
             change("privacy/index.html", "</head>", '<script src="https://cdn.example.org/x.js"></script><script src="../big.js"></script>'
                                                     '<link rel="stylesheet" href="https://styles.example.org/x.css"><link rel="stylesheet" href="../extra.css"></head>')
             change("privacy/index.html", "</main>", '<img src="../favicon.svg" alt="logo"><a href="../glossary/#no-such-term">term</a>'
-                                                    '<a href="../nowhere/">gone</a><a href="../blog/bitnami/">moved</a></main>')
+                                                    '<a href="../nowhere/">gone</a><a href="../blog/bitnami/">moved</a>'
+                                                    '<a href="http://kadet-hub.org/imprint/">imprint</a><a href="https://www.kadet-hub.org/">home</a>'
+                                                    '<script type="application/ld+json">{"@type":"ItemList","itemListElement":'
+                                                    '[{"@type":"ListItem","position":1,"url":"https://kadet-hub.org/generators/demo/"}]}</script></main>')
+            change("privacy/index.html", '<meta name="description" content="How kadet-hub.org handles personal data. The site sets no cookies and loads nothing '
+                                         'from other origins; GitHub Pages hosts it.">', f'<meta name="description" content="{short}">')
+            change("generators/index.html", '"position":2,"url":"https://kadet-hub.org/generators/plain/"', '"position":2,"url":"https://kadet-hub.org/generators/demo/"')
+            change("guides/same-app/index.html", '<a href="../../guides/helm-vs-terraform/">', '<a href="../../guides/">')
+            change("quickstart/index.html", '"@type":"TechArticle"', '"@type":"Article"')
             change("guides/cert-manager-helm-chart-patches/index.html", '<div class="highlight"><pre', '<h2 id="early">Early</h2><div class="highlight"><pre')
             change("guides/same-app/index.html", '"@type":"TechArticle"', '"@type":"Article"')
             change("blog/kapitan-generators-as-supply-chain-artifacts/index.html", '<script type="application/ld+json">{', '<script type="application/ld+json">{{')
@@ -2675,24 +2702,34 @@ class Site(unittest.TestCase):
                 f.write("\nDisallow: /playground/\n")
             found = seo_check.check(out, rules, fixture=True)
         self.assertEqual(found, [
+            "CAT-11z: style.css: has a comment",
             ("CAT-11t: blog/kapitan-generators-as-supply-chain-artifacts/index.html: JSON-LD does not parse: "
              "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"),
             "CAT-11t: blog/kapitan-generators-as-supply-chain-artifacts/index.html: no BlogPosting JSON-LD",
+            "CAT-11y: generators/index.html: ItemList JSON-LD does not list the 2 generator cards in their order (2 entries)",
             "CAT-11p: guides/cert-manager-helm-chart-patches/index.html: no code block starting with 'resources:' before the first h2",
             "CAT-11t: guides/same-app/index.html: no TechArticle JSON-LD",
             ("CAT-11v: guides/same-app/index.html: neither the title, the h1 nor the first paragraph after it has every word of "
              "'kustomize json patch add to array'"),
+            f"CAT-11: privacy/index.html: meta description has {len(short)} characters, not 110 to 160: {short}",
             "CAT-11s: privacy/index.html: img ../favicon.svg has no width and height",
             "CAT-11s: privacy/index.html: html has no lang",
             "CAT-11s: privacy/index.html: no viewport meta with width=device-width",
             "CAT-11q: privacy/index.html: link to ../glossary/#no-such-term: no id no-such-term on glossary/index.html",
             "CAT-11q: privacy/index.html: link to ../nowhere/: no such page or file",
             "CAT-11q: privacy/index.html: link to the redirect page ../blog/bitnami/",
+            "CAT-11q: privacy/index.html: link to http://kadet-hub.org/imprint/ goes through a redirect to https://kadet-hub.org",
+            "CAT-11q: privacy/index.html: link to https://www.kadet-hub.org/ goes through a redirect to https://kadet-hub.org",
+            "CAT-11y: privacy/index.html: ItemList JSON-LD does not list the 0 generator cards in their order (1 entries)",
             "CAT-11u: privacy/index.html: CSP script-src is 'self' https://cdn.example.org, not within 'self'",
             "CAT-11u: privacy/index.html: style from https://styles.example.org",
             "CAT-11u: privacy/index.html: font from https://fonts.example.org in extra.css",
             "CAT-11u: privacy/index.html: script from https://cdn.example.org",
+            f"CAT-11u: privacy/index.html: loads {css} bytes of css, more than the budget of 100000",
             "CAT-11u: privacy/index.html: loads 51824 bytes of js, more than the budget of 46000",
+            "CAT-11t: quickstart/index.html: no TechArticle JSON-LD",
+            "CAT-11w: guides/helm-vs-terraform/index.html: linked from 1 other page, not two",
+            "CAT-11w: guides/verify-oci/index.html: linked from 1 other page, not two",  # the home page's link is gone (CAT-67k)
             "CAT-67k: index.html: Selected guides does not link guides/verify-oci/",
             "CAT-11r: Not_A_Slug/index.html: path segment Not_A_Slug is not a slug",
             "CAT-11r: Not_A_Slug/index.html: no other page links it",
@@ -2887,7 +2924,20 @@ class Site(unittest.TestCase):
             desc = re.search(r'<meta name="description" content="([^"]*)"', read(far["group"], "averyveryverylongkindnamethatgoeson")).group(1)
             with open(os.path.join(out, "sitemap.xml"), encoding="utf-8") as f:
                 sitemap = f.read()
+            gen_a, gen_c = read("..", "generators", "a"), read("..", "generators", "c")
+            for name in ("a", "b"):  # without the generators' links each kind page has one, from /kinds/
+                html = re.sub(r'(?s)<section class="kinds".*?</section>', "", read("..", "generators", name))
+                with open(os.path.join(out, "generators", name, "index.html"), "w", encoding="utf-8") as f:
+                    f.write(html)
+            unlinked = [line for line in seo_check.check(out, fixture=True) if line.startswith("CAT-11w")]
         self.assertEqual((result.returncode, result.stdout), (0, ""))  # CAT-11d on every page
+        kinds_of_a = [f"{far['group']}/averyveryverylongkindnamethatgoeson/", "gateway.networking.k8s.io/httproute/",
+                      "insights.azure.upbound.io/applicationinsightsworkbooktemplate/"]
+        self.assertEqual(re.findall(r'<li><a href="../../kinds/([^"]+)"><code>', gen_a), kinds_of_a)  # CAT-82
+        self.assertIn('<li><a href="#kinds">Kinds</a></li>', gen_a)
+        self.assertNotIn('id="kinds"', gen_c)  # c only ships a schema
+        self.assertEqual(unlinked, [f"CAT-11w: kinds/{k}index.html: linked from 1 other page, not two" for k in kinds_of_a])
+        self.assertEqual(re.findall(r'"url":"https://kadet-hub.org/generators/([^/]+)/"', page.split('"@type":"ItemList"')[1]), ["a", "b"])  # CAT-11y
         self.assertEqual(pages, [f"kinds/{far['group']}/averyveryverylongkindnamethatgoeson/index.html",
                                  "kinds/gateway.networking.k8s.io/httproute/index.html", "kinds/index.html",
                                  "kinds/insights.azure.upbound.io/applicationinsightsworkbooktemplate/index.html"])
@@ -3831,10 +3881,10 @@ class Quickstart(unittest.TestCase):  # CAT-40
 # CAT-45: fixture stack posts; stack-a is the newer. LISTED_INDEX lists the generator kubernetes, not demo.
 STACK_POSTS = {
     "stack-a": 'title: "Stack A: cert-manager and Valkey on Kubernetes"\ndate: 2000-01-02\n'
-               'description: "The newer fixture stack: two recipes, a listed generator and one the fixture index does not list."\n'
+               'description: "The newer fixture stack: two recipes, a listed generator and one the fixture index does not list, each named in its front matter."\n'
                "stack:\n  recipes: [cert-manager, valkey]\n  generators: [kubernetes, demo]\n  example: stack-a",
     "stack-b": 'title: "Stack B: Valkey alone on Kubernetes with Kapitan"\ndate: 2000-01-01\n'
-               'description: "The older fixture stack: one recipe and no generators, with its folder in kadet-hub/examples."\n'
+               'description: "The older fixture stack: one recipe and no generators, with its folder in kadet-hub/examples, named in its front matter."\n'
                "stack:\n  recipes: [valkey]\n  example: stack-b",
 }
 
@@ -3891,7 +3941,7 @@ class Stacks(unittest.TestCase):  # CAT-45 to CAT-50
         page = self.page("stacks")
         self.assertEqual(re.findall(r'<li><a href="\.\./blog/([^/]+)/">', page), ["stack-a", "stack-b"])  # newest first
         self.assertIn('<li><a href="../blog/stack-a/">Stack A: cert-manager and Valkey on Kubernetes</a>'
-                      "<p>The newer fixture stack: two recipes, a listed generator and one the fixture index does not list.</p>\n"
+                      "<p>The newer fixture stack: two recipes, a listed generator and one the fixture index does not list, each named in its front matter.</p>\n"
                       '<p>Recipes: <a href="../recipes/cert-manager/"><code>cert-manager</code></a>, <a href="../recipes/valkey/"><code>valkey</code></a></p>\n'
                       '<p>Generators: <a href="../generators/kubernetes/"><code>kubernetes</code></a>, <code>demo</code></p>\n'  # demo: no page
                       f'<p>Project: <a href="https://github.com/{OWNER}/examples/tree/main/stack-a">kadet-hub/examples/stack-a</a></p></li>', page)
@@ -3949,8 +3999,11 @@ class Stacks(unittest.TestCase):  # CAT-45 to CAT-50
     def test_seo(self):  # CAT-11d over the new page and sections
         result = subprocess.run([sys.executable, "-I", SEO_CHECK, self.out, "--fixture"], capture_output=True, text=True, check=False)
         removed = "|".join(stack_posts())  # CAT-11q: the fixture replaces the committed stack posts, which other posts link
+        once = r"CAT-11w: guides/[a-z0-9-]+/index\.html: linked from 1 other page, not two"  # CAT-11w: a removed post linked it
+        css = r"CAT-11z: style\.css: has a comment|CAT-11u: \S+: loads \d+ bytes of css, more than the budget of \d+"  # Hugo alone: no CAT-11z step
         left = [line for line in result.stdout.splitlines()
-                if not re.fullmatch(rf"CAT-11q: blog/[a-z0-9-]+/index\.html: link to \.\./\.\./blog/({removed})/(#[a-z0-9-]+)?: no such page or file", line)]
+                if not re.fullmatch(rf"CAT-11q: blog/[a-z0-9-]+/index\.html: link to \.\./\.\./blog/({removed})/(#[a-z0-9-]+)?: no such page or file|{once}|{css}",
+                                    line)]
         self.assertEqual(left, [])
         self.assertIn("../../blog/kubernetes-cluster-add-ons/: no such page or file", result.stdout)
 

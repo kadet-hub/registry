@@ -4,7 +4,7 @@
     65
   ],
   "description": [
-    50,
+    110,
     160
   ],
   "home_title": [
@@ -25,6 +25,9 @@
     "recipes/[^/]+/index\\.html": [
       "TechArticle"
     ],
+    "quickstart/index\\.html": [
+      "TechArticle"
+    ],
     "generators/[^/]+/index\\.html": [
       "SoftwareSourceCode"
     ]
@@ -34,6 +37,10 @@
     "recipes/[^/]+/index\\.html"
   ],
   "index_pages": "generators/[^/]+/index\\.html",
+  "linked_twice": [
+    "guides/[^/]+/index\\.html",
+    "kinds/[^/]+/[^/]+/index\\.html"
+  ],
   "slug": "[a-z0-9]+(?:[.-][a-z0-9]+)*",
   "origins": {
     "script": [],
@@ -41,7 +48,7 @@
     "font": []
   },
   "budget": {
-    "css": 110000,
+    "css": 100000,
     "js": 46000,
     "font": 58000
   },

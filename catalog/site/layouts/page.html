@@ -14,6 +14,10 @@
     {{ end }}
   {{ end }}
 {{ end }}
+{{ $kinds := slice }}{{/* CAT-82: the kind pages (CAT-29b) of the kinds this generator renders */}}
+{{ range $group, $ks := site.Data.catalog.kinds }}{{ range $key, $k := $ks }}{{ if and $k.page (in $k.rendered $name) }}
+  {{ $kinds = $kinds | append (dict "url" (printf "/kinds/%s/%s/" $group $key) "name" $k.name "group" $group) }}
+{{ end }}{{ end }}{{ end }}
 <article class="generator">
 <header class="page-head">
   <div class="page-head-text">
@@ -60,6 +64,7 @@
     {{ with .readme }}<li><a href="#readme">README</a></li>{{ end }}
     {{ with $stacks }}<li><a href="#stacks">Used in stacks</a></li>{{ end }}
     {{ with $guides }}<li><a href="#guides">Guides</a></li>{{ end }}
+    {{ with $kinds }}<li><a href="#kinds">Kinds</a></li>{{ end }}
     <li><a href="#versions">Versions</a>
       <ol>{{ range .versions }}<li><a href="#v{{ .version }}">{{ .version }}{{ if .yanked }} (yanked){{ end }}</a></li>{{ end }}</ol></li>
   </ol>
@@ -82,6 +87,13 @@
 <section class="guides" aria-labelledby="guides">
 <h2 id="guides">Guides</h2>
 <ul>{{ range . }}<li><a href="{{ .url }}">{{ .title }}</a></li>{{ end }}</ul>
+</section>
+{{ end }}
+{{ with $kinds }}{{/* CAT-82 */}}
+<section class="kinds" aria-labelledby="kinds">
+<h2 id="kinds">Kinds</h2>
+<p>Kinds that other listed generators render too, each with a page that lists them:</p>
+<ul>{{ range . }}<li><a href="{{ .url | relURL }}"><code>{{ .name }}</code> in {{ .group }}</a></li>{{ end }}</ul>
 </section>
 {{ end }}
 

@@ -1,4 +1,4 @@
-"""Check every HTML page of a built catalog site against CAT-8a, CAT-11 to CAT-11c, CAT-11p to CAT-11v and CAT-67k (CAT-11d).
+"""Check every HTML page of a built catalog site against CAT-8a, CAT-11 to CAT-11c, CAT-11p to CAT-11w, CAT-11y, CAT-11z and CAT-67k (CAT-11d).
 
 Usage: seo_check.py <site dir> [--fixture]
 Thresholds and per-page rules come from seo_rules.json next to this file, so a checker always runs with the rules of
@@ -26,7 +26,7 @@ class Page(HTMLParser):
         self.title = self.description = self.canonical = self.text = self.lang = self.viewport = self.robots = None
         self.h1 = self.lead = self.pre = self.csp = None
         self.redirect = self.touch_icon = self.h2_before_pre = False
-        self.headings, self.hrefs, self.ld, self.findings = [], [], [], []
+        self.headings, self.hrefs, self.ld, self.findings, self.card_links = [], [], [], [], []
         self.links, self.scripts, self.styles, self.ids = [], [], [], set()
         self.section = ""  # id of the h2 a link follows (CAT-67k)
         self.cards = 0  # ul depth inside a card list
@@ -36,6 +36,8 @@ class Page(HTMLParser):
         rel = a.get("rel", "").split()
         if "id" in a:
             self.ids.add(a["id"])
+        if tag == "a" and self.cards and "stretched" in a.get("class", "").split():
+            self.card_links.append(a.get("href", ""))  # CAT-11y: the link of a generator card
         if "href" in a:
             self.hrefs.append(a["href"])
             if "nofollow" not in rel:  # CAT-11q: the render hooks mark README and CHANGELOG links nofollow
@@ -109,13 +111,17 @@ def length(found, what, text, low, high):
         found(f"{what} has {len(text)} characters, not {low} to {high}: {text}")
 
 
-def ld_types(blocks):
-    types = set()
+def ld_nodes(blocks):
     for block in blocks:
         data = json.loads(block)
-        for node in [data, *data.get("@graph", [])]:
-            t = node.get("@type", [])
-            types.update([t] if isinstance(t, str) else t)
+        yield from [data, *data.get("@graph", [])]
+
+
+def ld_types(blocks):
+    types = set()
+    for node in ld_nodes(blocks):
+        t = node.get("@type", [])
+        types.update([t] if isinstance(t, str) else t)
     return types
 
 
@@ -154,6 +160,7 @@ def check(site, rules=None, fixture=False):
         return ["CAT-11a: index.html: no home page"]
     home = pages["index.html"]
     origin = "{0.scheme}://{0.netloc}".format(urlsplit(home.canonical or ""))
+    host = urlsplit(origin).hostname
     linked = {}  # CAT-11r: page -> the other pages that link it
     weight = {}  # CAT-11u: stylesheet or script -> (bytes, bytes of the fonts it loads)
     for path, page in sorted(pages.items()):
@@ -184,6 +191,8 @@ def check(site, rules=None, fixture=False):
         for href, _ in page.links:
             link = urlsplit(urljoin(f"{origin}/{here}", href.strip()))
             if f"{link.scheme}://{link.netloc}" != origin:
+                if link.hostname in (host, f"www.{host}"):  # GitHub Pages answers http and www with a 301
+                    found(f"link to {href} goes through a redirect to {origin}", "CAT-11q")
                 continue
             target = unquote(link.path).lstrip("/")
             if target == "" or target.endswith("/"):
@@ -204,13 +213,19 @@ def check(site, rules=None, fixture=False):
         # CAT-11t: JSON-LD parses, and a page of each type carries its schema.org type.
         try:
             types = ld_types(page.ld)
+            items = [(e.get("position"), e.get("url")) for n in ld_nodes(page.ld) if n.get("@type") == "ItemList"
+                     for e in n.get("itemListElement", [])]
         except (ValueError, AttributeError, TypeError) as e:
-            types = set()
+            types, items = set(), None
             found(f"JSON-LD does not parse: {e}", "CAT-11a" if path == "index.html" else "CAT-11t")
         for pattern, want in rules["ld"].items():
             for t in want:
                 if re.fullmatch(pattern, path) and t not in types:
                     found(f"no {t} JSON-LD", "CAT-11a" if path == "index.html" else "CAT-11t")
+        # CAT-11y: ItemList JSON-LD lists the pages of the generator cards, in their order, and only on a page with cards.
+        cards = list(enumerate((urljoin(f"{origin}/{here}", h) for h in page.card_links), 1))
+        if items is not None and items != cards:
+            found(f"ItemList JSON-LD does not list the {len(cards)} generator cards in their order ({len(items)} entries)", "CAT-11y")
         # CAT-11u: scripts, styles and fonts come from the site or an origin the rules name, and weigh within the budget.
         for kind in ("script", "style", "font"):
             allowed = {"'self'", *rules["origins"][kind]}
@@ -230,7 +245,10 @@ def check(site, rules=None, fixture=False):
                     fonts = 0
                     if kind == "style":
                         with open(os.path.join(site, local), encoding="utf-8") as f:
-                            refs_css = set(re.findall(r"url\(\s*[\"']?([^\"')]+)", f.read()))
+                            css = f.read()
+                        if "/*" in css:
+                            out.append(f"CAT-11z: {local}: has a comment")
+                        refs_css = set(re.findall(r"url\(\s*[\"']?([^\"')]+)", css))
                         for u in refs_css:
                             font = urlsplit(urljoin(f"{origin}/{local}", u))
                             if f"{font.scheme}://{font.netloc}" not in (origin, *rules["origins"]["font"]):
@@ -251,6 +269,11 @@ def check(site, rules=None, fixture=False):
         query = rules["queries"].get(path)
         if query is not None and not any(words(query) <= words(t) for t in (page.title, page.h1, page.lead)):
             found(f"neither the title, the h1 nor the first paragraph after it has every word of {query!r}", "CAT-11v")
+    # CAT-11w: a page the rules name in linked_twice has followed links from two other pages or more.
+    for path in sorted(pages):
+        n = len(linked.get(path, ()))
+        if n < 2 and any(re.fullmatch(p, path) for p in rules["linked_twice"]):
+            out.append(f"CAT-11w: {path}: linked from {n} other page{'' if n == 1 else 's'}, not two")
     length(lambda m: out.append(f"CAT-11a: index.html: {m}"), "title", home.title, *rules["home_title"])
     # CAT-67k: the start page's section "Selected guides" links each selected guide.
     selected = {urljoin(f"{origin}/", href) for href, section in home.links if section == "selected"}
