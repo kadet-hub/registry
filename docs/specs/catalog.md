@@ -101,7 +101,7 @@ remembered in the browser's `localStorage`.
     fails the check without the `min-width`); manual: 375 px, no code
     block scrolls sideways
   - Since: #45; code limited to below 48rem: #710; the items of `.stack`:
-    this change
+    #735
 
 - CAT-9f: From 48rem a line of code MUST NOT wrap.
 
@@ -573,7 +573,7 @@ remembered in the browser's `localStorage`.
     code block comes before the first `h2` and is a `kustomization.yaml`
     with no `parameters:` of an inventory); `catalog/seo_check.py`
     (`answer_first`), `test_seo_rules_find_violations`
-  - Since: #731; `answer_first`: this change
+  - Since: #731; `answer_first`: #735
 
 - CAT-11c: Every `img` MUST have a non-empty `alt`, and every page MUST
   link an Apple touch icon.
@@ -658,7 +658,7 @@ remembered in the browser's `localStorage`.
     reported without `--fixture` only); release step "Check the built site
     (CAT-11d)" in `.github/workflows/release.yml`
   - Since: #227; `seo_rules.json`, `--fixture`, CAT-11p, CAT-11q to
-    CAT-11v and CAT-67k: this change
+    CAT-11v and CAT-67k: #735
 
 - CAT-11q: Every link the site writes to its own pages and files MUST
   resolve to a file of the build, a fragment MUST name an `id` on the
@@ -682,7 +682,7 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`)
-  - Since: this change
+  - Since: #735
 
 - CAT-11r: Every URL of `sitemap.xml` MUST be a page of the build that is
   not `noindex`, whose canonical URL is that URL, whose path segments are
@@ -698,7 +698,7 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`)
-  - Since: this change
+  - Since: #735
 
 - CAT-11s: Every page MUST set `lang` on `html` and a viewport `meta` with
   `width=device-width`, and every `img` MUST have `width` and `height`.
@@ -710,7 +710,7 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`)
-  - Since: this change
+  - Since: #735
 
 - CAT-11t: Every JSON-LD block MUST parse, and the home page MUST carry
   `WebSite` and `Organization` (CAT-11a), a post `BlogPosting` (CAT-36a),
@@ -723,7 +723,7 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`)
-  - Since: this change
+  - Since: #735
 
 - CAT-11u: A page MUST load scripts, stylesheets and fonts only from the
   site's origin or one that `origins` in the rules names, its CSP
@@ -747,7 +747,7 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`)
-  - Since: this change
+  - Since: #735
 
 - CAT-11v: Every page that `queries` in the rules names MUST have every
   word of its primary query in its title, its `h1` or the first
@@ -760,7 +760,7 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`)
-  - Since: this change
+  - Since: #735
 
 - CAT-12: The generator page MUST link to an issue form for reporting a
   problem with that generator, prefilled with its name and latest version,
@@ -1174,7 +1174,7 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/test_catalog.py` (`Security.test_overview`);
     `catalog/seo_check.py` (CAT-11r: every report is linked)
-  - Since: this change
+  - Since: #735
 
 - CAT-21: The generator page MUST link "Request a feature" to a new issue
   in the generator's source repository, prefilled with the generator's
@@ -4457,7 +4457,7 @@ CAT-62, CAT-63, CAT-65.
 
   - Test: `catalog/test_catalog.py` (`Site.test_start_page_moved_guides`);
     `catalog/seo_check.py` (`selected`), `test_seo_rules_find_violations`
-  - Since: #730; `selected`: this change
+  - Since: #730; `selected`: #735
 
 - CAT-67a: The catalog of CAT-8, CAT-10, CAT-22, CAT-26, CAT-29a and
   CAT-29e MUST be at `/generators/`, with its own title and description

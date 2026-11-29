@@ -213,7 +213,7 @@ cover none of the changed files.
   catches up on anything a skipped push left out.
 
   - Test: manual: the release run after the merge of the pull request that introduced this
-  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: this change; `seo-guard.yml`: this change
+  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: this change; `seo-guard.yml`: #735
 
 - CI-3: The `code-lint` job MUST run ruff with its default rules on every
   Python file and shellcheck on every shell script of the registry, on
@@ -312,7 +312,7 @@ cover none of the changed files.
     the first code block of `cert-manager-helm-chart-patches` and its
     `answer_first` entry passed with its own pair and failed with the
     base pair
-  - Since: this change
+  - Since: #735
 
 - AC-1 (SEC-1 to SEC-6): planted samples, one per rule, fail the gate:
   hardcoded token, also with `# gitleaks:allow`, base64-decoded `exec`,
