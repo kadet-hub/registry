@@ -85,9 +85,23 @@ remembered in the browser's `localStorage`.
   a JSON key; it breaks only when it alone is longer than the line
   (CAT-9g). From 48rem code keeps its lines (CAT-9f).
 
-  - Test: `catalog/test_catalog.py` (partial: the markup); manual: 375
-    px, no code block scrolls sideways
-  - Since: #45; code limited to below 48rem: #710
+  A word wider than the phone still widened a page. On 2026-11-29
+  `/generators/talos/` was 732 px wide at a 360 px viewport, because a
+  code line of its README held a longer word than the phone is wide. The
+  README is an item of the main column's grid (`.stack`), and a grid
+  item is never narrower than its content unless its `min-width` is 0.
+  Every item of `.stack` now has `min-width: 0`, as the items of
+  `.with-rail` had. The README and its code then take the column's width
+  and the word breaks.
+
+  - Test: `catalog/test_catalog.py` (partial: the markup);
+    `catalog/browser.mjs` (CAT-9: no page scrolls sideways at 375 px;
+    `test_rendered_pages` gives `/generators/demo/` a README with a code
+    line and a table cell holding a 100-character image reference, which
+    fails the check without the `min-width`); manual: 375 px, no code
+    block scrolls sideways
+  - Since: #45; code limited to below 48rem: #710; the items of `.stack`:
+    this change
 
 - CAT-9f: From 48rem a line of code MUST NOT wrap.
 
@@ -549,10 +563,17 @@ remembered in the browser's `localStorage`.
   a Kustomize patch over `helm template` that the page's own tests or a
   recorded run cover. The Kapitan version follows.
 
+  The three guides are also listed under `answer_first` in
+  `catalog/seo_rules.json`, with the start of the code block. The checker
+  of CAT-11d finds that block on the built page before the first `h2`
+  other than "On this page", so `seo-guard` holds a change to a guide
+  to the list of the base commit (CI-5).
+
   - Test: `catalog/test_catalog.py` (`test_guides_answer_first`: the first
     code block comes before the first `h2` and is a `kustomization.yaml`
-    with no `parameters:` of an inventory)
-  - Since: #731
+    with no `parameters:` of an inventory); `catalog/seo_check.py`
+    (`answer_first`), `test_seo_rules_find_violations`
+  - Since: #731; `answer_first`: this change
 
 - CAT-11c: Every `img` MUST have a non-empty `alt`, and every page MUST
   link an Apple touch icon.
@@ -592,8 +613,9 @@ remembered in the browser's `localStorage`.
   - Test: `catalog/test_catalog.py`
   - Since: #228
 
-- CAT-11d: Every HTML page of the built site MUST pass the checks of CAT-8a
-  and CAT-11 to CAT-11c, in `catalog-tests` on the fixture build and in the
+- CAT-11d: Every HTML page of the built site MUST pass the checks of CAT-8a,
+  CAT-11 to CAT-11c, CAT-11p, CAT-11q to CAT-11v and CAT-67k, in
+  `catalog-tests` and `seo-guard` (CI-5) on the fixture build and in the
   release before the site is deployed. A failure MUST stop the deploy, so
   the previous site stays live.
 
@@ -618,10 +640,127 @@ remembered in the browser's `localStorage`.
   or the version is yanked. On 2026-10-15 the 59 pages of the live site's
   sitemap, 36 generator pages with 35 READMEs, had no finding.
 
+  The thresholds and the rules for named pages are in
+  `catalog/seo_rules.json`, which the checker reads from its own
+  directory. A checker and its rules therefore come from one commit, and
+  `seo-guard` runs the pair of the base commit (CI-5). The release runs
+  the checker without options. `catalog-tests` and `seo-guard` add
+  `--fixture`, because the fixture index lists three generators while
+  guides, posts and recipe pages link about 40 generator pages. With
+  `--fixture` a link to a generator page the build lacks is not
+  reported. On the real site such a link is broken, since generator pages
+  keep their URLs (CAT-5). On 2026-11-29 the 262 pages of the live site,
+  mirrored with `wget`, had no finding under any of the checks.
+
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py` (`test_seo`,
-    `test_seo_check_finds_violations`); release step "Check the built site
+    `test_seo_check_finds_violations`, `test_seo_rules_find_violations`:
+    one planted violation per rule, and a link to a missing generator page
+    reported without `--fixture` only); release step "Check the built site
     (CAT-11d)" in `.github/workflows/release.yml`
-  - Since: #227
+  - Since: #227; `seo_rules.json`, `--fixture`, CAT-11p, CAT-11q to
+    CAT-11v and CAT-67k: this change
+
+- CAT-11q: Every link the site writes to its own pages and files MUST
+  resolve to a file of the build, a fragment MUST name an `id` on the
+  target page, and no such link MUST point to a redirect page.
+
+  A link is the `href` of any element, the `src` of `img` and `script`
+  and the `action` of `form`, relative or on the site's origin. A link to
+  a Hugo alias page (CAT-36f) costs a redirect, so a moved page is linked
+  by its new URL. The render hooks give every README and CHANGELOG link
+  with a scheme `rel="nofollow"` and point the relative ones into the
+  source repository (CAT-7, CAT-36b), so the checker skips nofollow links,
+  and a submitter's link to the site cannot stop a deploy. The source of a
+  version's "Built for" comes from the generator's `schemas/sources.yaml`,
+  which the review reads but no check parses, so it becomes a link only
+  when it is an absolute http or https URL. A README fragment stays on its
+  page, so on generator and recipe pages, listed
+  under `readme_pages` in the rules, a fragment that points into the same
+  page is not checked. On 2026-11-29 the live site's 262 pages held 17,355
+  links to the site, counted per occurrence and including the SVG `use`
+  of the icons, 7,864 of them with a fragment.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`)
+  - Since: this change
+
+- CAT-11r: Every URL of `sitemap.xml` MUST be a page of the build that is
+  not `noindex`, whose canonical URL is that URL, whose path segments are
+  slugs and that another page links. `robots.txt` MUST NOT disallow any
+  path.
+
+  A slug is lower-case letters and digits joined by single hyphens or
+  dots; the dots are for API groups under `/kinds/`. A sitemap page that
+  no other page links is an orphan: a crawler reaches it only through the
+  sitemap. Any link of CAT-11q from another page counts, so the link from
+  a recipe page to its image report does. On 2026-11-29 each of the 262
+  sitemap URLs had one.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`)
+  - Since: this change
+
+- CAT-11s: Every page MUST set `lang` on `html` and a viewport `meta` with
+  `width=device-width`, and every `img` MUST have `width` and `height`.
+
+  Without its size the browser reserves no room for an image, and the text
+  below moves when it loads. README images become links (CAT-7), so only
+  the site's own images count. On 2026-11-29 the logo in the header was
+  the only one.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`)
+  - Since: this change
+
+- CAT-11t: Every JSON-LD block MUST parse, and the home page MUST carry
+  `WebSite` and `Organization` (CAT-11a), a post `BlogPosting` (CAT-36a),
+  a guide or recipe `TechArticle` (CAT-11g) and a generator page
+  `SoftwareSourceCode` (CAT-11).
+
+  `ld` in the rules maps a path pattern to its types. The checker reads
+  the `@type` of each block and of its `@graph`. It does not check the
+  properties against schema.org.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`)
+  - Since: this change
+
+- CAT-11u: A page MUST load scripts, stylesheets and fonts only from the
+  site's origin or one that `origins` in the rules names, its CSP
+  `script-src`, `style-src` and `font-src` MUST allow no more, and the
+  CSS, JavaScript and fonts it loads MUST stay within `budget`.
+
+  `origins` names none, so `'self'` is all a page may load these from.
+  The counter's origin is in `img-src` and `connect-src` only (CAT-25),
+  which this check does not read. The budget counts the uncompressed bytes
+  of the stylesheets and scripts a page names and of the fonts those
+  stylesheets reference with `url()`, whether the browser fetches a font
+  or not. It does not count what a script fetches while it runs, such as
+  the playground's files. Each budget is the largest page of the live site
+  on 2026-11-29 plus about 10 percent (own calculation):
+
+  | | Largest page, bytes | Budget, bytes |
+  |---|---|---|
+  | CSS | 100,755: `style.css` | 110,000 |
+  | JavaScript | 41,515 on `/playground/`: `theme.js`, `playground.js`, `site.js`, `count.js` | 46,000 |
+  | Fonts | 52,956: Sora 30,136 and Manrope 22,820 | 58,000 |
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`)
+  - Since: this change
+
+- CAT-11v: Every page that `queries` in the rules names MUST have every
+  word of its primary query in its title, its `h1` or the first
+  paragraph after the `h1`.
+
+  On a guide the first paragraph after the `h1` is the lead, which shows
+  its description (`prose.html`). Words are runs of letters and digits
+  compared in lower case, so "initContainers" matches "initcontainers"
+  and "cert-manager" counts as two words. `queries` names no page yet.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`)
+  - Since: this change
 
 - CAT-12: The generator page MUST link to an issue form for reporting a
   problem with that generator, prefilled with its name and latest version,
@@ -1016,6 +1155,26 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/test_catalog.py` (`Security.test_build_reads_the_newest_report`, `Site.test_pages_without_image_report_say_not_scanned`)
   - Since: #417
+
+- CAT-39d: `/security/` MUST link every report of CAT-39b with its grade,
+  and the footer of every page MUST link `/security/`.
+
+  The operator reported on 2026-11-29 that none of the 62 report pages
+  was indexed. Each was linked only from its generator or recipe page.
+  The footer link reaches every report in two clicks from any page. The
+  site navigation stays as CAT-63 decided.
+
+  The largest report, paperless-ngx with 10,607 findings, was 1,135,193
+  bytes on 2026-11-29, and 55,390 bytes after `gzip -9` (own measurement
+  of the downloaded page; what GitHub Pages sends was not measured).
+  Leaving out the optional end tags `</td>` and `</tr>` would make it
+  817,033 and 53,633 bytes with the same DOM of 10,607 table rows, so the
+  report keeps its markup. A smaller DOM needs fewer rows, for
+  example one per advisory with its packages, which changes CAT-39b.
+
+  - Test: `catalog/test_catalog.py` (`Security.test_overview`);
+    `catalog/seo_check.py` (CAT-11r: every report is linked)
+  - Since: this change
 
 - CAT-21: The generator page MUST link "Request a feature" to a new issue
   in the generator's source repository, prefilled with the generator's
@@ -3942,7 +4101,7 @@ also the name of its reference, `docs/specs/harbour/spot-<name>.svg`
 | Blog | `blog.html`, `post.html` | a signal mast with flags | `mast` |
 | Quickstart | `quickstart.html` | a pilot boat at a quay | `pilot` |
 | Popularity and wanted | `popularity.html`, `wanted.html` | a bollard with a line | `bollard` |
-| Reference and statistics | `tags.html`, `tag.html`, `kinds.html`, `kind.html`, `compatibility.html`, `glossary.html`, `stats.html`, `security.html` | a tide gauge with a float | `gauge` |
+| Reference and statistics | `tags.html`, `tag.html`, `kinds.html`, `kind.html`, `compatibility.html`, `glossary.html`, `stats.html`, `security.html`, `security-reports.html` | a tide gauge with a float | `gauge` |
 | Legal pages | `prose.html` for `/imprint/` and `/privacy/` | none | |
 
 `generators.html` (CAT-67a) is new; the other layouts are on main.
@@ -4291,8 +4450,14 @@ CAT-62, CAT-63, CAT-65.
   is separate from `aliases` (CAT-36f), so a redirect does not decide
   what the start page shows.
 
-  - Test: `catalog/test_catalog.py` (`Site.test_start_page_moved_guides`)
-  - Since: #730
+  The 17 guides are also listed under `selected` in
+  `catalog/seo_rules.json`, and the checker of CAT-11d finds a link to each
+  after the `h2` "Selected guides". A guide leaves the section only after
+  a pull request has removed it from that list (CI-5).
+
+  - Test: `catalog/test_catalog.py` (`Site.test_start_page_moved_guides`);
+    `catalog/seo_check.py` (`selected`), `test_seo_rules_find_violations`
+  - Since: #730; `selected`: this change
 
 - CAT-67a: The catalog of CAT-8, CAT-10, CAT-22, CAT-26, CAT-29a and
   CAT-29e MUST be at `/generators/`, with its own title and description

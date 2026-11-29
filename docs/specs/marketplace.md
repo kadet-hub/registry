@@ -172,7 +172,8 @@ cover none of the changed files.
 
 - CI-1: Each pull request test job MUST run exactly when the change
   touches one of its inputs below, and MUST NOT run otherwise; the
-  required `gate` check runs on every pull request (GI-1).
+  required `gate` check runs on every pull request (GI-1), and so does
+  `seo-guard` (CI-5).
 
   The inputs are the job's own files plus every file outside them that
   its scripts call or read, taken from the scripts themselves. A script
@@ -204,7 +205,7 @@ cover none of the changed files.
   changes only files that no release job reads: `docs/`, `tests/`,
   Markdown files at the repository root, `renovate.json`, `ruff.toml`, issue and pull
   request templates, `CODEOWNERS`, the rulesets `.github/ruleset*.json`,
-  the test-only workflows of CI-1, the `scorecard`, `codeql` and `fuzz`
+  the test-only workflows of CI-1 and CI-5, the `scorecard`, `codeql` and `fuzz`
   workflows and `.clusterfuzzlite/` (GI-12 to GI-14).
 
   This list ignores paths instead of listing them, so a new file a release
@@ -212,7 +213,7 @@ cover none of the changed files.
   catches up on anything a skipped push left out.
 
   - Test: manual: the release run after the merge of the pull request that introduced this
-  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: this change
+  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: this change; `seo-guard.yml`: this change
 
 - CI-3: The `code-lint` job MUST run ruff with its default rules on every
   Python file and shellcheck on every shell script of the registry, on
@@ -256,6 +257,62 @@ cover none of the changed files.
   - Since: this change; `sandbox-advisories.yml`: not implemented. A change
     to that file runs the job, which fails on `main` since 2026-11-13 on
     CVE-2026-97054 in the Go binaries of the sandbox image (SEC-18)
+
+- CI-5: The `seo-guard` job MUST run on every pull request, build the
+  fixture site of the pull request (CAT-11d) and check it with
+  `catalog/seo_check.py` and `catalog/seo_rules.json` as the pull
+  request's base commit has them, then with the pull request's own pair.
+
+  The rules protect content as well as markup: the answer-first guides
+  (CAT-11p), the selected guides of the start page (CAT-67k) and the
+  primary queries of pages (CAT-11v). A pull request that changed a page
+  and the rule protecting it would pass a check that reads its own rules.
+  The job takes both files with `git show` from
+  `github.event.pull_request.base.sha`, so a pull request is checked with
+  the rules that are merged. Loosening a rule takes two pull requests,
+  each reviewed on its own. The first changes only the rule and passes,
+  because the site still meets the old one. The second changes the
+  content and is checked against the merged rule. The run with the pull
+  request's own pair checks the rules it adds.
+
+  The job is meant to become a required check, with the context
+  `seo-guard` and GitHub Actions (integration ID 15368) as its source,
+  next to `gate` and `renders` in the `main` ruleset. Making it required
+  is a ruleset change outside the pull request that adds it. Four limits
+  remain.
+
+  - The job runs the workflow file of the pull request, as every
+    `pull_request` workflow does. A pull request that edits
+    `.github/workflows/seo-guard.yml` runs its edited version, which only
+    the code owner review of `.github/` covers (REV-1). A non-maintainer
+    pull request that changes it fails `gate` (GI-2).
+    `pull_request_target` would take the workflow from the base branch,
+    but it would build the pull request's content with a token that can
+    write, which GI-1 rules out.
+  - The pull request builds the site, so it controls the build and the
+    fixture. A rule that names a page fails when the build stops writing
+    that page. A rule for every page passes on whatever pages are left.
+  - The repository requires approval for workflow runs of all outside
+    contributors (`all_external_contributors`, read with `gh api
+    repos/kadet-hub/registry/actions/permissions/fork-pr-contributor-approval`
+    on 2026-11-29), and maintainers do not approve runs from forks (Gate
+    integrity). As a required check, `seo-guard` would hold every fork
+    pull request, registrations included, until a maintainer approves the
+    run. None of the 200 newest pull requests came from a fork
+    (2026-11-29).
+  - Until `catalog/seo_rules.json` is on the base branch, the base
+    commit's checker keeps its rules in its code. The job then runs that
+    checker and says so in a notice. That checker reads only its first
+    argument, so `--fixture` does not reach it, and it passes the fixture
+    build, as `catalog-tests` ran it.
+
+  - Test: workflow job `seo-guard` on the pull request that introduced
+    this (the base checker of `main`) and on the pull request stacked on
+    it (the base pair of the first); manual: locally, a change that removes
+    the first code block of `cert-manager-helm-chart-patches` and its
+    `answer_first` entry passed with its own pair and failed with the
+    base pair
+  - Since: this change
 
 - AC-1 (SEC-1 to SEC-6): planted samples, one per rule, fail the gate:
   hardcoded token, also with `# gitleaks:allow`, base64-decoded `exec`,
@@ -592,6 +649,7 @@ None.
 | `.github/workflows/selftest.yml` | `gate-selftest`, on maintainer pull requests |
 | `.github/workflows/{consumer-selftest,catalog-tests,release-tests}.yml` | CI-1: `consumer-selftest`, `catalog-tests`, `release-tests` |
 | `.github/workflows/code-lint.yml`, `ruff.toml` | CI-3 |
+| `.github/workflows/seo-guard.yml`, `catalog/seo_check.py`, `catalog/seo_rules.json` | CI-5, CAT-11d: the SEO checker and its rules |
 | `concurrency` of every workflow that runs on pull request commits | CI-4 |
 | `.github/workflows/release.yml` | PUB-1 to PUB-16, GI-8, CAT-1, CAT-7, CAT-14, CAT-27, CAT-33, CAT-39c, index and catalog |
 | `release/` | PUB-1, PUB-4, PUB-5, PUB-9 to PUB-16: `build.py`, `build-all`, `verify-published`, `tree.py`, `index.py`, `output-diff`, `mirror-image`, `publish-sandbox` |
