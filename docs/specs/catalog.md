@@ -776,7 +776,7 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`)
-  - Since: #735; the four guides: this change
+  - Since: #735; the four guides: #736
 
 - CAT-12: The generator page MUST link to an issue form for reporting a
   problem with that generator, prefilled with its name and latest version,
@@ -1202,7 +1202,7 @@ remembered in the browser's `localStorage`.
   catalog's own tests apply to every guide.
 
   - Test: `catalog/test_catalog.py` (`Site.test_about_page`)
-  - Since: this change
+  - Since: #736
 
 - CAT-21: The generator page MUST link "Request a feature" to a new issue
   in the generator's source repository, prefilled with the generator's
@@ -2484,7 +2484,7 @@ Related: CAT-15, CAT-30, CON-2.
   Versions. The Markdown variant (CAT-28) does not carry it.
 
   - Test: `catalog/test_catalog.py` (`Site.test_generator_page_links_its_guides`)
-  - Since: this change
+  - Since: #736
 
 - CAT-49: The build MUST fail when a published stack post names a recipe
   without a page at `/recipes/<name>/` or names no `example`.
