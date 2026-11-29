@@ -2,7 +2,7 @@
 title: "Bitnami alternatives, chart by chart"
 layout: prose
 description: What replaces the frozen Bitnami charts for PostgreSQL, RabbitMQ, Kafka, Keycloak, Grafana, Loki, Thanos, Argo CD, cert-manager and kube-prometheus.
-lastmod: 2026-11-07
+lastmod: 2026-11-29
 ---
 
 Bitnami stopped publishing new images and charts to Docker Hub on 28
@@ -38,7 +38,7 @@ Facts checked against each project's release pages and install docs on
 | `kafka` | [Strimzi](https://strimzi.io/docs/operators/latest/deploying) | `quay.io/strimzi/operator`, `quay.io/strimzi/kafka` | [strimzi](/generators/strimzi/) | [kafka](/recipes/kafka/) |
 | `keycloak` | [Keycloak Operator](https://www.keycloak.org/operator/installation) | `quay.io/keycloak/keycloak-operator`, `quay.io/keycloak/keycloak` | [keycloak](/generators/keycloak/) | [keycloak](/recipes/keycloak/) |
 | `grafana`, `grafana-operator` | [Grafana Operator](https://grafana.github.io/grafana-operator/docs/installation/) | `ghcr.io/grafana/grafana-operator`, `docker.io/grafana/grafana` | [grafana](/generators/grafana/) | none |
-| `grafana-loki` | [Loki Operator](https://loki-operator.dev/docs/prologue/quickstart.md/) | `docker.io/grafana/loki-operator`, `docker.io/grafana/loki` | [loki](/generators/loki/) | none |
+| `grafana-loki` | [Loki Operator](https://loki-operator.dev/docs/prologue/quickstart/) | `docker.io/grafana/loki-operator`, `docker.io/grafana/loki` | [loki](/generators/loki/) | none |
 | `thanos` | [Thanos Operator](https://github.com/thanos-community/thanos-operator/blob/main/docs/installation.md) | `quay.io/thanos/thanos-operator`, `quay.io/thanos/thanos` | [thanos](/generators/thanos/) | none |
 | `argo-cd` | [Argo CD](https://argo-cd.readthedocs.io/en/stable/operator-manual/installation/) | `quay.io/argoproj/argocd` | [argocd](/generators/argocd/) | none |
 | `cert-manager` | [cert-manager](https://cert-manager.io/docs/installation/) | `quay.io/jetstack/cert-manager-controller`, `-webhook`, `-cainjector` | [certmanager](/generators/certmanager/) | [cert-manager](/recipes/cert-manager/) |
@@ -59,7 +59,7 @@ this page is about; the release manifests avoid it.
 The Loki Operator has neither a Helm chart nor release manifests. Outside
 OpenShift it installs through OLM from the OperatorHub.io bundle, whose
 channel is alpha, or with `make deploy` from a checkout of
-[grafana/loki](https://github.com/grafana/loki/tree/main/operator).
+[grafana-community/loki-operator](https://github.com/grafana-community/loki-operator).
 
 The Thanos Operator has no release and no tag. Its images are built from
 `main`, its install is a bundle from the `main` branch, and its README

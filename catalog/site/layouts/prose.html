@@ -10,6 +10,7 @@
     {{ if $guide }}{{ with .Description }}<p class="lead">{{ . }}</p>{{ end }}{{ end }}
   </div>
   {{ if $guide }}{{ partial "spot.html" "guide" }}{{ end }}
+  {{ with .Params.spot }}{{ partial "spot.html" . }}{{ end }}{{/* CAT-73a: a page outside /guides/ that takes a row's drawing, such as /about/ */}}
 </header>
 <div class="with-rail">
 {{ if and $guide (in $toc "<li>") }}

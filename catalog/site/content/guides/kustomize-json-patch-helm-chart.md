@@ -1,10 +1,11 @@
 ---
 title: "Kustomize JSON patch add for nine fields charts leave out"
 layout: prose
-description: "Kustomize JSON patch add and Kapitan's mutate for fields charts lack: appProtocol, trafficDistribution, topologySpreadConstraints, annotations, hostNetwork."
-lastmod: 2026-11-28
+description: "Kustomize JSON patch add to an array or a map in a chart's render, with Kapitan's mutate too: appProtocol, trafficDistribution, topologySpreadConstraints."
+lastmod: 2026-11-29
 aliases: [/blog/kustomize-json-patch-helm-chart/]
 selected: true
+generator_links: ["cloudnative-pg#cloudnative-pg-topology-spread-constraints"]
 ---
 
 A chart can only set the fields its templates write. When a Kubernetes
@@ -39,6 +40,16 @@ patches:
         path: /spec/ports/0/appProtocol
         value: https
 ```
+
+**Adding to an array:** a path that ends in `/-`, such as
+`/spec/template/spec/containers/0/env/-`, appends to the list, and a path
+that ends in an index, such as `/spec/template/spec/containers/0/env/0`,
+inserts before the item at that index. `add` fails when the list itself
+is missing, and `kustomize build` stops with `add operation does not
+apply: doc is missing path`. Then add the whole list at its parent path,
+as the [cert-manager guide](/guides/cert-manager-helm-chart-patches/) does
+for `initContainers`. Kustomize 5.8.3 rendered these three cases on 29
+November 2026, outside the runs below.
 
 Each patch was rendered from the chart version named in its section with
 Helm 4.3.1, Kustomize 5.8.3, and Kapitan 0.36.3 with mutate 0.1.0. In every
@@ -221,6 +232,9 @@ pg-cluster-2 node=set-fields-worker ready=true spread=kubernetes.io/hostname
 pg-cluster-3 node=set-fields-worker3 ready=true spread=kubernetes.io/hostname
 ```
 
+Without the chart, the [cloudnative-pg generator](/generators/cloudnative-pg/)
+renders CloudNativePG Clusters from inventory parameters.
+
 ## Harbor Helm chart: annotations on the core Deployment {#harbor-core-deployment-annotations}
 
 [goharbor/harbor-helm#2221](https://github.com/goharbor/harbor-helm/issues/2221),
@@ -272,6 +286,14 @@ parameters:
           annotations:
             reloader.stakater.com/auto: "true"
 ```
+
+In a JSON patch the key goes into the path, and its slash is written
+`~1`. `add` on `/metadata/annotations/reloader.stakater.com~1auto` sets
+`reloader.stakater.com/auto`. Kustomize 5.8.3 also created the missing
+`annotations` map for it on 29 November 2026, outside the runs of this
+guide. For the label `example.com/team` of the
+[APISIX section](#apisix-ingress-controller-pod-labels), the path
+`/spec/template/metadata/labels/example.com~1team` set it in both tools.
 
 Harbor generates secrets on every render, so two renders differ in their
 Secrets and in the Deployments' checksum annotations. The comparison of
@@ -646,7 +668,7 @@ and the first server-side dry run refused them. Both renders therefore
 pass `--api-versions policy/v1/PodDisruptionBudget`, which Kapitan takes as
 `api_versions` in `helm_params`.
 
-### Helm hooks with the patched Jobs
+### Helm post-renderer with Kustomize for the hook Jobs {#helm-hooks-with-the-patched-jobs}
 
 `kubectl apply` of the whole render would also start tls-init-cleanup,
 which deletes the Secrets `consul-ca-cert`, `consul-ca-key` and
@@ -706,6 +728,9 @@ Successfully assigned consul/consul-tls-init-qt7ql to cac-consul-worker3
 Successfully assigned consul/consul-tls-init-cleanup-wkt87 to cac-consul-worker
 ```
 
+[Patch a Helm chart](/guides/patch-helm-chart/) compares post-renderers
+with the other places for a patch.
+
 ## APISIX ingress controller chart: pod labels {#apisix-ingress-controller-pod-labels}
 
 [apache/apisix-helm-chart#978](https://github.com/apache/apisix-helm-chart/issues/978),
@@ -758,8 +783,6 @@ parameters:
         - {op: add, path: /spec/template/metadata/labels/team, value: platform}
 ```
 
-A key with a slash such as `example.com/team` goes into the path as
-`example.com~1team`, and both tools then set the label `example.com/team`.
 The chart generates its webhook certificate on every render, so the
 comparison of the renders left out that Secret and the webhook
 configuration's `caBundle`. `helm template` renders the chart's CRDs only
