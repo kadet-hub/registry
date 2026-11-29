@@ -306,9 +306,8 @@ cover none of the changed files.
     argument, so `--fixture` does not reach it, and it passes the fixture
     build, as `catalog-tests` ran it.
 
-  - Test: workflow job `seo-guard` on the pull request that introduced
-    this (the base checker of `main`) and on the pull request stacked on
-    it (the base pair of the first); manual: locally, a change that removes
+  - Test: workflow job `seo-guard` on #735 (the base checker of `main`)
+    and on #736, stacked on it (the base pair of #735); manual: locally, a change that removes
     the first code block of `cert-manager-helm-chart-patches` and its
     `answer_first` entry passed with its own pair and failed with the
     base pair
