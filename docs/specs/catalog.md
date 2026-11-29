@@ -302,7 +302,7 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/test_catalog.py`
     (`Site.test_generator_descriptions_padded_and_cut`); `catalog/seo_check.py`
-  - Since: #45; the floor of 110: this change
+  - Since: #45; the floor of 110: #738
 
 - CAT-11a: The home page MUST have a title of 50 to 60 characters and
   MUST carry schema.org `WebSite` and `Organization` as JSON-LD.
@@ -452,7 +452,7 @@ remembered in the browser's `localStorage`.
   recipes keep their order by title.
 
   - Test: `catalog/test_catalog.py` (`test_guides_and_recipes_dated`)
-  - Since: #322; the quickstart: this change
+  - Since: #322; the quickstart: #738
 
 - CAT-11h: A guide, recipe or post that names a listed generator as
   "`<name>` generator" MUST link that generator's page there.
@@ -683,7 +683,7 @@ remembered in the browser's `localStorage`.
     reported without `--fixture` only); release step "Check the built site
     (CAT-11d)" in `.github/workflows/release.yml`
   - Since: #227; `seo_rules.json`, `--fixture`, CAT-11p, CAT-11q to
-    CAT-11v and CAT-67k: #735; CAT-11w, CAT-11y and CAT-11z: this change
+    CAT-11v and CAT-67k: #735; CAT-11w, CAT-11y and CAT-11z: #738
 
 - CAT-11q: Every link the site writes to its own pages and files MUST
   resolve to a file of the build, a fragment MUST name an `id` on the
@@ -800,7 +800,7 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`)
-  - Since: #735; the CSS budget of 100,000: this change
+  - Since: #735; the CSS budget of 100,000: #738
 
 - CAT-11v: Every page that `queries` in the rules names MUST have every
   word of its primary query in its title, its `h1` or the first
@@ -855,7 +855,7 @@ remembered in the browser's `localStorage`.
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`,
     `Site.test_kind_pages_for_kinds_two_generators_render`)
-  - Since: this change
+  - Since: #738
 
 CAT-11x stays unused: CAT-11d writes it as the placeholder in the format of
 a finding.
@@ -880,7 +880,7 @@ a finding.
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`,
     `Site.test_kind_pages_for_kinds_two_generators_render`)
-  - Since: this change
+  - Since: #738
 
 - CAT-11z: The published `style.css` MUST carry no comments.
 
@@ -898,7 +898,7 @@ a finding.
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`); `catalog/browser.mjs` renders the
     published file (`InChrome.test_rendered_pages`)
-  - Since: this change
+  - Since: #738
 
 - CAT-12: The generator page MUST link to an issue form for reporting a
   problem with that generator, prefilled with its name and latest version,
@@ -2620,7 +2620,7 @@ Related: CAT-15, CAT-30, CON-2.
 
   - Test: `catalog/test_catalog.py`
     (`Site.test_kind_pages_for_kinds_two_generators_render`)
-  - Since: this change
+  - Since: #738
 
 - CAT-49: The build MUST fail when a published stack post names a recipe
   without a page at `/recipes/<name>/` or names no `example`.
