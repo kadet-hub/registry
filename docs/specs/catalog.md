@@ -363,7 +363,7 @@ remembered in the browser's `localStorage`.
   | kubeconform vs kubeval, helm lint vs kubeconform, kubelinter vs kubeconform (checked 2026-10-22) | same guide, section #kubeval-helm-lint-kube-linter |
   | kubectl wait for condition (checked 2026-11-02) | blog post "kubectl wait for condition fails on null conditions" |
   | kubectl validate crd | guide "kubectl validate CRD with a throwaway API server" |
-  | kustomize json patch add, kustomize add annotation, service appprotocol, kubernetes trafficdistribution (checked 2026-10-21) | guide "Kustomize JSON patch add for nine fields charts leave out", one section per chart |
+  | kustomize json patch add, kustomize add annotation, service appprotocol, kubernetes trafficdistribution (checked 2026-10-21), kustomize json patch add to array (checked 2026-11-29) | guide "Kustomize JSON patch add for nine fields charts leave out", one section per chart |
   | kustomize patch tolerations, kustomize patch nodeselector, kustomize patch add label, ipfamilypolicy requiredualstack, kubernetes service ipfamilypolicy, cilium ingress ipv6 (checked 2026-10-22) | same guide, sections #consul-hook-job-tolerations, #apisix-ingress-controller-pod-labels and #cilium-ingress-ipfamilypolicy |
   | cosign verify-attestation, gh attestation verify, slsa provenance attestations | guide "cosign verify-attestation vs gh attestation verify" |
   | docker tag and digest (also "docker tag digest"), docker image tag and digest (checked 2026-11-02) | blog post "Docker tag and digest: which one Kubernetes runs" |
@@ -756,11 +756,27 @@ remembered in the browser's `localStorage`.
   On a guide the first paragraph after the `h1` is the lead, which shows
   its description (`prose.html`). Words are runs of letters and digits
   compared in lower case, so "initContainers" matches "initcontainers"
-  and "cert-manager" counts as two words. `queries` names no page yet.
+  and "cert-manager" counts as two words.
+
+  `queries` names the four guides below by their built page, such as
+  `guides/talos-machine-config/index.html`. The operator chose each
+  primary query on 2026-11-29 from search suggestions and a web search
+  outside Google. Search volumes are tbd. The suggestions were checked
+  again the same day with Google's and DuckDuckGo's suggestion endpoints:
+
+  | Page | Primary query | Intent | Suggestions on 2026-11-29 |
+  |---|---|---|---|
+  | `/guides/cert-manager-helm-chart-patches/` | cert-manager helm chart initcontainers | add an init container with the official chart | in neither engine; the secondary query "trust-manager helm chart" completes in both |
+  | `/guides/kustomize-json-patch-helm-chart/` | kustomize json patch add to array | append to or insert into a list of a rendered object | Google completes "kustomize json patch add to" to it, DuckDuckGo does not |
+  | `/guides/actions-runner-controller-dind/` | gha-runner-scale-set dind image | pull the dind container's image from another registry | in neither engine; Google completes "gha-runner-scale-set dind" to "gha runner scale set dind" |
+  | `/guides/talos-machine-config/` | talos machine config per node | write one machine config for each node | in neither engine |
+
+  A page leaves `queries`, or changes its query, only after a pull
+  request of its own (CI-5).
 
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`)
-  - Since: #735
+  - Since: #735; the four guides: #736
 
 - CAT-12: The generator page MUST link to an issue form for reporting a
   problem with that generator, prefilled with its name and latest version,
@@ -1175,6 +1191,18 @@ remembered in the browser's `localStorage`.
   - Test: `catalog/test_catalog.py` (`Security.test_overview`);
     `catalog/seo_check.py` (CAT-11r: every report is linked)
   - Since: #735
+
+- CAT-81: `/about/` MUST say how the guides are tested, in statements a
+  reader can check in the repositories it links, and MUST name no person.
+  The footer of every page MUST link it.
+
+  Guides and posts are signed "kadet-hub maintainers" (CAT-11g, CAT-36a),
+  and the operator decided on 2026-11-29 that the page names no person
+  either. It says where the code of a guide runs and which checks the
+  catalog's own tests apply to every guide.
+
+  - Test: `catalog/test_catalog.py` (`Site.test_about_page`)
+  - Since: #736
 
 - CAT-21: The generator page MUST link "Request a feature" to a new issue
   in the generator's source repository, prefilled with the generator's
@@ -2440,6 +2468,23 @@ Related: CAT-15, CAT-30, CON-2.
 
   - Test: `catalog/test_catalog.py` (`Stacks.test_used_in_stacks`)
   - Since: #546
+
+- CAT-80: Every generator page MUST have a section "Guides" that links
+  each guide naming the generator in its front matter `generator_links`,
+  and MUST NOT have the section when no guide does.
+
+  An entry is the generator's name, or the name and the anchor of a
+  heading in the guide, as in
+  `cloudnative-pg#cloudnative-pg-topology-spread-constraints`. Such a link
+  goes to the heading and carries its text, and an anchor without its
+  heading fails the build. A guide links the generator page (CAT-11h), but
+  the page's own text is the README from the artifact, so without the
+  section there is no way back. The section follows "Used in stacks"
+  (CAT-48), and the "On this page" list of CAT-19 links it before
+  Versions. The Markdown variant (CAT-28) does not carry it.
+
+  - Test: `catalog/test_catalog.py` (`Site.test_generator_page_links_its_guides`)
+  - Since: #736
 
 - CAT-49: The build MUST fail when a published stack post names a recipe
   without a page at `/recipes/<name>/` or names no `example`.
@@ -4102,6 +4147,7 @@ also the name of its reference, `docs/specs/harbour/spot-<name>.svg`
 | Quickstart | `quickstart.html` | a pilot boat at a quay | `pilot` |
 | Popularity and wanted | `popularity.html`, `wanted.html` | a bollard with a line | `bollard` |
 | Reference and statistics | `tags.html`, `tag.html`, `kinds.html`, `kind.html`, `compatibility.html`, `glossary.html`, `stats.html`, `security.html`, `security-reports.html` | a tide gauge with a float | `gauge` |
+| About | `prose.html` for `/about/`, with `spot: guide` in its front matter | a lighthouse on its rock | `guide` |
 | Legal pages | `prose.html` for `/imprint/` and `/privacy/` | none | |
 
 `generators.html` (CAT-67a) is new; the other layouts are on main.

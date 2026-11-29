@@ -69,5 +69,10 @@
     "guides/same-app/",
     "guides/verify-oci/"
   ],
-  "queries": {}
+  "queries": {
+    "guides/cert-manager-helm-chart-patches/index.html": "cert-manager helm chart initcontainers",
+    "guides/kustomize-json-patch-helm-chart/index.html": "kustomize json patch add to array",
+    "guides/actions-runner-controller-dind/index.html": "gha-runner-scale-set dind image",
+    "guides/talos-machine-config/index.html": "talos machine config per node"
+  }
 }

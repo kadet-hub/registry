@@ -2,17 +2,20 @@
 title: Actions Runner Controller dind image from your own registry
 layout: prose
 description: "GitHub Actions Runner Controller dind image from a mirror or air-gapped registry: gha-runner-scale-set patched with Kustomize or Kapitan, tested on kind."
-lastmod: 2026-11-28
+lastmod: 2026-11-29
 aliases: [/blog/actions-runner-controller-dind/]
 selected: true
 ---
 
-With `containerMode.type: dind`, the gha-runner-scale-set chart of
-actions-runner-controller (ARC) adds a Docker daemon to every runner pod.
-The chart fixes that container's image as `docker:dind`, which the kubelet
-pulls from Docker Hub, and the current release, 0.15.0 from 1 October 2026,
-has no value to change it. This guide replaces the image on the rendered
-manifests, first with Kustomize over `helm template`, then with
+The gha-runner-scale-set dind image is not a value of the chart. With
+`containerMode.type: dind`, the gha-runner-scale-set chart of
+actions-runner-controller (ARC) adds a Docker daemon to every runner pod,
+a privileged container with the image `docker:dind`, which the kubelet
+pulls from Docker Hub. Neither 0.15.0 from 1 October 2026, which this
+guide tests, nor 0.15.1 from 23 October 2026 can change that image, and
+[actions/actions-runner-controller#3997](#arc-dind-image), which asks for
+a value, was still open on 29 November 2026. This guide replaces the image
+on the rendered manifests, first with Kustomize over `helm template`, then with
 [Kapitan](/glossary/#kapitan)'s [mutate](/generators/mutate/)
 [generator](/glossary/#generator), for a pull-through mirror and for a
 registry inside an air-gapped network.

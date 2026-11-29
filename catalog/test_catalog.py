@@ -2702,6 +2702,45 @@ class Site(unittest.TestCase):
             "CAT-11r: robots.txt: Disallow: /playground/",
         ])
 
+    def test_generator_page_links_its_guides(self):  # CAT-80
+        self.assertNotIn('id="guides"', self.page("generators", "demo"))
+        index = {"serial": 1, "generators": {"talos": {"1.0.0": record("a")}, "cloudnative-pg": {"1.0.0": record("b")}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            out = build(index, tmp)
+            talos, cnpg = (read(out, "generators", name, "index.html") for name in ("talos", "cloudnative-pg"))
+        self.assertIn('<section class="guides" aria-labelledby="guides">\n<h2 id="guides">Guides</h2>\n<ul><li><a href="../../guides/talos-machine-config/">'
+                      "Talos machine config for Kubernetes from a Kapitan inventory</a></li></ul>\n</section>", talos)
+        self.assertIn('<li><a href="../../guides/kustomize-json-patch-helm-chart/#cloudnative-pg-topology-spread-constraints">'
+                      "CloudNativePG cluster chart: topologySpreadConstraints</a></li>", cnpg)
+        self.assertRegex(talos, r'<li><a href="#guides">Guides</a></li>\s*<li><a href="#versions">Versions</a>')  # CAT-19
+        with tempfile.TemporaryDirectory() as tmp:  # an anchor without its heading fails the build
+            site = shutil.copytree(os.path.join(HERE, "site"), os.path.join(tmp, "site"))
+            guide = os.path.join(site, "content", "guides", "talos-machine-config.md")
+            with open(guide, encoding="utf-8") as f:
+                text = f.read()
+            with open(guide, "w", encoding="utf-8") as f:
+                f.write(text.replace("generator_links: [talos]\n", "generator_links: [talos#no-such-heading]\n", 1))
+            os.makedirs(os.path.join(site, "data"))
+            shutil.copy(os.path.join(HERE, "..", "policy", "tags.yaml"), os.path.join(site, "data", "tags.yaml"))
+            recipe_classes(os.path.join(site, "assets", "classes"))
+            with open(os.path.join(site, "data", "catalog.json"), "w", encoding="utf-8") as f:
+                json.dump(view(index, OWNER, lambda _: None), f)
+            built = subprocess.run(["hugo", "--logLevel", "error", "--source", site, "--destination", os.path.join(tmp, "out")],
+                                   capture_output=True, text=True, check=False)
+        self.assertNotEqual(built.returncode, 0)
+        self.assertIn("CAT-80: guides/talos-machine-config.md: generator_links names #no-such-heading, which no heading has", built.stderr)
+
+    def test_about_page(self):  # CAT-81
+        about = self.page("about")
+        self.assertIn("<h1>How the kadet-hub guides are tested</h1>", about)
+        main = about[about.index("<main"):about.index("</main>")]
+        for repo in ("registry", "examples", "recipes"):
+            self.assertIn(f'href="https://github.com/{OWNER}/{repo}', main)
+        self.assertEqual({u for u in re.findall(r'href="https://github\.com/([^/"]+)', main)}, {OWNER})  # no person's profile
+        self.assertIn("written by the kadet-hub maintainers", main)
+        for parts in ((), ("generators", "demo"), ("guides", "how-kadet-hub-works")):
+            self.assertRegex(re.search(r'<footer class="site">(.*?)</footer>', self.page(*parts), re.DOTALL).group(1), r'<a href="[./]*about/">About</a>')
+
     def test_home_links_both_guides(self):
         html = self.page()
         for doc in ("consumers.md", "authors.md"):

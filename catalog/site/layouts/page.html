@@ -4,6 +4,16 @@
 {{ range where site.Data.catalog.generators "name" .Params.generator }}
 {{ $name := .name }}{{ $shared := .stars_shared }}{{ $gen := . }}
 {{ $stacks := (where (where site.RegularPages "Section" "blog") "Params.stack.generators" "intersect" (slice .name)).ByDate.Reverse }}
+{{ $guides := slice }}{{/* CAT-80: the guides that name this generator, or one of their headings, in generator_links */}}
+{{ range where site.RegularPages "Section" "guides" }}{{ $guide := . }}
+  {{ range .Params.generator_links }}{{ $to := split . "#" }}
+    {{ if and (eq (index $to 0) $name) (eq (len $to) 1) }}{{ $guides = $guides | append (dict "url" $guide.RelPermalink "title" $guide.Title) }}
+    {{ else if eq (index $to 0) $name }}
+      {{ with index $guide.Fragments.HeadingsMap (index $to 1) }}{{ $guides = $guides | append (dict "url" (printf "%s#%s" $guide.RelPermalink .ID) "title" .Title) }}
+      {{ else }}{{ errorf "CAT-80: %s: generator_links names #%s, which no heading has" $guide.File.Path (index $to 1) }}{{ end }}
+    {{ end }}
+  {{ end }}
+{{ end }}
 <article class="generator">
 <header class="page-head">
   <div class="page-head-text">
@@ -49,6 +59,7 @@
   <ol>
     {{ with .readme }}<li><a href="#readme">README</a></li>{{ end }}
     {{ with $stacks }}<li><a href="#stacks">Used in stacks</a></li>{{ end }}
+    {{ with $guides }}<li><a href="#guides">Guides</a></li>{{ end }}
     <li><a href="#versions">Versions</a>
       <ol>{{ range .versions }}<li><a href="#v{{ .version }}">{{ .version }}{{ if .yanked }} (yanked){{ end }}</a></li>{{ end }}</ol></li>
   </ol>
@@ -65,6 +76,12 @@
 <section class="stacks" aria-labelledby="stacks">
 <h2 id="stacks">Used in stacks</h2>
 <ul>{{ range . }}<li><a href="{{ .RelPermalink }}">{{ .Title }}</a></li>{{ end }}</ul>
+</section>
+{{ end }}
+{{ with $guides }}{{/* CAT-80 */}}
+<section class="guides" aria-labelledby="guides">
+<h2 id="guides">Guides</h2>
+<ul>{{ range . }}<li><a href="{{ .url }}">{{ .title }}</a></li>{{ end }}</ul>
 </section>
 {{ end }}
 
