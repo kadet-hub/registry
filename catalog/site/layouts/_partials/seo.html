@@ -20,7 +20,9 @@
   {{- $title = printf "%s · Kapitan generator · kadet-hub" .name -}}
   {{- if gt (len $title) 65 }}{{ $title = printf "%s · Kapitan generator" .name }}{{ end -}}
   {{- $desc = .description -}}
-  {{- if lt (len $desc) 50 }}{{ $desc = printf "%s A Kapitan generator on kadet-hub, gate-checked and attested." $desc }}{{ end -}}
+  {{- range slice " A Kapitan generator on kadet-hub, gate-checked and attested." " Each listed version comes with its inventory entry and the command that verifies it." -}}
+    {{- if lt (strings.RuneCount $desc) 110 }}{{ $desc = print $desc . }}{{ end -}}
+  {{- end -}}
   {{- $desc = truncate 160 "…" $desc -}}
 {{- end -}}
 <title>{{ $title }}</title>
@@ -65,7 +67,7 @@
 {{- $org := dict "@type" "Organization" "name" "kadet-hub maintainers" "url" (printf "https://github.com/%s" site.Data.catalog.owner) -}}
 <script type="application/ld+json">{{ dict "@context" "https://schema.org" "@type" "BlogPosting" "headline" .Title "description" .Description "url" .Permalink "mainEntityOfPage" .Permalink "image" $card.Permalink "datePublished" (.Date.Format "2006-01-02T15:04:05Z07:00") "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00") "author" $org "publisher" (dict "@type" "Organization" "name" site.Title "url" site.BaseURL "logo" ("favicon.svg" | absURL)) }}</script>
 {{- end }}
-{{- if and (in (slice "guides" "recipes") .Section) (eq .Kind "page") }}{{/* CAT-11g */}}
+{{- if or (and (in (slice "guides" "recipes") .Section) (eq .Kind "page")) (eq .Layout "quickstart") }}{{/* CAT-11g */}}
 <script type="application/ld+json">{{ dict "@context" "https://schema.org" "@type" "TechArticle" "headline" .Title "description" .Description "url" .Permalink "mainEntityOfPage" .Permalink "image" ("og.png" | absURL) "dateModified" (.Lastmod.Format "2006-01-02") "author" (dict "@type" "Organization" "name" "kadet-hub maintainers" "url" (printf "https://github.com/%s" site.Data.catalog.owner)) "publisher" (dict "@type" "Organization" "name" site.Title "url" site.BaseURL "logo" ("favicon.svg" | absURL)) }}</script>
 {{- end }}
 {{- with .Params.terms }}{{/* CAT-13a */}}

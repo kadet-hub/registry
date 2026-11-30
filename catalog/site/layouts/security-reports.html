@@ -1,0 +1,23 @@
+{{ define "main" }}{{/* CAT-39d: every image security report of CAT-39b, linked from the footer of every page. */}}
+<header class="page-head">
+  <div class="page-head-text">
+    <h1>{{ .Title }}</h1>
+    <p class="lead">{{ .Description }}</p>
+  </div>
+  {{ partial "spot.html" "gauge" }}
+</header>
+<section class="prose-page prose">
+{{ .Content }}
+{{ $reports := where site.RegularPages "Layout" "security" }}
+{{ range slice (dict "report" "generators" "heading" "Generators") (dict "report" "recipes" "heading" "Recipes") }}{{ $r := . }}
+{{ with where $reports "Params.report" $r.report }}
+<h2 id="{{ $r.report }}">{{ $r.heading }}</h2>
+<ul>
+{{ range sort . "Params.name" }}{{ $p := index (index site.Data.security .Params.report) .Params.name }}{{ $v := "" }}{{ with $p }}{{ $v = .version }}{{ end }}{{ $sec := partial "security.html" (dict "report" .Params.report "name" .Params.name "version" $v) }}
+<li><a href="{{ .RelPermalink }}">{{ .Params.name }}</a>{{ with $sec.grade }}: grade <span class="grade grade-{{ $sec.class }}">{{ . }}</span>{{ end }}</li>
+{{ end }}</ul>
+{{ end }}
+{{ end }}
+{{ if not $reports }}<p class="empty">No image report was available when this site was built.</p>{{ end }}
+</section>
+{{ end }}

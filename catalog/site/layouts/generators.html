@@ -39,6 +39,7 @@
     {{ partial "card.html" . }}
   {{ end }}
   </ul>
+  {{ partial "itemlist.html" . }}
   <p id="empty" class="empty" hidden>No generator matches. <button type="button" id="reset" class="link">Show all</button> or <a href="https://github.com/{{ site.Data.catalog.owner }}/registry/issues/new?template=generator-request.yml">request one</a>.</p>
 </section>
 {{ else }}

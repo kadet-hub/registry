@@ -1,0 +1,321 @@
+/* kadet-hub catalog: the harbour figure of the start page (CAT-66, CAT-69). Only the start page loads this file, after
+   style.css (CAT-71b). The scene's colour classes and the seal's keyframes are in style.css: the spot drawings use them too. */
+/* The harbour figure. Without JavaScript or with reduced motion the five stations stand in order under the static scene;
+   site.js adds .live and turns them into tabs over one panel. */
+.harbour { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; margin: 0 auto; padding-bottom: 3.5rem; }
+.scene-frame { position: relative; border-radius: 28px; overflow: clip; background: var(--sc-water); }
+.scene { display: block; width: 100%; height: auto; user-select: none; }
+.crop, .scene-whole { display: none; }
+/* One drawing per width: the wide one from 48rem, the vertical one below. A phone shows one station's window into the
+   vertical drawing above that station's text: with the tabs the frame is that window and the drawing moves behind it,
+   in the static list each station carries its window, drawn again through <use>. */
+@media (width >= 48rem) { .scene-narrow { display: none; } }
+@media (width < 48rem) {
+  .scene-wide { display: none; }
+  .scene-frame { border-radius: 20px; }
+  .harbour:not(.live) .scene-frame { display: none; }
+  .harbour:not(.live) .crop { display: block; width: calc(100% + 2 * var(--pad)); height: auto; margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0; border-radius: 21px 21px 0 0; background: var(--sc-water); }
+  .harbour.live .scene-frame:not(.whole) .scene-window { position: relative; aspect-ratio: 380 / 316; overflow: clip; }
+  .harbour.live .scene-frame:not(.whole) .scene-narrow { position: absolute; inset: 0 0 auto; }
+  .harbour.live .scene-narrow { transition: transform .6s cubic-bezier(.3, .1, .2, 1); }
+  /* The two controls stand in a bar under the window, so they cover nothing of it; with the whole drawing open the bar stays in view. */
+  .harbour.live .scene-bar { position: static; display: flex; justify-content: space-between; gap: .5rem; padding: 8px 10px; background: var(--sc-water); }
+  .harbour.live .scene-frame.whole .scene-bar { position: sticky; bottom: 0; } /* CAT-67j: only the open drawing runs past the screen */
+  .harbour.live .scene-whole { display: inline-flex; }
+}
+.h-dash { stroke-dasharray: 10 12; }
+.h-route { stroke-dasharray: 1 8; }
+.h-surf { stroke-dasharray: 14 9; }
+.h-swell { stroke-dasharray: 26 10 8 10; }
+.h-tx-plate, .h-tx-sign, .h-tx-tagp, .h-tx-tagp-n { font-family: var(--mono); fill: var(--sc-ink); }
+.h-tx-plate { font-size: 12.5px; font-weight: 600; }
+.h-tx-sign { font-size: 12px; font-weight: 600; fill: var(--sc-light); }
+.h-tx-list { font-family: var(--mono); font-size: 11.5px; font-weight: 600; fill: var(--sc-ink); }
+.h-tx-hull { font-family: var(--display); font-size: 22px; font-weight: 600; fill: var(--sc-light); }
+/* A station's pill and an island's label: flat, above the drawing. The vertical drawing is shown at 95 %, so its path is set larger. */
+.h-pin text, .h-tx-tag { font-family: var(--display); font-size: 13px; font-weight: 600; fill: var(--text); }
+.h-pin .h-tx-pin-n { fill: var(--accent); }
+.h-tag .h-tx-tagp, .h-tag .h-tx-tagp-n { font-size: 11px; fill: var(--text-muted); }
+.h-tag .h-tx-tagp-n { font-size: 11.7px; }
+.h-pin .h-ln, .h-tag .h-ln, .h-pin-dot { stroke: var(--text); }
+.h-pin-dot { fill: var(--surface); stroke-width: 2; transform-box: fill-box; transform-origin: center; }
+.h-pin-bg { fill: var(--surface); stroke: var(--text); stroke-width: 2; }
+.h-pin-n { fill: var(--accent-bg); }
+/* Selected, a pill turns to the accent, grows a ring and its stem a larger dot. */
+.h-pin-ring { display: none; fill: none; stroke: var(--accent); stroke-width: 2; }
+.h-pin.on .h-pin-ring { display: block; }
+.h-pin.on .h-pin-bg { fill: var(--accent); stroke: var(--accent); }
+.h-pin.on .h-tx-pin { fill: var(--on-accent); }
+.h-pin.on .h-pin-n { fill: var(--surface); }
+.h-pin.on .h-ln, .h-pin.on .h-pin-dot { stroke: var(--accent); }
+.h-pin.on .h-pin-dot { fill: var(--accent); transform: scale(1.7); }
+.harbour.live .scene [data-station] { cursor: pointer; }
+/* Motion, transform and opacity only. The two containers are the thread: they come by truck, are checked at the gate,
+   lifted aboard by the crane, worked by the generators, and what those write sails to the islands. A part is drawn where
+   it ends up, so the drawing without motion shows the finished run. With the tabs, the selected station runs its part
+   once (.on), the earlier ones keep their end states (.done), and what a later station brings is not there yet. The
+   truck belongs to three stations, so its rules hang on the station the frame shows (data-at). The rules that depend on
+   the geometry follow between the markers, written by catalog/harbour_scene.py. */
+.h-pin-dot { transition: transform .4s; }
+.h-cable { transform-box: fill-box; transform-origin: 50% 0; stroke-linecap: butt; }
+.h-tseal, .h-tick, .h-puff, .h-smoke, .h-wash { transform-box: fill-box; transform-origin: center; }
+.h-truck, .h-scan, .h-lamp, .h-park, .h-parkc, .h-lift, .h-liftc, .h-carry, .h-sp, .h-spc, .h-glow, .h-rise, .h-smoke, .h-wash { opacity: 0; }
+.harbour.live .h-st:not(.on, .done) :is(.h-row, .h-tick, .h-load, .h-cable, .h-puff, .h-parcel) { opacity: 0; }
+/* Before the crane works its spreader hangs over the lane, afterwards over the ship. */
+.harbour.live .h-st:not(.on, .done) :is(.h-lamp, .h-park, .h-parkc) { opacity: 1; }
+.harbour.live .h-st:not(.on, .done) .h-rest { opacity: 0; }
+.scene-frame[data-at="1"] .h-tseal { opacity: 0; }
+/* Until the run starts the scene rests on the end of station 1. */
+.harbour.idle .scene * { animation: none !important; }
+.h-st.on .h-rise { opacity: 1; }
+/* 1 Inventory: the cargo list unfolds from under its head and both lines are ticked; then the truck rolls in (below). */
+@keyframes hb-row-1 { 0% { opacity: 0; transform: translateY(-14px); } 20% { opacity: 1; } }
+@keyframes hb-row-2 { 0% { opacity: 0; transform: translateY(-28px); } 12% { opacity: 1; } }
+.h-st.on .h-row-1 { animation: hb-row-1 .3s .05s ease-out both; }
+.h-st.on .h-row-2 { animation: hb-row-2 .4s .1s ease-out both; }
+.h-st.on .h-tick { animation: hb-pop .25s .55s both; }
+.h-st.on .h-tick-2 { animation-delay: .8s; }
+/* 2 Verify: at the gate a band of light runs over each container and its seal comes on, the signal changes, the
+   barrier turns up, and the truck drives through to the crane (below). */
+@keyframes hb-scan { 0% { opacity: 0; transform: none; } 15%, 85% { opacity: .9; } 100% { opacity: 0; transform: translate(-103.9px, 60px); } }
+@keyframes hb-lamp { 0%, 45% { opacity: 1; } 46%, 100% { opacity: 0; } }
+.h-st.on .h-lamp { animation: hb-lamp 2.4s both; }
+/* 3 Fetch: the crane unloads the truck; all of it follows from the rules below. */
+/* 4 Generators: each container's frame lights up and its parcels rise (below), the funnel smokes, the ship bobs, the wash pulses. */
+@keyframes hb-glow { 0%, 100% { opacity: 0; } 35% { opacity: .9; } }
+.h-st.on .h-glow { animation: hb-glow .55s .05s ease-out both; }
+.h-st.on .h-glow-2 { animation-delay: .65s; }
+@keyframes hb-puff { 0% { opacity: 0; transform: translateY(18px) scale(.4); } 40% { opacity: 1; } }
+.h-st.on .h-puff { animation: hb-puff .7s ease-out both; }
+.h-st.on .h-puff-2 { animation-delay: .15s; }
+.h-st.on .h-puff-3 { animation-delay: .3s; }
+@keyframes hb-smoke { 0% { opacity: 0; transform: translateY(8px) scale(.5); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(-6px, -44px) scale(1.5); } }
+.h-st.on .h-smoke { animation: hb-smoke .8s .5s ease-out both; }
+.h-st.on .h-smoke-2 { animation-delay: .85s; }
+.h-st.on .h-smoke-3 { animation-delay: 1.2s; }
+@keyframes hb-bob { 0%, 100% { transform: none; } 18% { transform: translateY(3px); } 42% { transform: translateY(-2px); } 68% { transform: translateY(2px); } 86% { transform: translateY(-1px); } }
+.h-ship.on { animation: hb-bob 1.9s ease-in-out both; }
+@keyframes hb-wake { 0%, 40%, 80%, 100% { opacity: 1; } 20%, 60% { opacity: .3; } }
+.h-st.on .h-wake { animation: hb-wake 1.8s linear both; }
+@keyframes hb-wash { 0% { opacity: 0; transform: none; } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(-52px, 30px) scale(1.4); } }
+.h-st.on .h-wash { animation: hb-wash .9s .1s ease-out 2 both; }
+/* harbour-keyframes:start */
+@keyframes hw-truck-1 { 0% { transform: translate(-717.1px, 414px) } 40.91% { transform: translate(-717.1px, 414px); animation-timing-function: cubic-bezier(.2, .7, .3, 1) } 88.64% { transform: translate(-388px, 224px) } 100% { transform: translate(-388px, 224px) } }
+.scene-frame[data-at="1"] .h-w-truck { opacity: 1; transform: translate(-388px, 224px); animation: hw-truck-1 2.2s linear both; }
+@keyframes hw-truck-2 { 0% { transform: translate(-388px, 224px); animation-timing-function: cubic-bezier(.2, .7, .3, 1) } 16.67% { transform: translate(-353.3px, 204px) } 58.33% { transform: translate(-353.3px, 204px); animation-timing-function: ease-in-out } 95.83% { transform: none } 100% { transform: none } }
+.scene-frame[data-at="2"] .h-w-truck { opacity: 1; animation: hw-truck-2 2.4s linear both; }
+.h-st.on .h-w-scan-2 { animation: hb-scan .28s 0.42s linear both; }
+.scene-frame[data-at="2"] .h-w-tseal-2 { animation: hb-pop .25s 0.72s both; }
+.h-st.on .h-w-scan-1 { animation: hb-scan .28s 0.69s linear both; }
+.scene-frame[data-at="2"] .h-w-tseal-1 { animation: hb-pop .25s 0.99s both; }
+.h-w-arm { transform: matrix(-0.5000, -1.4434, 0.8660, 0.5000, 178.83, 605.41); }
+.harbour.live .h-st:not(.on, .done) .h-w-arm { transform: none; }
+@keyframes hw-arm { 0% { transform: matrix(1, 0, 0, 1, 0, 0) } 45% { transform: matrix(1, 0, 0, 1, 0, 0) } 47.08% { transform: matrix(0.8365, -0.3736, 0.2241, 1.0953, -22.68, 83.65) } 49.17% { transform: matrix(0.6160, -0.7217, 0.4330, 1.1160, -22.90, 183.75) } 51.25% { transform: matrix(0.3536, -1.0206, 0.6124, 1.0607, -0.66, 293.47) } 53.33% { transform: matrix(0.0670, -1.2500, 0.7500, 0.9330, 42.55, 405.34) } 55.42% { transform: matrix(-0.2241, -1.3942, 0.8365, 0.7418, 103.77, 511.74) } 57.5% { transform: matrix(-0.5000, -1.4434, 0.8660, 0.5000, 178.83, 605.41) } }
+.h-st.on .h-w-arm { animation: hw-arm 2.4s linear both; }
+@keyframes hw-rise-k1 { 0% { opacity: 0; transform: translate(-93.5px, -32px) } 25% { opacity: 1 } 55% { transform: translate(-46.8px, -58px) } 100% { transform: none } }
+.h-st.on .h-w-rise-k1 { animation: hw-rise-k1 .65s 0.15s ease-in-out both; }
+@keyframes hw-rise-k2 { 0% { opacity: 0; transform: translate(-83.1px, -38px) } 25% { opacity: 1 } 55% { transform: translate(-41.6px, -64px) } 100% { transform: none } }
+.h-st.on .h-w-rise-k2 { animation: hw-rise-k2 .65s 0.29s ease-in-out both; }
+@keyframes hw-rise-k3 { 0% { opacity: 0; transform: translate(-88.3px, -23px) } 25% { opacity: 1 } 55% { transform: translate(-44.2px, -49px) } 100% { transform: none } }
+.h-st.on .h-w-rise-k3 { animation: hw-rise-k3 .65s 0.43s ease-in-out both; }
+@keyframes hw-rise-t1 { 0% { opacity: 0; transform: translate(-90.1px, -34px) } 25% { opacity: 1 } 55% { transform: translate(-45px, -60px) } 100% { transform: none } }
+.h-st.on .h-w-rise-t1 { animation: hw-rise-t1 .65s 0.75s ease-in-out both; }
+@keyframes hw-rise-t2 { 0% { opacity: 0; transform: translate(-79.7px, -40px) } 25% { opacity: 1 } 55% { transform: translate(-39.8px, -66px) } 100% { transform: none } }
+.h-st.on .h-w-rise-t2 { animation: hw-rise-t2 .65s 0.89s ease-in-out both; }
+@keyframes hw-lift-1 { 0% { opacity: 0; transform: translateY(105px) } 5.51% { opacity: 0; transform: translateY(105px) } 5.8% { opacity: 1; transform: translateY(105px); animation-timing-function: ease-in-out } 14.49% { opacity: 1; transform: none } 14.78% { opacity: 0; transform: none } 100% { opacity: 0; transform: none } }
+.h-st.on .h-w-lift-1 { animation: hw-lift-1 3.45s linear both; }
+@keyframes hw-liftc-1 { 0% { opacity: 0; transform: scaleY(16.000) } 5.51% { opacity: 0; transform: scaleY(16.000) } 5.8% { opacity: 1; transform: scaleY(16.000); animation-timing-function: ease-in-out } 14.49% { opacity: 1; transform: scaleY(1) } 14.78% { opacity: 0; transform: scaleY(1) } 100% { opacity: 0; transform: scaleY(1) } }
+.h-st.on .h-w-liftc-1 { animation: hw-liftc-1 3.45s linear both; }
+@keyframes hw-carry-1 { 0% { opacity: 0; transform: translate(-141.2px, -81.5px) } 14.2% { opacity: 0; transform: translate(-141.2px, -81.5px) } 14.49% { opacity: 1; transform: translate(-141.2px, -81.5px); animation-timing-function: ease-in-out } 27.54% { opacity: 1; transform: none } 27.83% { opacity: 0; transform: none } 100% { opacity: 0; transform: none } }
+.h-st.on .h-w-carry-1 { animation: hw-carry-1 3.45s linear both; }
+@keyframes hw-load-1 { 0% { opacity: 0; transform: none } 27.25% { opacity: 0; transform: none } 27.54% { opacity: 1; transform: none; animation-timing-function: ease-in } 36.81% { transform: translateY(94px) } 38.26% { transform: translateY(91px) } 39.71% { opacity: 1; transform: translateY(94px) } 100% { opacity: 1; transform: translateY(94px) } }
+.h-st.on .h-w-load-1 { animation: hw-load-1 3.45s linear both; }
+.h-w-load-1 { transform: translateY(94px); }
+@keyframes hw-sp-1 { 0% { opacity: 0; transform: none } 27.25% { opacity: 0; transform: none } 27.54% { opacity: 1; transform: none; animation-timing-function: ease-in } 36.81% { transform: translateY(94px) } 38.26% { transform: translateY(91px) } 39.71% { opacity: 1; transform: translateY(94px) } 40% { opacity: 1; transform: translateY(94px); animation-timing-function: ease-in-out } 44.35% { opacity: 1; transform: none } 44.64% { opacity: 0; transform: none } 100% { opacity: 0; transform: none } }
+.h-st.on .h-w-sp-1 { animation: hw-sp-1 3.45s linear both; }
+@keyframes hw-loadc-1 { 0% { opacity: 0; transform: scaleY(1) } 27.25% { opacity: 0; transform: scaleY(1) } 27.54% { opacity: 1; transform: scaleY(1); animation-timing-function: ease-in } 36.81% { transform: scaleY(14.429) } 38.26% { transform: scaleY(14.000) } 39.71% { opacity: 1; transform: scaleY(14.429) } 40% { opacity: 1; transform: scaleY(14.429); animation-timing-function: ease-in-out } 44.35% { opacity: 1; transform: scaleY(1) } 44.64% { opacity: 0; transform: scaleY(1) } 100% { opacity: 0; transform: scaleY(1) } }
+.h-st.on .h-w-loadc-1 { animation: hw-loadc-1 3.45s linear both; }
+@keyframes hw-lift-2 { 0% { opacity: 0; transform: translateY(105px) } 60.58% { opacity: 0; transform: translateY(105px) } 60.87% { opacity: 1; transform: translateY(105px); animation-timing-function: ease-in-out } 69.57% { opacity: 1; transform: none } 69.86% { opacity: 0; transform: none } 100% { opacity: 0; transform: none } }
+.h-st.on .h-w-lift-2 { animation: hw-lift-2 3.45s linear both; }
+@keyframes hw-liftc-2 { 0% { opacity: 0; transform: scaleY(16.000) } 60.58% { opacity: 0; transform: scaleY(16.000) } 60.87% { opacity: 1; transform: scaleY(16.000); animation-timing-function: ease-in-out } 69.57% { opacity: 1; transform: scaleY(1) } 69.86% { opacity: 0; transform: scaleY(1) } 100% { opacity: 0; transform: scaleY(1) } }
+.h-st.on .h-w-liftc-2 { animation: hw-liftc-2 3.45s linear both; }
+@keyframes hw-carry-2 { 0% { opacity: 0; transform: translate(-141.2px, -81.5px) } 69.28% { opacity: 0; transform: translate(-141.2px, -81.5px) } 69.57% { opacity: 1; transform: translate(-141.2px, -81.5px); animation-timing-function: ease-in-out } 82.61% { opacity: 1; transform: none } 82.9% { opacity: 0; transform: none } 100% { opacity: 0; transform: none } }
+.h-st.on .h-w-carry-2 { animation: hw-carry-2 3.45s linear both; }
+@keyframes hw-load-2 { 0% { opacity: 0; transform: none } 82.32% { opacity: 0; transform: none } 82.61% { opacity: 1; transform: none; animation-timing-function: ease-in } 91.88% { transform: translateY(94px) } 93.33% { transform: translateY(91px) } 94.78% { opacity: 1; transform: translateY(94px) } 100% { opacity: 1; transform: translateY(94px) } }
+.h-st.on .h-w-load-2 { animation: hw-load-2 3.45s linear both; }
+.h-w-load-2 { transform: translateY(94px); }
+@keyframes hw-sp-2 { 0% { opacity: 0; transform: none } 82.32% { opacity: 0; transform: none } 82.61% { opacity: 1; transform: none; animation-timing-function: ease-in } 91.88% { transform: translateY(94px) } 93.33% { transform: translateY(91px) } 94.78% { opacity: 1; transform: translateY(94px) } 95.07% { opacity: 1; transform: translateY(94px); animation-timing-function: ease-in-out } 99.42% { opacity: 1; transform: none } 99.71% { opacity: 0; transform: none } 100% { opacity: 0; transform: none } }
+.h-st.on .h-w-sp-2 { animation: hw-sp-2 3.45s linear both; }
+@keyframes hw-loadc-2 { 0% { opacity: 0; transform: scaleY(1) } 82.32% { opacity: 0; transform: scaleY(1) } 82.61% { opacity: 1; transform: scaleY(1); animation-timing-function: ease-in } 91.88% { transform: scaleY(14.429) } 93.33% { transform: scaleY(14.000) } 94.78% { opacity: 1; transform: scaleY(14.429) } 95.07% { opacity: 1; transform: scaleY(14.429); animation-timing-function: ease-in-out } 99.42% { opacity: 1; transform: scaleY(1) } 99.71% { opacity: 0; transform: scaleY(1) } 100% { opacity: 0; transform: scaleY(1) } }
+.h-st.on .h-w-loadc-2 { animation: hw-loadc-2 3.45s linear both; }
+@keyframes hw-park { 0% { opacity: 1; transform: none; animation-timing-function: ease-in-out } 5.8% { opacity: 1; transform: translateY(105px) } 6.09% { opacity: 0; transform: translateY(105px) } 54.78% { opacity: 0; transform: none } 55.07% { opacity: 1; transform: none; animation-timing-function: ease-in-out } 60.87% { opacity: 1; transform: translateY(105px) } 61.16% { opacity: 0; transform: translateY(105px) } 100% { opacity: 0; transform: translateY(105px) } }
+.h-st.on .h-w-park { animation: hw-park 3.45s linear both; }
+@keyframes hw-parkc { 0% { opacity: 1; transform: scaleY(1); animation-timing-function: ease-in-out } 5.8% { opacity: 1; transform: scaleY(16.000) } 6.09% { opacity: 0; transform: scaleY(16.000) } 54.78% { opacity: 0; transform: scaleY(1) } 55.07% { opacity: 1; transform: scaleY(1); animation-timing-function: ease-in-out } 60.87% { opacity: 1; transform: scaleY(16.000) } 61.16% { opacity: 0; transform: scaleY(16.000) } 100% { opacity: 0; transform: scaleY(16.000) } }
+.h-st.on .h-w-parkc { animation: hw-parkc 3.45s linear both; }
+@keyframes hw-rest { 0% { opacity: 0; transform: none } 44.35% { opacity: 0; transform: none } 44.64% { opacity: 1; transform: none; animation-timing-function: ease-in-out } 55.07% { opacity: 1; transform: translate(-141.2px, -81.5px) } 55.36% { opacity: 0; transform: translate(-141.2px, -81.5px) } 99.42% { opacity: 0; transform: none } 99.71% { opacity: 1; transform: none; animation-timing-function: ease-in-out } 100% { opacity: 1; transform: none } }
+.h-st.on .h-w-rest { animation: hw-rest 3.45s linear both; }
+@keyframes hw-trolley { 0% { transform: translate(-141.2px, -81.5px) } 14.49% { transform: translate(-141.2px, -81.5px); animation-timing-function: ease-in-out } 27.54% { transform: none } 44.35% { transform: none; animation-timing-function: ease-in-out } 55.07% { transform: translate(-141.2px, -81.5px) } 69.57% { transform: translate(-141.2px, -81.5px); animation-timing-function: ease-in-out } 82.61% { transform: none } 99.42% { transform: none; animation-timing-function: ease-in-out } 100% { transform: none } }
+.h-st.on .h-w-trolley { animation: hw-trolley 3.45s linear both; }
+.harbour.live .h-st:not(.on, .done) .h-w-trolley { transform: translate(-141.2px, -81.5px); }
+@keyframes hw-gantry { 0% { transform: translate(-121.2px, 70px) } 44.35% { transform: translate(-121.2px, 70px); animation-timing-function: ease-in-out } 55.07% { transform: none } 100% { transform: none } }
+.h-st.on .h-w-gantry { animation: hw-gantry 3.45s linear both; }
+.harbour.live .h-st:not(.on, .done) .h-w-gantry { transform: translate(-121.2px, 70px); }
+@keyframes hw-truck-3 { 0% { transform: none } 44.35% { transform: none; animation-timing-function: ease-in-out } 55.07% { transform: translate(0px, 0px) } 72.46% { transform: translate(0px, 0px); animation-timing-function: ease-in } 100% { transform: translate(606.2px, -350px) } }
+.scene-frame[data-at="3"] .h-w-truck { opacity: 1; animation: hw-truck-3 3.45s linear both; }
+@keyframes hw-tc-1 { 0% { opacity: 1 } 5.8% { opacity: 1 } 6.09% { opacity: 0 } 100% { opacity: 0 } }
+.scene-frame[data-at="3"] .h-w-tc-1 { animation: hw-tc-1 3.45s linear both; }
+@keyframes hw-tc-2 { 0% { opacity: 1 } 60.87% { opacity: 1 } 61.16% { opacity: 0 } 100% { opacity: 0 } }
+.scene-frame[data-at="3"] .h-w-tc-2 { animation: hw-tc-2 3.45s linear both; }
+@keyframes hw-pk-1 { 0% { transform: translate(-192.7px, -51.4px) } 16% { transform: translate(-32.2px, -79.9px) } 33% { transform: translate(-23.2px, -61.9px) } 50% { transform: translate(-15.5px, -44.9px) } 66% { transform: translate(-9.1px, -28.9px) } 83% { transform: translate(-3.9px, -13.9px) } 100% { transform: translate(0px, 0px) } }
+.h-st.on .h-w-pk-1 { animation: hw-pk-1 1.5s 0.00s ease-in-out both; }
+@keyframes hw-pk-2 { 0% { transform: translate(-194.2px, -16.9px) } 16% { transform: translate(-23.3px, -51.4px) } 33% { transform: translate(-17.7px, -40.4px) } 50% { transform: translate(-12.6px, -29.7px) } 66% { transform: translate(-7.9px, -19.4px) } 83% { transform: translate(-3.7px, -9.5px) } 100% { transform: translate(0px, 0px) } }
+.h-st.on .h-w-pk-2 { animation: hw-pk-2 1.5s 0.14s ease-in-out both; }
+@keyframes hw-pk-3 { 0% { transform: translate(-176px, -1.4px) } 16% { transform: translate(-10.3px, -20.9px) } 33% { transform: translate(-8.1px, -16.6px) } 50% { transform: translate(-6px, -12.4px) } 66% { transform: translate(-3.9px, -8.2px) } 83% { transform: translate(-1.9px, -4.1px) } 100% { transform: translate(0px, 0px) } }
+.h-st.on .h-w-pk-3 { animation: hw-pk-3 1.5s 0.28s ease-in-out both; }
+@keyframes hw-pt-1 { 0% { transform: translate(-35.8px, -325.1px) } 16% { transform: translate(-3.1px, -279.6px) } 33% { transform: translate(-7.7px, -227px) } 50% { transform: translate(-9.7px, -172.7px) } 66% { transform: translate(-9.1px, -116.8px) } 83% { transform: translate(-5.8px, -59.2px) } 100% { transform: translate(0px, 0px) } }
+.h-st.on .h-w-pt-1 { animation: hw-pt-1 1.5s 0.00s ease-in-out both; }
+@keyframes hw-pt-2 { 0% { transform: translate(-36.6px, -184.4px) } 16% { transform: translate(6.5px, -144.9px) } 33% { transform: translate(3.7px, -116.9px) } 50% { transform: translate(1.6px, -88.4px) } 66% { transform: translate(.3px, -59.4px) } 83% { transform: translate(-.2px, -29.9px) } 100% { transform: translate(0px, 0px) } }
+.h-st.on .h-w-pt-2 { animation: hw-pt-2 1.5s 0.14s ease-in-out both; }
+@keyframes hn-trucka { 0% { transform: translate(-363.7px, 210px) } 40.91% { transform: translate(-363.7px, 210px); animation-timing-function: cubic-bezier(.2, .7, .3, 1) } 88.64% { transform: none } 100% { transform: none } }
+.scene-frame[data-at="1"] .h-n-trucka { opacity: 1; animation: hn-trucka 2.2s linear both; }
+@keyframes hn-truckb { 0% { transform: translate(-52px, 30px); animation-timing-function: cubic-bezier(.2, .7, .3, 1) } 16.67% { transform: none } 58.33% { transform: none; animation-timing-function: ease-in } 93.75% { opacity: 1; transform: translate(363.7px, -210px) } 100% { opacity: 0; transform: translate(407px, -235px) } }
+.scene-frame[data-at="2"] .h-n-truckb { opacity: 1; animation: hn-truckb 2.4s linear both; }
+.h-st.on .h-n-scan-1 { animation: hb-scan .28s 0.42s linear both; }
+.scene-frame[data-at="2"] .h-n-tseal-1 { animation: hb-pop .25s 0.72s both; }
+.h-st.on .h-n-scan-2 { animation: hb-scan .28s 0.69s linear both; }
+.scene-frame[data-at="2"] .h-n-tseal-2 { animation: hb-pop .25s 0.99s both; }
+.h-n-arm { transform: matrix(-0.5000, -1.4434, 0.8660, 0.5000, 31.39, 596.87); }
+.harbour.live .h-st:not(.on, .done) .h-n-arm { transform: none; }
+@keyframes hn-arm { 0% { transform: matrix(1, 0, 0, 1, 0, 0) } 45% { transform: matrix(1, 0, 0, 1, 0, 0) } 47.08% { transform: matrix(0.8365, -0.3736, 0.2241, 1.0953, -51.73, 58.97) } 49.17% { transform: matrix(0.6160, -0.7217, 0.4330, 1.1160, -81.78, 142.88) } 51.25% { transform: matrix(0.3536, -1.0206, 0.6124, 1.0607, -88.11, 246.01) } 53.33% { transform: matrix(0.0670, -1.2500, 0.7500, 0.9330, -70.29, 361.35) } 55.42% { transform: matrix(-0.2241, -1.3942, 0.8365, 0.7418, -29.53, 481.02) } 57.5% { transform: matrix(-0.5000, -1.4434, 0.8660, 0.5000, 31.39, 596.87) } }
+.h-st.on .h-n-arm { animation: hn-arm 2.4s linear both; }
+@keyframes hn-rise-k1 { 0% { opacity: 0; transform: translate(-64.1px, -49px) } 25% { opacity: 1 } 55% { transform: translate(-32px, -75px) } 100% { transform: none } }
+.h-st.on .h-n-rise-k1 { animation: hn-rise-k1 .65s 0.15s ease-in-out both; }
+@keyframes hn-rise-k2 { 0% { opacity: 0; transform: translate(-53.7px, -55px) } 25% { opacity: 1 } 55% { transform: translate(-26.8px, -81px) } 100% { transform: none } }
+.h-st.on .h-n-rise-k2 { animation: hn-rise-k2 .65s 0.29s ease-in-out both; }
+@keyframes hn-rise-k3 { 0% { opacity: 0; transform: translate(-58.9px, -40px) } 25% { opacity: 1 } 55% { transform: translate(-29.4px, -66px) } 100% { transform: none } }
+.h-st.on .h-n-rise-k3 { animation: hn-rise-k3 .65s 0.43s ease-in-out both; }
+@keyframes hn-rise-t1 { 0% { opacity: 0; transform: translate(.9px, -132.5px) } 25% { opacity: 1 } 55% { transform: translate(.4px, -158.5px) } 100% { transform: none } }
+.h-st.on .h-n-rise-t1 { animation: hn-rise-t1 .65s 0.75s ease-in-out both; }
+@keyframes hn-rise-t2 { 0% { opacity: 0; transform: translate(.9px, -120.5px) } 25% { opacity: 1 } 55% { transform: translate(.4px, -146.5px) } 100% { transform: none } }
+.h-st.on .h-n-rise-t2 { animation: hn-rise-t2 .65s 0.89s ease-in-out both; }
+@keyframes hn-lift-1 { 0% { opacity: 0; transform: translateY(105px) } 5.51% { opacity: 0; transform: translateY(105px) } 5.8% { opacity: 1; transform: translateY(105px); animation-timing-function: ease-in-out } 14.49% { opacity: 1; transform: none } 14.78% { opacity: 0; transform: none } 100% { opacity: 0; transform: none } }
+.h-st.on .h-n-lift-1 { animation: hn-lift-1 3.45s linear both; }
+@keyframes hn-liftc-1 { 0% { opacity: 0; transform: scaleY(16.000) } 5.51% { opacity: 0; transform: scaleY(16.000) } 5.8% { opacity: 1; transform: scaleY(16.000); animation-timing-function: ease-in-out } 14.49% { opacity: 1; transform: scaleY(1) } 14.78% { opacity: 0; transform: scaleY(1) } 100% { opacity: 0; transform: scaleY(1) } }
+.h-st.on .h-n-liftc-1 { animation: hn-liftc-1 3.45s linear both; }
+@keyframes hn-carry-1 { 0% { opacity: 0; transform: translate(-141.2px, -81.5px) } 14.2% { opacity: 0; transform: translate(-141.2px, -81.5px) } 14.49% { opacity: 1; transform: translate(-141.2px, -81.5px); animation-timing-function: ease-in-out } 27.54% { opacity: 1; transform: none } 27.83% { opacity: 0; transform: none } 100% { opacity: 0; transform: none } }
+.h-st.on .h-n-carry-1 { animation: hn-carry-1 3.45s linear both; }
+@keyframes hn-load-1 { 0% { opacity: 0; transform: none } 27.25% { opacity: 0; transform: none } 27.54% { opacity: 1; transform: none; animation-timing-function: ease-in } 36.81% { transform: translateY(94px) } 38.26% { transform: translateY(91px) } 39.71% { opacity: 1; transform: translateY(94px) } 100% { opacity: 1; transform: translateY(94px) } }
+.h-st.on .h-n-load-1 { animation: hn-load-1 3.45s linear both; }
+.h-n-load-1 { transform: translateY(94px); }
+@keyframes hn-sp-1 { 0% { opacity: 0; transform: none } 27.25% { opacity: 0; transform: none } 27.54% { opacity: 1; transform: none; animation-timing-function: ease-in } 36.81% { transform: translateY(94px) } 38.26% { transform: translateY(91px) } 39.71% { opacity: 1; transform: translateY(94px) } 40% { opacity: 1; transform: translateY(94px); animation-timing-function: ease-in-out } 44.35% { opacity: 1; transform: none } 44.64% { opacity: 0; transform: none } 100% { opacity: 0; transform: none } }
+.h-st.on .h-n-sp-1 { animation: hn-sp-1 3.45s linear both; }
+@keyframes hn-loadc-1 { 0% { opacity: 0; transform: scaleY(1) } 27.25% { opacity: 0; transform: scaleY(1) } 27.54% { opacity: 1; transform: scaleY(1); animation-timing-function: ease-in } 36.81% { transform: scaleY(14.429) } 38.26% { transform: scaleY(14.000) } 39.71% { opacity: 1; transform: scaleY(14.429) } 40% { opacity: 1; transform: scaleY(14.429); animation-timing-function: ease-in-out } 44.35% { opacity: 1; transform: scaleY(1) } 44.64% { opacity: 0; transform: scaleY(1) } 100% { opacity: 0; transform: scaleY(1) } }
+.h-st.on .h-n-loadc-1 { animation: hn-loadc-1 3.45s linear both; }
+@keyframes hn-lift-2 { 0% { opacity: 0; transform: translateY(105px) } 60.58% { opacity: 0; transform: translateY(105px) } 60.87% { opacity: 1; transform: translateY(105px); animation-timing-function: ease-in-out } 69.57% { opacity: 1; transform: none } 69.86% { opacity: 0; transform: none } 100% { opacity: 0; transform: none } }
+.h-st.on .h-n-lift-2 { animation: hn-lift-2 3.45s linear both; }
+@keyframes hn-liftc-2 { 0% { opacity: 0; transform: scaleY(16.000) } 60.58% { opacity: 0; transform: scaleY(16.000) } 60.87% { opacity: 1; transform: scaleY(16.000); animation-timing-function: ease-in-out } 69.57% { opacity: 1; transform: scaleY(1) } 69.86% { opacity: 0; transform: scaleY(1) } 100% { opacity: 0; transform: scaleY(1) } }
+.h-st.on .h-n-liftc-2 { animation: hn-liftc-2 3.45s linear both; }
+@keyframes hn-carry-2 { 0% { opacity: 0; transform: translate(-141.2px, -81.5px) } 69.28% { opacity: 0; transform: translate(-141.2px, -81.5px) } 69.57% { opacity: 1; transform: translate(-141.2px, -81.5px); animation-timing-function: ease-in-out } 82.61% { opacity: 1; transform: none } 82.9% { opacity: 0; transform: none } 100% { opacity: 0; transform: none } }
+.h-st.on .h-n-carry-2 { animation: hn-carry-2 3.45s linear both; }
+@keyframes hn-load-2 { 0% { opacity: 0; transform: none } 82.32% { opacity: 0; transform: none } 82.61% { opacity: 1; transform: none; animation-timing-function: ease-in } 91.88% { transform: translateY(48px) } 93.33% { transform: translateY(45px) } 94.78% { opacity: 1; transform: translateY(48px) } 100% { opacity: 1; transform: translateY(48px) } }
+.h-st.on .h-n-load-2 { animation: hn-load-2 3.45s linear both; }
+.h-n-load-2 { transform: translateY(48px); }
+@keyframes hn-sp-2 { 0% { opacity: 0; transform: none } 82.32% { opacity: 0; transform: none } 82.61% { opacity: 1; transform: none; animation-timing-function: ease-in } 91.88% { transform: translateY(48px) } 93.33% { transform: translateY(45px) } 94.78% { opacity: 1; transform: translateY(48px) } 95.07% { opacity: 1; transform: translateY(48px); animation-timing-function: ease-in-out } 99.42% { opacity: 1; transform: none } 99.71% { opacity: 0; transform: none } 100% { opacity: 0; transform: none } }
+.h-st.on .h-n-sp-2 { animation: hn-sp-2 3.45s linear both; }
+@keyframes hn-loadc-2 { 0% { opacity: 0; transform: scaleY(1) } 82.32% { opacity: 0; transform: scaleY(1) } 82.61% { opacity: 1; transform: scaleY(1); animation-timing-function: ease-in } 91.88% { transform: scaleY(7.857) } 93.33% { transform: scaleY(7.429) } 94.78% { opacity: 1; transform: scaleY(7.857) } 95.07% { opacity: 1; transform: scaleY(7.857); animation-timing-function: ease-in-out } 99.42% { opacity: 1; transform: scaleY(1) } 99.71% { opacity: 0; transform: scaleY(1) } 100% { opacity: 0; transform: scaleY(1) } }
+.h-st.on .h-n-loadc-2 { animation: hn-loadc-2 3.45s linear both; }
+@keyframes hn-park { 0% { opacity: 1; transform: none; animation-timing-function: ease-in-out } 5.8% { opacity: 1; transform: translateY(105px) } 6.09% { opacity: 0; transform: translateY(105px) } 54.78% { opacity: 0; transform: none } 55.07% { opacity: 1; transform: none; animation-timing-function: ease-in-out } 60.87% { opacity: 1; transform: translateY(105px) } 61.16% { opacity: 0; transform: translateY(105px) } 100% { opacity: 0; transform: translateY(105px) } }
+.h-st.on .h-n-park { animation: hn-park 3.45s linear both; }
+@keyframes hn-parkc { 0% { opacity: 1; transform: scaleY(1); animation-timing-function: ease-in-out } 5.8% { opacity: 1; transform: scaleY(16.000) } 6.09% { opacity: 0; transform: scaleY(16.000) } 54.78% { opacity: 0; transform: scaleY(1) } 55.07% { opacity: 1; transform: scaleY(1); animation-timing-function: ease-in-out } 60.87% { opacity: 1; transform: scaleY(16.000) } 61.16% { opacity: 0; transform: scaleY(16.000) } 100% { opacity: 0; transform: scaleY(16.000) } }
+.h-st.on .h-n-parkc { animation: hn-parkc 3.45s linear both; }
+@keyframes hn-rest { 0% { opacity: 0; transform: none } 44.35% { opacity: 0; transform: none } 44.64% { opacity: 1; transform: none; animation-timing-function: ease-in-out } 55.07% { opacity: 1; transform: translate(-141.2px, -81.5px) } 55.36% { opacity: 0; transform: translate(-141.2px, -81.5px) } 99.42% { opacity: 0; transform: none } 99.71% { opacity: 1; transform: none; animation-timing-function: ease-in-out } 100% { opacity: 1; transform: none } }
+.h-st.on .h-n-rest { animation: hn-rest 3.45s linear both; }
+@keyframes hn-trolley { 0% { transform: translate(-141.2px, -81.5px) } 14.49% { transform: translate(-141.2px, -81.5px); animation-timing-function: ease-in-out } 27.54% { transform: none } 44.35% { transform: none; animation-timing-function: ease-in-out } 55.07% { transform: translate(-141.2px, -81.5px) } 69.57% { transform: translate(-141.2px, -81.5px); animation-timing-function: ease-in-out } 82.61% { transform: none } 99.42% { transform: none; animation-timing-function: ease-in-out } 100% { transform: none } }
+.h-st.on .h-n-trolley { animation: hn-trolley 3.45s linear both; }
+.harbour.live .h-st:not(.on, .done) .h-n-trolley { transform: translate(-141.2px, -81.5px); }
+@keyframes hn-truckc-3 { 0% { transform: none } 44.35% { transform: none; animation-timing-function: ease-in-out } 55.07% { transform: translate(121.2px, -70px) } 72.46% { transform: translate(121.2px, -70px); animation-timing-function: ease-in } 95.65% { opacity: 1; transform: translate(536.9px, -310px) } 100% { opacity: 0; transform: translate(536.9px, -310px) } }
+.scene-frame[data-at="3"] .h-n-truckc { opacity: 1; animation: hn-truckc-3 3.45s linear both; }
+@keyframes hn-tcc-1 { 0% { opacity: 1 } 5.8% { opacity: 1 } 6.09% { opacity: 0 } 100% { opacity: 0 } }
+.scene-frame[data-at="3"] .h-n-tcc-1 { animation: hn-tcc-1 3.45s linear both; }
+@keyframes hn-tcc-2 { 0% { opacity: 1 } 60.87% { opacity: 1 } 61.16% { opacity: 0 } 100% { opacity: 0 } }
+.scene-frame[data-at="3"] .h-n-tcc-2 { animation: hn-tcc-2 3.45s linear both; }
+@keyframes hn-pk-1 { 0% { transform: translate(291.6px, -317.3px) } 16% { transform: translate(43.9px, -168.3px) } 33% { transform: translate(23.9px, -137.4px) } 50% { transform: translate(9.5px, -105.1px) } 66% { transform: translate(.7px, -71.4px) } 83% { transform: translate(-2.5px, -36.4px) } 100% { transform: translate(0px, 0px) } }
+.h-st.on .h-n-pk-1 { animation: hn-pk-1 1.5s 0.00s ease-in-out both; }
+@keyframes hn-pk-2 { 0% { transform: translate(282.2px, -251.4px) } 16% { transform: translate(44.9px, -108.4px) } 33% { transform: translate(30.9px, -87.9px) } 50% { transform: translate(19.4px, -66.9px) } 66% { transform: translate(10.5px, -45.2px) } 83% { transform: translate(4px, -22.9px) } 100% { transform: translate(0px, 0px) } }
+.h-st.on .h-n-pk-2 { animation: hn-pk-2 1.5s 0.14s ease-in-out both; }
+@keyframes hn-pk-3 { 0% { transform: translate(272.7px, -210.3px) } 16% { transform: translate(30.2px, -52.3px) } 33% { transform: translate(22.9px, -42.1px) } 50% { transform: translate(16.3px, -31.8px) } 66% { transform: translate(10.2px, -21.4px) } 83% { transform: translate(4.8px, -10.8px) } 100% { transform: translate(0px, 0px) } }
+.h-st.on .h-n-pk-3 { animation: hn-pk-3 1.5s 0.28s ease-in-out both; }
+@keyframes hn-pt-1 { 0% { transform: translate(110.2px, -357.4px) } 16% { transform: translate(-56.9px, -71.6px) } 33% { transform: translate(-51.3px, -55px) } 50% { transform: translate(-42.8px, -39.5px) } 66% { transform: translate(-31.4px, -25.2px) } 83% { transform: translate(-17.2px, -12px) } 100% { transform: translate(0px, 0px) } }
+.h-st.on .h-n-pt-1 { animation: hn-pt-1 1.5s 0.00s ease-in-out both; }
+@keyframes hn-pt-2 { 0% { transform: translate(152.8px, -330.2px) } 16% { transform: translate(-14.3px, -32.5px) } 33% { transform: translate(-12.4px, -25.6px) } 50% { transform: translate(-10px, -18.9px) } 66% { transform: translate(-7.2px, -12.4px) } 83% { transform: translate(-3.8px, -6.1px) } 100% { transform: translate(0px, 0px) } }
+.h-st.on .h-n-pt-2 { animation: hn-pt-2 1.5s 0.14s ease-in-out both; }
+.harbour.live .scene-frame[data-at="1"]:not(.whole) .scene-narrow { transform: translateY(0.000%); }
+.harbour.live .scene-frame[data-at="2"]:not(.whole) .scene-narrow { transform: translateY(-21.097%); }
+.harbour.live .scene-frame[data-at="3"]:not(.whole) .scene-narrow { transform: translateY(-45.148%); }
+.harbour.live .scene-frame[data-at="4"]:not(.whole) .scene-narrow { transform: translateY(-52.180%); }
+.harbour.live .scene-frame[data-at="5"]:not(.whole) .scene-narrow { transform: translateY(-77.778%); }
+/* harbour-keyframes:end */
+
+.scene-bar { position: absolute; top: 14px; right: 14px; }
+.scene-play, .scene-whole { min-height: 36px; padding: 0 .9rem; font-size: .9rem; border-radius: 999px; box-shadow: var(--shadow); }
+.station-tabs { display: none; }
+.harbour.live .station-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.station-tab { flex: 1 1 170px; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; border-radius: 16px; border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.station-tab:hover { border-color: var(--accent); }
+.station-tab b { display: block; font-family: var(--display); font-weight: 600; font-size: 1.02rem; letter-spacing: -.01em; }
+.station-tab small { display: block; font-size: .85rem; color: var(--text-muted); }
+/* CAT-66l: the bar at the selected tab's foot is its bottom border, which forced colours keep; a shadow they drop. */
+.station-tab[aria-selected="true"] { padding-bottom: 7px; background: var(--surface); border-color: var(--accent); border-bottom-width: 4px; box-shadow: var(--shadow-lift); }
+.station-tab[aria-selected="true"] .station-n { color: var(--on-accent); background: var(--accent); }
+.stations { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+/* A station: its text above, its terminals and files below at the panel's whole width, so no line of code has to break. */
+.station { --pad: clamp(18px, 3vw, 28px); display: grid; gap: 1.25rem; align-content: start; min-width: 0; padding: var(--pad); background: var(--surface); border: 1px solid var(--border); border-radius: 22px; }
+.station > * { min-width: 0; }
+.station-text { display: grid; gap: .75rem; justify-items: start; }
+.station h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 0; font-size: 1.6rem; }
+.station h3 small { font-family: var(--sans); font-size: .95rem; font-weight: 600; letter-spacing: 0; color: var(--text-muted); }
+.station-copy { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .9rem 2.5rem; align-items: start; width: 100%; }
+.station-copy > * { min-width: 0; }
+.station p { margin: 0; color: var(--text-muted); font-size: 1.05rem; }
+.pins { display: grid; gap: .5rem; padding: .9rem 1rem; border-radius: 14px; background: var(--bg-subtle); overflow-x: auto; }
+.station .pins p { font-size: .9rem; }
+.pins dl { display: grid; gap: .6rem; margin: 0; }
+.pins dt { font-family: var(--mono); font-size: .875rem; }
+.pins dd { margin: .1rem 0 0; color: var(--text-muted); }
+.station-out { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem; }
+.station-out > .term { flex: 1 1 auto; max-width: 100%; }
+.station .term-title { font-size: .78rem; }
+.term .ln, .term .fold { display: block; }
+.term .ln { color: var(--text-muted); }
+.term .cmd, .term .file .ln { color: var(--text); }
+.term .cmd { font-weight: 600; }
+.term .ok { color: var(--ok); font-weight: 600; }
+.term .fold { color: var(--text-muted); font-family: var(--sans); font-size: .75rem; }
+.station-note { font-size: .9rem; }
+/* All stations share one cell, so the panel keeps the height of the tallest and nothing below the figure moves. */
+.harbour.live .stations { gap: 0; }
+.harbour.live .station { grid-area: 1 / 1; }
+.harbour.live .station:not(.on) { visibility: hidden; }
+/* A long terminal scrolls inside its panel. Until its end is reached it fades out at the bottom and a button names what is left. */
+.harbour.live .term pre { max-height: 21rem; overflow-y: auto; }
+.term-more { position: absolute; inset: auto 0 0; display: flex; justify-content: center; padding: 3.5rem 0 .8rem; pointer-events: none; box-shadow: inset 0 -6rem 2.4rem -2.6rem var(--bg); }
+.term-more button { pointer-events: auto; min-height: 34px; padding: 0 1rem; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: 600 .85rem var(--sans); cursor: pointer; }
+.term-more button:hover { border-color: var(--text); }
+.term.at-end .term-more { display: none; }
+@media (width < 48rem) {
+  .harbour.live .station-tabs { flex-wrap: nowrap; gap: 4px; }
+  .station-tab { flex: 1 1 0; flex-direction: column; gap: 4px; min-height: 60px; padding: 8px 0; border-radius: 12px; text-align: center; }
+  .station-tab[aria-selected="true"] { padding-bottom: 5px; }
+  .station-tab b { font-size: .66rem; letter-spacing: 0; overflow-wrap: normal; }
+  .station-tab small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .station h3 { font-size: 1.35rem; }
+  .station .term-title { font-size: .68rem; white-space: normal; }
+}
+/* CAT-66m: in print the figure lists all five stations. */
+@media print {
+  .harbour.live .station-tabs, .scene-bar, .term-more { display: none; }
+  .harbour.live .stations { gap: 14px; }
+  .harbour.live .station { grid-area: auto; }
+  .harbour.live .station:not(.on) { visibility: visible; }
+  .harbour.live .term pre { max-height: none; overflow: visible; }
+}

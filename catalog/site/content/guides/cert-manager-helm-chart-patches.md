@@ -2,17 +2,28 @@
 title: cert-manager Helm chart initContainers and trust-manager issuer
 layout: prose
 description: "Helm chart initContainers for cert-manager and a trust-manager webhook certificate from your own ClusterIssuer, patched by Kapitan and tested on kind."
-lastmod: 2026-11-28
+lastmod: 2026-11-29
 aliases: [/blog/cert-manager-helm-chart-patches/]
 selected: true
 ---
 
-Two requests against the cert-manager project's Helm charts have no value
-to set in the current releases, cert-manager v1.21.2 and trust-manager
-v0.25.0: init containers on the cert-manager controller, and a
-trust-manager webhook certificate signed by an issuer you manage instead
-of the self-signed one the chart creates. Both can be fixed on the rendered
-manifests without forking the chart. This guide does it with
+The cert-manager Helm chart has no value for init containers, neither in
+v1.21.2, which this guide tests, nor in v1.21.3 from 23 October 2026.
+[cert-manager/cert-manager#6071](https://github.com/cert-manager/cert-manager/issues/6071)
+asked for one and was closed ([details](#cert-manager-initcontainers)).
+Bitnami's cert-manager chart has `controller.initContainers`,
+`webhook.initContainers` and `cainjector.initContainers`, but the
+version `helm show chart` pulled from
+`oci://registry-1.docker.io/bitnamicharts/cert-manager` on 29 November
+2026, 1.5.14, installs cert-manager 1.18.2. With the official chart, add
+the init container to the rendered Deployment.
+
+trust-manager has the same gap for its webhook certificate: v0.25.0 and
+v0.26.0 have no value for an issuer you manage instead of the self-signed
+one the chart creates. The
+[trust-manager section](#trust-manager-custom-issuer) signs the
+certificate with your own ClusterIssuer. Both fixes work on the rendered
+manifests without forking a chart. This guide does them with
 [Kapitan](/glossary/#kapitan)'s [mutate](/generators/mutate/)
 [generator](/glossary/#generator), one section per issue.
 

@@ -1,4 +1,5 @@
 import glob
+import gzip
 import hashlib
 import itertools
 import json
@@ -23,6 +24,7 @@ from typing import ClassVar
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEO_CHECK = os.path.join(HERE, "seo_check.py")
 sys.path.insert(0, HERE)
+import seo_check
 from view import (
     README_MAX,
     grade,
@@ -745,44 +747,49 @@ def query_rows():
             rows.append(([q.strip() for q in query.split(",") if q.strip()] + also, named, recipes))
     return rows
 
+def site_fixture(tmp):
+    """The build the Site tests check, in tmp; seo-guard builds it with `python3 catalog/test_catalog.py site <dir>` (CI-6)."""
+    arts = os.path.join(tmp, "artifacts")
+    os.mkdir(arts)
+    artifact(os.path.join(arts, "demo.tar"), {"README.md": README, "kapitan-generator.yaml": "name: demo\n"})
+    artifact(os.path.join(arts, "old.tar"), {"README.md": "# Old readme\n"})
+    sboms = os.path.join(tmp, "sboms", "demo")
+    sbom(os.path.join(sboms, "1.10.0.spdx.json"), SBOM_FILES)
+    sbom(os.path.join(tmp, "sboms", "plain", "0.2.0.spdx.json"),  # no kinds record: the SBOM's schemas
+         ["./schemas/core/configmap_v1.json", "./schemas/gateway.networking.k8s.io/httproute_v1.json"])
+    rekor = os.path.join(tmp, "rekor.json")
+    with open(rekor, "w", encoding="utf-8") as f:
+        json.dump({"demo": {"1.10.0": "3202022821", "1.0.0": "17", "1.2.0": "not-a-number"}}, f)
+    discussions = os.path.join(tmp, "discussions.json")
+    with open(discussions, "w", encoding="utf-8") as f:
+        json.dump({"demo": {"url": f"https://github.com/{OWNER}/registry/discussions/5", "up": 3},
+                   "old": {"url": "https://evil.example/x", "up": 1}}, f)
+    pages = os.path.join(tmp, "pages")
+    os.mkdir(pages)
+    with open(os.path.join(pages, "demo.html"), "w", encoding="utf-8") as f:
+        f.write('<span class="h6">Total downloads</span>\n<h3 title="1215">1.2k</h3>')
+    diffs = os.path.join(tmp, "diffs", "demo")
+    os.makedirs(diffs)
+    with open(os.path.join(diffs, "1.10.0.output.diff"), "w", encoding="utf-8", newline="") as f:
+        f.write(DIFF)
+    wanted = os.path.join(tmp, "wanted.json")
+    with open(wanted, "w", encoding="utf-8") as f:
+        json.dump(WANTED, f)
+    gate = os.path.join(tmp, "gate.json")
+    with open(gate, "w", encoding="utf-8") as f:
+        json.dump(GATE, f)
+    wanted_recipes = os.path.join(tmp, "wanted-recipes.json")
+    with open(wanted_recipes, "w", encoding="utf-8") as f:
+        json.dump(WANTED_RECIPES, f)
+    return build(SITE_INDEX, tmp, arts, os.path.dirname(sboms), rekor, discussions, pages, os.path.dirname(diffs), wanted, gate,
+                 wanted_recipes=wanted_recipes)
+
+
 class Site(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        arts = os.path.join(cls.tmp.name, "artifacts")
-        os.mkdir(arts)
-        artifact(os.path.join(arts, "demo.tar"), {"README.md": README, "kapitan-generator.yaml": "name: demo\n"})
-        artifact(os.path.join(arts, "old.tar"), {"README.md": "# Old readme\n"})
-        sboms = os.path.join(cls.tmp.name, "sboms", "demo")
-        sbom(os.path.join(sboms, "1.10.0.spdx.json"), SBOM_FILES)
-        sbom(os.path.join(cls.tmp.name, "sboms", "plain", "0.2.0.spdx.json"),  # no kinds record: the SBOM's schemas
-             ["./schemas/core/configmap_v1.json", "./schemas/gateway.networking.k8s.io/httproute_v1.json"])
-        rekor = os.path.join(cls.tmp.name, "rekor.json")
-        with open(rekor, "w", encoding="utf-8") as f:
-            json.dump({"demo": {"1.10.0": "3202022821", "1.0.0": "17", "1.2.0": "not-a-number"}}, f)
-        discussions = os.path.join(cls.tmp.name, "discussions.json")
-        with open(discussions, "w", encoding="utf-8") as f:
-            json.dump({"demo": {"url": f"https://github.com/{OWNER}/registry/discussions/5", "up": 3},
-                       "old": {"url": "https://evil.example/x", "up": 1}}, f)
-        pages = os.path.join(cls.tmp.name, "pages")
-        os.mkdir(pages)
-        with open(os.path.join(pages, "demo.html"), "w", encoding="utf-8") as f:
-            f.write('<span class="h6">Total downloads</span>\n<h3 title="1215">1.2k</h3>')
-        diffs = os.path.join(cls.tmp.name, "diffs", "demo")
-        os.makedirs(diffs)
-        with open(os.path.join(diffs, "1.10.0.output.diff"), "w", encoding="utf-8", newline="") as f:
-            f.write(DIFF)
-        wanted = os.path.join(cls.tmp.name, "wanted.json")
-        with open(wanted, "w", encoding="utf-8") as f:
-            json.dump(WANTED, f)
-        gate = os.path.join(cls.tmp.name, "gate.json")
-        with open(gate, "w", encoding="utf-8") as f:
-            json.dump(GATE, f)
-        wanted_recipes = os.path.join(cls.tmp.name, "wanted-recipes.json")
-        with open(wanted_recipes, "w", encoding="utf-8") as f:
-            json.dump(WANTED_RECIPES, f)
-        cls.out = build(SITE_INDEX, cls.tmp.name, arts, os.path.dirname(sboms), rekor, discussions, pages, os.path.dirname(diffs), wanted, gate,
-                        wanted_recipes=wanted_recipes)
+        cls.out = site_fixture(cls.tmp.name)
 
     @classmethod
     def tearDownClass(cls):
@@ -817,7 +824,8 @@ class Site(unittest.TestCase):
 
     def test_pages_without_image_report_say_not_scanned(self):  # CAT-39, CAT-39c
         self.assertIn("<dt>Image security</dt><dd>Not scanned: no image scan was available when this page was built.</dd>", self.page("generators", "demo"))
-        self.assertFalse(os.path.exists(os.path.join(self.out, "security")))
+        self.assertEqual(os.listdir(os.path.join(self.out, "security")), ["index.html"])  # CAT-39d: the overview, without a report
+        self.assertIn('<p class="empty">No image report was available when this site was built.</p>', self.page("security"))
 
     def test_owner_without_login_shows_the_user_id(self):
         self.assertIn('<p class="card-by">by 331675722</p>', self.page("generators"))
@@ -892,9 +900,8 @@ class Site(unittest.TestCase):
                      ".filters { position: static; }"):
             self.assertIn(rule, narrow)
 
-    def css(self):
-        with open(os.path.join(self.out, "style.css"), encoding="utf-8") as f:
-            return f.read()
+    def css(self):  # the published stylesheets, style.css and the start page's harbour.css (CAT-71b)
+        return "".join(read(self.out, name) for name in ("style.css", "harbour.css"))
 
     def test_words_wrap_between_words(self):  # CAT-9b
         css = self.css()
@@ -1058,14 +1065,15 @@ class Site(unittest.TestCase):
     def test_digests_in_code_panels(self):  # CAT-64, CAT-64a
         self.assertGreaterEqual(digests_shown(self, self.out), 4)
 
-    def test_one_stylesheet(self):  # CAT-71, CAT-72
+    def test_one_stylesheet(self):  # CAT-71, CAT-71b, CAT-72
         for path in glob.glob(os.path.join(self.out, "**", "index.html"), recursive=True):
             with open(path, encoding="utf-8") as f:
                 html = f.read()
             if "<footer" not in html:  # an alias of a moved post
                 continue
             sheets = [os.path.normpath(os.path.join(os.path.dirname(path), h)) for h in re.findall(r'<link rel="stylesheet" href="([^"]*)"', html)]
-            self.assertEqual(sheets, [os.path.join(self.out, "style.css")], path)
+            home = path == os.path.join(self.out, "index.html")
+            self.assertEqual(sheets, [os.path.join(self.out, name) for name in (["style.css", "harbour.css"] if home else ["style.css"])], path)
             self.assertEqual('class="sc scene' in html, path == os.path.join(self.out, "index.html"), path)  # the scene on the start page only
         layouts = os.path.join(HERE, "site", "layouts")
         for name in ("harbour.html", "harbour-wide.html", "harbour-narrow.html", "harbour-crop.html", "live-edit.html"):
@@ -1278,7 +1286,7 @@ class Site(unittest.TestCase):
         self.assertIn(".h-pin.on .h-pin-dot { fill: var(--accent); transform: scale(1.7); }", css)
 
     def test_figure_in_print(self):  # CAT-66m
-        block = re.search(r"@media print \{(.*?)\n\}", self.css(), re.DOTALL).group(1)
+        block = "".join(re.findall(r"@media print \{(.*?)\n\}", self.css(), re.DOTALL))
         for rule in (":root, :root[data-theme], .dark-panel { color-scheme: light; }", ".harbour.live .station-tabs, .scene-bar, .term-more { display: none; }",
                      ".harbour.live .station:not(.on) { visibility: visible; }", ".harbour.live .station { grid-area: auto; }",
                      ".harbour.live .term pre { max-height: none; overflow: visible; }"):
@@ -2147,6 +2155,10 @@ class Site(unittest.TestCase):
                 ld = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.page(section, name), re.DOTALL)]
                 self.assertIn(("TechArticle", day.group(1)), [(b["@type"], b.get("dateModified")) for b in ld], name)
                 self.assertRegex(sitemap, rf"/{section}/{name}/</loc>\s*<lastmod>{day.group(1)}")
+        with open(os.path.join(HERE, "site", "content", "quickstart.md"), encoding="utf-8") as f:  # the quickstart as a guide
+            day = re.search(r"^lastmod: (\d{4}-\d{2}-\d{2})$", f.read(), re.MULTILINE).group(1)
+        ld = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.page("quickstart"), re.DOTALL)]
+        self.assertIn(("TechArticle", day), [(b["@type"], b.get("dateModified")) for b in ld])
         titles = re.findall(r'<li><a href="[^"]*">([^<]*)</a>', self.page("guides"))
         self.assertEqual(titles, sorted(titles, key=str.lower))  # lastmod does not reorder the list
 
@@ -2589,12 +2601,23 @@ class Site(unittest.TestCase):
         self.assertNotIn("Thumbs up</dt>", self.page("generators", "old"))
 
     def test_seo(self):
-        result = subprocess.run([sys.executable, "-I", SEO_CHECK, self.out], capture_output=True, text=True, check=False)
+        result = subprocess.run([sys.executable, "-I", SEO_CHECK, self.out, "--fixture"], capture_output=True, text=True, check=False)
         self.assertEqual((result.returncode, result.stdout), (0, ""))  # CAT-11d: every page
         self.assertIn('<link rel="canonical" href="https://kadet-hub.org/">', self.page())
         ld = re.search(r'<script type="application/ld\+json">(.*?)</script>', self.page("generators", "demo"), re.DOTALL).group(1)
         self.assertNotIn("<", ld)
         self.assertEqual(json.loads(ld)["description"], "<script>alert(1)</script>")
+
+    def test_generator_descriptions_padded_and_cut(self):  # CAT-11: any description the manifest schema allows, 1 to 300 characters
+        descriptions = {"one": "x", "short": "Renders a ConfigMap for an app with its labels and one key per value of the inventory, in one file.",
+                        "long": " ".join(["Renders"] * 37)}
+        with tempfile.TemporaryDirectory() as tmp:
+            out = build({"serial": 1, "generators": {n: {"1.0.0": record(d, description=t)} for (n, t), d in zip(descriptions.items(), "abc")}}, tmp)
+            found = {n: _unescape(re.search(r'<meta name="description" content="([^"]*)"', read(out, "generators", n, "index.html")).group(1))
+                     for n in descriptions}
+        self.assertEqual({n: 110 <= len(d) <= 160 for n, d in found.items()}, dict.fromkeys(descriptions, True), found)
+        self.assertEqual(found["one"], "x A Kapitan generator on kadet-hub, gate-checked and attested. Each listed version comes with its inventory "
+                                       "entry and the command that verifies it.")
 
     def test_seo_check_finds_violations(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -2612,15 +2635,153 @@ class Site(unittest.TestCase):
             with open(os.path.join(out, "generators", "renamed", "index.html"), "w", encoding="utf-8") as f:
                 f.write('<!DOCTYPE html><html><head><title>https://kadet-hub.org/generators/demo/</title>'
                         '<meta http-equiv="refresh" content="0; url=https://kadet-hub.org/generators/demo/"></head></html>')
-            result = subprocess.run([sys.executable, "-I", SEO_CHECK, out], capture_output=True, text=True, check=False)
+            result = subprocess.run([sys.executable, "-I", SEO_CHECK, out, "--fixture"], capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout.splitlines(), [
             "CAT-11: privacy/index.html: 2 h1, not one",
             "CAT-8a: privacy/index.html: internal link with ?tags=: ../?tags=helm",
             "CAT-11b: privacy/index.html: h4 follows h1",  # the README's skip is clamped (CAT-11e)
             "CAT-11c: privacy/index.html: img x.png has no alt text",
+            "CAT-11s: privacy/index.html: img x.png has no width and height",
             "CAT-11b: privacy/index.html: h3 inside a card list",
+            "CAT-11q: privacy/index.html: link to x.png: no such page or file",
         ])
+
+    def test_seo_rules_find_violations(self):  # CAT-11d: CAT-11, CAT-11p, CAT-11q to CAT-11w, CAT-11y, CAT-11z and CAT-67k with seo_rules.json
+        with open(seo_check.RULES, encoding="utf-8") as f:
+            rules = json.load(f)
+        self.assertEqual(seo_check.check(self.out, rules, fixture=True), [])
+        strict = seo_check.check(self.out, rules)  # without --fixture the fixture index's missing generator pages count
+        self.assertIn("CAT-11q: guides/talos-machine-config/index.html: link to ../../generators/talos/: no such page or file", strict)
+        self.assertEqual({line.split(":")[0] for line in strict}, {"CAT-11q"})
+        rules["queries"] = {"guides/same-app/index.html": "kustomize json patch add to array",
+                            "guides/talos-machine-config/index.html": "talos machine config"}
+        with tempfile.TemporaryDirectory() as tmp:
+            out = shutil.copytree(self.out, os.path.join(tmp, "out"))
+            def change(path, old, new):
+                with open(os.path.join(out, path), encoding="utf-8") as f:
+                    html = f.read()
+                self.assertIn(old, html, path)
+                with open(os.path.join(out, path), "w", encoding="utf-8") as f:
+                    f.write(html.replace(old, new, 1))
+            with open(os.path.join(out, "big.js"), "w", encoding="utf-8") as f:
+                f.write("//" + "x" * 20000)
+            noise = "".join(hashlib.sha256(str(i).encode()).hexdigest() for i in range(800))  # gzip leaves about half of it
+            with open(os.path.join(out, "extra.css"), "w", encoding="utf-8") as f:  # with style.css above both CSS budgets (CAT-11u)
+                f.write('@font-face { font-family: X; src: url("https://fonts.example.org/x.woff2"); }' + f" .x {{ --x: {noise}; }}")
+            with open(os.path.join(out, "style.css"), "a", encoding="utf-8") as f:
+                f.write("/* a note */\n")
+            css = os.path.getsize(os.path.join(out, "style.css")) + os.path.getsize(os.path.join(out, "extra.css"))
+            with open(os.path.join(out, "extra.css"), "rb") as f:
+                packed = len(gzip.compress(f.read(), 9))
+            short = "How kadet-hub.org handles personal data: no cookies, nothing from other origins."
+            change("privacy/index.html", '<html lang="en">', "<html>")
+            change("privacy/index.html", '<meta name="viewport" content="width=device-width, initial-scale=1">', "")
+            change("privacy/index.html", "script-src 'self';", "script-src 'self' https://cdn.example.org;")
+            change("privacy/index.html", "</head>", '<script src="https://cdn.example.org/x.js"></script><script src="../big.js"></script>'
+                                                    '<link rel="stylesheet" href="https://styles.example.org/x.css"><link rel="stylesheet" href="../extra.css"></head>')
+            change("privacy/index.html", "</main>", '<img src="../favicon.svg" alt="logo"><a href="../glossary/#no-such-term">term</a>'
+                                                    '<a href="../nowhere/">gone</a><a href="../blog/bitnami/">moved</a>'
+                                                    '<a href="http://kadet-hub.org/imprint/">imprint</a><a href="https://www.kadet-hub.org/">home</a>'
+                                                    '<script type="application/ld+json">{"@type":"ItemList","itemListElement":'
+                                                    '[{"@type":"ListItem","position":1,"url":"https://kadet-hub.org/generators/demo/"}]}</script></main>')
+            change("privacy/index.html", '<meta name="description" content="How kadet-hub.org handles personal data. The site sets no cookies and loads nothing '
+                                         'from other origins; GitHub Pages hosts it.">', f'<meta name="description" content="{short}">')
+            change("generators/index.html", '"position":2,"url":"https://kadet-hub.org/generators/plain/"', '"position":2,"url":"https://kadet-hub.org/generators/demo/"')
+            change("guides/same-app/index.html", '<a href="../../guides/helm-vs-terraform/">', '<a href="../../guides/">')
+            change("quickstart/index.html", '"@type":"TechArticle"', '"@type":"Article"')
+            change("guides/cert-manager-helm-chart-patches/index.html", '<div class="highlight"><pre', '<h2 id="early">Early</h2><div class="highlight"><pre')
+            change("guides/same-app/index.html", '"@type":"TechArticle"', '"@type":"Article"')
+            change("blog/kapitan-generators-as-supply-chain-artifacts/index.html", '<script type="application/ld+json">{', '<script type="application/ld+json">{{')
+            change("index.html", '<a href="./guides/verify-oci/">', '<a href="./guides/">')
+            change("wanted/index.html", "</head>", '<meta name="robots" content="noindex"></head>')
+            change("stats/index.html", '<link rel="canonical" href="https://kadet-hub.org/stats/">', '<link rel="canonical" href="https://kadet-hub.org/stats/?from=x">')
+            os.makedirs(os.path.join(out, "Not_A_Slug"))
+            with open(os.path.join(out, "imprint", "index.html"), encoding="utf-8") as f:
+                imprint = f.read()
+            with open(os.path.join(out, "Not_A_Slug", "index.html"), "w", encoding="utf-8") as f:
+                f.write(imprint.replace("https://kadet-hub.org/imprint/", "https://kadet-hub.org/Not_A_Slug/"))
+            change("sitemap.xml", "</urlset>", "<url><loc>https://kadet-hub.org/Not_A_Slug/</loc></url><url><loc>https://kadet-hub.org/missing/</loc></url></urlset>")
+            with open(os.path.join(out, "robots.txt"), "a", encoding="utf-8") as f:
+                f.write("\nDisallow: /playground/\n")
+            found = seo_check.check(out, rules, fixture=True)
+        self.assertEqual(found, [
+            "CAT-11z: style.css: has a comment",
+            ("CAT-11t: blog/kapitan-generators-as-supply-chain-artifacts/index.html: JSON-LD does not parse: "
+             "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"),
+            "CAT-11t: blog/kapitan-generators-as-supply-chain-artifacts/index.html: no BlogPosting JSON-LD",
+            "CAT-11y: generators/index.html: ItemList JSON-LD does not list the 2 generator cards in their order (2 entries)",
+            "CAT-11p: guides/cert-manager-helm-chart-patches/index.html: no code block starting with 'resources:' before the first h2",
+            "CAT-11t: guides/same-app/index.html: no TechArticle JSON-LD",
+            ("CAT-11v: guides/same-app/index.html: neither the title, the h1 nor the first paragraph after it has every word of "
+             "'kustomize json patch add to array'"),
+            f"CAT-11: privacy/index.html: meta description has {len(short)} characters, not 110 to 160: {short}",
+            "CAT-11s: privacy/index.html: img ../favicon.svg has no width and height",
+            "CAT-11s: privacy/index.html: html has no lang",
+            "CAT-11s: privacy/index.html: no viewport meta with width=device-width",
+            "CAT-11q: privacy/index.html: link to ../glossary/#no-such-term: no id no-such-term on glossary/index.html",
+            "CAT-11q: privacy/index.html: link to ../nowhere/: no such page or file",
+            "CAT-11q: privacy/index.html: link to the redirect page ../blog/bitnami/",
+            "CAT-11q: privacy/index.html: link to http://kadet-hub.org/imprint/ goes through a redirect to https://kadet-hub.org",
+            "CAT-11q: privacy/index.html: link to https://www.kadet-hub.org/ goes through a redirect to https://kadet-hub.org",
+            "CAT-11y: privacy/index.html: ItemList JSON-LD does not list the 0 generator cards in their order (1 entries)",
+            "CAT-11u: privacy/index.html: CSP script-src is 'self' https://cdn.example.org, not within 'self'",
+            "CAT-11u: privacy/index.html: style from https://styles.example.org",
+            f"CAT-11u: extra.css: {packed} bytes with gzip, more than the budget of 14000",
+            "CAT-11u: privacy/index.html: font from https://fonts.example.org in extra.css",
+            "CAT-11u: privacy/index.html: script from https://cdn.example.org",
+            f"CAT-11u: privacy/index.html: loads {css} bytes of css, more than the budget of 100000",
+            "CAT-11u: privacy/index.html: loads 51824 bytes of js, more than the budget of 46000",
+            "CAT-11t: quickstart/index.html: no TechArticle JSON-LD",
+            "CAT-11w: guides/helm-vs-terraform/index.html: linked from 1 other page, not two",
+            "CAT-11w: guides/verify-oci/index.html: linked from 1 other page, not two",  # the home page's link is gone (CAT-67k)
+            "CAT-67k: index.html: Selected guides does not link guides/verify-oci/",
+            "CAT-11r: Not_A_Slug/index.html: path segment Not_A_Slug is not a slug",
+            "CAT-11r: Not_A_Slug/index.html: no other page links it",
+            "CAT-11r: sitemap.xml: https://kadet-hub.org/missing/ is no page of the build",
+            "CAT-11r: stats/index.html: canonical URL https://kadet-hub.org/stats/?from=x is not its sitemap URL https://kadet-hub.org/stats/",
+            "CAT-11r: wanted/index.html: in sitemap.xml but noindex",
+            "CAT-11r: robots.txt: Disallow: /playground/",
+        ])
+
+    def test_generator_page_links_its_guides(self):  # CAT-80
+        self.assertNotIn('id="guides"', self.page("generators", "demo"))
+        index = {"serial": 1, "generators": {"talos": {"1.0.0": record("a")}, "cloudnative-pg": {"1.0.0": record("b")}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            out = build(index, tmp)
+            talos, cnpg = (read(out, "generators", name, "index.html") for name in ("talos", "cloudnative-pg"))
+        self.assertIn('<section class="guides" aria-labelledby="guides">\n<h2 id="guides">Guides</h2>\n<ul><li><a href="../../guides/talos-machine-config/">'
+                      "Talos machine config for Kubernetes from a Kapitan inventory</a></li></ul>\n</section>", talos)
+        self.assertIn('<li><a href="../../guides/kustomize-json-patch-helm-chart/#cloudnative-pg-topology-spread-constraints">'
+                      "CloudNativePG cluster chart: topologySpreadConstraints</a></li>", cnpg)
+        self.assertRegex(talos, r'<li><a href="#guides">Guides</a></li>\s*<li><a href="#versions">Versions</a>')  # CAT-19
+        with tempfile.TemporaryDirectory() as tmp:  # an anchor without its heading fails the build
+            site = shutil.copytree(os.path.join(HERE, "site"), os.path.join(tmp, "site"))
+            guide = os.path.join(site, "content", "guides", "talos-machine-config.md")
+            with open(guide, encoding="utf-8") as f:
+                text = f.read()
+            with open(guide, "w", encoding="utf-8") as f:
+                f.write(text.replace("generator_links: [talos]\n", "generator_links: [talos#no-such-heading]\n", 1))
+            os.makedirs(os.path.join(site, "data"))
+            shutil.copy(os.path.join(HERE, "..", "policy", "tags.yaml"), os.path.join(site, "data", "tags.yaml"))
+            recipe_classes(os.path.join(site, "assets", "classes"))
+            with open(os.path.join(site, "data", "catalog.json"), "w", encoding="utf-8") as f:
+                json.dump(view(index, OWNER, lambda _: None), f)
+            built = subprocess.run(["hugo", "--logLevel", "error", "--source", site, "--destination", os.path.join(tmp, "out")],
+                                   capture_output=True, text=True, check=False)
+        self.assertNotEqual(built.returncode, 0)
+        self.assertIn("CAT-80: guides/talos-machine-config.md: generator_links names #no-such-heading, which no heading has", built.stderr)
+
+    def test_about_page(self):  # CAT-81
+        about = self.page("about")
+        self.assertIn("<h1>How the kadet-hub guides are tested</h1>", about)
+        main = about[about.index("<main"):about.index("</main>")]
+        for repo in ("registry", "examples", "recipes"):
+            self.assertIn(f'href="https://github.com/{OWNER}/{repo}', main)
+        self.assertEqual({u for u in re.findall(r'href="https://github\.com/([^/"]+)', main)}, {OWNER})  # no person's profile
+        self.assertIn("written by the kadet-hub maintainers", main)
+        for parts in ((), ("generators", "demo"), ("guides", "how-kadet-hub-works")):
+            self.assertRegex(re.search(r'<footer class="site">(.*?)</footer>', self.page(*parts), re.DOTALL).group(1), r'<a href="[./]*about/">About</a>')
 
     def test_home_links_both_guides(self):
         html = self.page()
@@ -2757,7 +2918,7 @@ class Site(unittest.TestCase):
             for name, version in (("c", "1.0.0"), ("e", "1.1.0")):  # e has a record, so its SBOM is not read
                 sbom(os.path.join(sboms, name, f"{version}.spdx.json"), ["./schemas/gateway.networking.k8s.io/httproute_v1.json"])
             out = build(index, tmp, sboms=sboms)
-            result = subprocess.run([sys.executable, "-I", SEO_CHECK, out], capture_output=True, text=True, check=False)
+            result = subprocess.run([sys.executable, "-I", SEO_CHECK, out, "--fixture"], capture_output=True, text=True, check=False)
             pages = sorted(os.path.relpath(os.path.join(d, n), out) for d, _, names in os.walk(os.path.join(out, "kinds")) for n in names)
             def read(*parts):
                 with open(os.path.join(out, "kinds", *parts, "index.html"), encoding="utf-8") as f:
@@ -2768,7 +2929,20 @@ class Site(unittest.TestCase):
             desc = re.search(r'<meta name="description" content="([^"]*)"', read(far["group"], "averyveryverylongkindnamethatgoeson")).group(1)
             with open(os.path.join(out, "sitemap.xml"), encoding="utf-8") as f:
                 sitemap = f.read()
+            gen_a, gen_c = read("..", "generators", "a"), read("..", "generators", "c")
+            for name in ("a", "b"):  # without the generators' links each kind page has one, from /kinds/
+                html = re.sub(r'(?s)<section class="kinds".*?</section>', "", read("..", "generators", name))
+                with open(os.path.join(out, "generators", name, "index.html"), "w", encoding="utf-8") as f:
+                    f.write(html)
+            unlinked = [line for line in seo_check.check(out, fixture=True) if line.startswith("CAT-11w")]
         self.assertEqual((result.returncode, result.stdout), (0, ""))  # CAT-11d on every page
+        kinds_of_a = [f"{far['group']}/averyveryverylongkindnamethatgoeson/", "gateway.networking.k8s.io/httproute/",
+                      "insights.azure.upbound.io/applicationinsightsworkbooktemplate/"]
+        self.assertEqual(re.findall(r'<li><a href="../../kinds/([^"]+)"><code>', gen_a), kinds_of_a)  # CAT-82
+        self.assertIn('<li><a href="#kinds">Kinds</a></li>', gen_a)
+        self.assertNotIn('id="kinds"', gen_c)  # c only ships a schema
+        self.assertEqual(unlinked, [f"CAT-11w: kinds/{k}index.html: linked from 1 other page, not two" for k in kinds_of_a])
+        self.assertEqual(re.findall(r'"url":"https://kadet-hub.org/generators/([^/]+)/"', page.split('"@type":"ItemList"')[1]), ["a", "b"])  # CAT-11y
         self.assertEqual(pages, [f"kinds/{far['group']}/averyveryverylongkindnamethatgoeson/index.html",
                                  "kinds/gateway.networking.k8s.io/httproute/index.html", "kinds/index.html",
                                  "kinds/insights.azure.upbound.io/applicationinsightsworkbooktemplate/index.html"])
@@ -2804,7 +2978,7 @@ class Site(unittest.TestCase):
                   "multi": {"kyverno.io": "Kyverno", "cert-manager.io": "cert-manager"}}
         with tempfile.TemporaryDirectory() as tmp:
             out = build(index, tmp, artifacts=sources_layers(tmp, layers))
-            result = subprocess.run([sys.executable, "-I", SEO_CHECK, out], capture_output=True, text=True, check=False)
+            result = subprocess.run([sys.executable, "-I", SEO_CHECK, out, "--fixture"], capture_output=True, text=True, check=False)
             def read(*parts):
                 with open(os.path.join(out, "kinds", *parts, "index.html"), encoding="utf-8") as f:
                     return f.read()
@@ -2855,7 +3029,7 @@ class Site(unittest.TestCase):
                   "tm": {"trust.cert-manager.io": "trust-manager"}, "multus": {"k8s.cni.cncf.io": "Multus CNI"}, "talos": {"core/v1alpha1": "Talos"}}
         with tempfile.TemporaryDirectory() as tmp:
             out = build(index, tmp, artifacts=sources_layers(tmp, layers))
-            result = subprocess.run([sys.executable, "-I", SEO_CHECK, out], capture_output=True, text=True, check=False)
+            result = subprocess.run([sys.executable, "-I", SEO_CHECK, out, "--fixture"], capture_output=True, text=True, check=False)
             with open(os.path.join(out, "kinds", "index.html"), encoding="utf-8") as f:
                 kinds = f.read()
             with open(os.path.join(out, "catalog.json"), encoding="utf-8") as f:
@@ -3111,7 +3285,7 @@ class Diagrams(unittest.TestCase):
             self.assertNotEqual(svg_findings(svg), [], bad)
         self.assertEqual(svg_findings('<svg xmlns="http://www.w3.org/2000/svg"><use href="#i-x"/></svg>'), [])
 
-class InChrome(unittest.TestCase):  # AC-50, CAT-9h, CAT-25a, CAT-35c, CAT-54, CAT-76, CAT-79
+class InChrome(unittest.TestCase):  # AC-50, CAT-9h, CAT-25a, CAT-35c, CAT-54, CAT-71b, CAT-76, CAT-79
     """catalog/browser.mjs renders one page of every page type in Chrome. It takes the playwright-core of
     catalog/playground/package.json (npm ci there) and Chrome ($CHROME); without them the test is skipped.
     With SHOTS=<dir> it keeps the 20 screenshots of AC-50 there."""
@@ -3127,7 +3301,12 @@ class InChrome(unittest.TestCase):  # AC-50, CAT-9h, CAT-25a, CAT-35c, CAT-54, C
             report = os.path.join(tmp, "security.json")
             with open(report, "w", encoding="utf-8") as f:
                 json.dump(SECURITY, f)
-            out = build(index, tmp, security=report)
+            # CAT-9: a README code line and a table cell with a word wider than a phone, as the talos README has.
+            wide = "factory.talos.dev/installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.11.5"
+            artifacts = os.path.join(tmp, "artifacts")
+            os.mkdir(artifacts)
+            artifact(os.path.join(artifacts, "demo.tar"), {"README.md": f"{README}\n```yaml\nimage: {wide}\n```\n\n| Field | Default |\n|---|---|\n| `{wide}` | none |\n"})
+            out = build(index, tmp, artifacts=artifacts, security=report)
             subprocess.run(["node", os.path.join(HERE, "browser.mjs"), out, *filter(None, [os.environ.get("SHOTS")])], check=True)
 
 
@@ -3136,7 +3315,7 @@ class Harbour(unittest.TestCase):  # CAT-66, CAT-68, CAT-69 to CAT-69j, CAT-73b 
         for part in ("assets/harbour", "layouts/_partials"):
             shutil.copytree(os.path.join(SITE, part), os.path.join(tmp, "site", part))
         os.makedirs(os.path.join(tmp, "site", "static"))
-        shutil.copy(os.path.join(SITE, "static", "style.css"), os.path.join(tmp, "site", "static"))
+        shutil.copy(os.path.join(SITE, "static", "harbour.css"), os.path.join(tmp, "site", "static"))
         return os.path.join(tmp, "site")
 
     def test_figure_is_written_from_the_recording(self):  # CAT-66, CAT-68
@@ -3193,7 +3372,7 @@ class Harbour(unittest.TestCase):  # CAT-66, CAT-68, CAT-69 to CAT-69j, CAT-73b 
             subprocess.run([sys.executable, os.path.join(tmp, "harbour_scene.py")], check=True, capture_output=True)  # asserts the gate's clearance
             for name in SCENE:
                 self.assertEqual(read(site, "layouts", "_partials", name), read(PARTIALS, name), name)
-            self.assertEqual(read(site, "static", "style.css"), read(SITE, "static", "style.css"))  # the block between the markers
+            self.assertEqual(read(site, "static", "harbour.css"), read(SITE, "static", "harbour.css"))  # the block between the markers
 
     def test_drawings_carry_no_colour_or_style(self):  # CAT-69a, CAT-69b, CAT-69h, CAT-73b, CAT-73f, CAT-73g
         for name in SCENE:
@@ -3212,9 +3391,10 @@ class Harbour(unittest.TestCase):  # CAT-66, CAT-68, CAT-69 to CAT-69j, CAT-73b 
         self.assertEqual(re.findall(r'\sid="([^"]+)"', wide), ["hw-ck", "hw-ct"])
         self.assertEqual(re.findall(r'\sid="([^"]+)"', narrow), ["hn", "hn-ck", "hn-ct"])
 
-    def test_scene_classes_have_rules(self):  # CAT-69a, CAT-73g: every class of the drawings is bound in style.css
-        css = read(SITE, "static", "style.css")
+    def test_scene_classes_have_rules(self):  # CAT-69a, CAT-71b, CAT-73g: every class of the drawings is bound in a stylesheet
         for name in SCENE:
+            # the spot drawings stand on pages without harbour.css
+            css = read(SITE, "static", "style.css") + ("" if name == "spot.html" else read(SITE, "static", "harbour.css"))
             for cls in {c for attr in re.findall(r'class="([^"]+)"', read(PARTIALS, name)) for c in attr.split()} - HOOKS:
                 self.assertRegex(css, rf"\.{re.escape(cls)}(?![\w-])", (name, cls))
 
@@ -3252,8 +3432,11 @@ class Harbour(unittest.TestCase):  # CAT-66, CAT-68, CAT-69 to CAT-69j, CAT-73b 
             if name != "mark.svg":  # the mark keeps the favicon's colours (CAT-61)
                 self.assertEqual({c.lower() for c in re.findall(r"#[0-9a-fA-F]{6}\b", svg)} - light, set(), name)
 
-    def test_motion_changes_transform_and_opacity_only(self):  # CAT-69f, CAT-73e
-        css = read(SITE, "static", "style.css")
+    def test_motion_changes_transform_and_opacity_only(self):  # CAT-69f, CAT-71b, CAT-73e
+        style = read(SITE, "static", "style.css")
+        used = set(re.findall(r"animation: ([\w-]+)", style)) - {"none"}
+        self.assertLessEqual(used, set(re.findall(r"@keyframes ([\w-]+)", style)))  # the spot drawings' pages load no harbour.css
+        css = style + read(SITE, "static", "harbour.css")
         for name, frames in re.findall(r"@keyframes ([\w-]+) \{(.*?\})\s*\}", css, re.DOTALL):
             if name.startswith(("hb-", "hw-", "hn-", "sp-")):
                 props = set(re.findall(r"([\w-]+):", frames)) - {"animation-timing-function"}
@@ -3365,7 +3548,7 @@ class Match(unittest.TestCase):  # CAT-34
                                                "trust-manager": ["0.25.0"]})
 
     def test_seo(self):  # CAT-11d over the new markup
-        result = subprocess.run([sys.executable, "-I", SEO_CHECK, self.out], capture_output=True, text=True, check=False)
+        result = subprocess.run([sys.executable, "-I", SEO_CHECK, self.out, "--fixture"], capture_output=True, text=True, check=False)
         self.assertEqual((result.returncode, result.stdout), (0, ""))
 
     def test_consumer_docs_lookup(self):  # CAT-34d
@@ -3597,7 +3780,7 @@ class ListedRecipe(unittest.TestCase):  # CAT-38 to CAT-38b
         self.assertGreater(warnings_open_with_the_icon(self, self.out), 1)
 
     def test_seo(self):  # CAT-11d over the new markup
-        result = subprocess.run([sys.executable, "-I", SEO_CHECK, self.out], capture_output=True, text=True, check=False)
+        result = subprocess.run([sys.executable, "-I", SEO_CHECK, self.out, "--fixture"], capture_output=True, text=True, check=False)
         self.assertEqual((result.returncode, result.stdout), (0, ""))
 
     def test_consumer_docs_lookup(self):  # CAT-38b, as CAT-34d
@@ -3700,17 +3883,17 @@ class Quickstart(unittest.TestCase):  # CAT-40
         self.assertGreater(digests_shown(self, self.out), 0)
 
     def test_seo(self):  # CAT-11d over the new page
-        result = subprocess.run([sys.executable, "-I", SEO_CHECK, self.out], capture_output=True, text=True, check=False)
+        result = subprocess.run([sys.executable, "-I", SEO_CHECK, self.out, "--fixture"], capture_output=True, text=True, check=False)
         self.assertEqual((result.returncode, result.stdout), (0, ""))
 
 
 # CAT-45: fixture stack posts; stack-a is the newer. LISTED_INDEX lists the generator kubernetes, not demo.
 STACK_POSTS = {
     "stack-a": 'title: "Stack A: cert-manager and Valkey on Kubernetes"\ndate: 2000-01-02\n'
-               'description: "The newer fixture stack: two recipes, a listed generator and one the fixture index does not list."\n'
+               'description: "The newer fixture stack: two recipes, a listed generator and one the fixture index does not list, each named in its front matter."\n'
                "stack:\n  recipes: [cert-manager, valkey]\n  generators: [kubernetes, demo]\n  example: stack-a",
     "stack-b": 'title: "Stack B: Valkey alone on Kubernetes with Kapitan"\ndate: 2000-01-01\n'
-               'description: "The older fixture stack: one recipe and no generators, with its folder in kadet-hub/examples."\n'
+               'description: "The older fixture stack: one recipe and no generators, with its folder in kadet-hub/examples, named in its front matter."\n'
                "stack:\n  recipes: [valkey]\n  example: stack-b",
 }
 
@@ -3767,7 +3950,7 @@ class Stacks(unittest.TestCase):  # CAT-45 to CAT-50
         page = self.page("stacks")
         self.assertEqual(re.findall(r'<li><a href="\.\./blog/([^/]+)/">', page), ["stack-a", "stack-b"])  # newest first
         self.assertIn('<li><a href="../blog/stack-a/">Stack A: cert-manager and Valkey on Kubernetes</a>'
-                      "<p>The newer fixture stack: two recipes, a listed generator and one the fixture index does not list.</p>\n"
+                      "<p>The newer fixture stack: two recipes, a listed generator and one the fixture index does not list, each named in its front matter.</p>\n"
                       '<p>Recipes: <a href="../recipes/cert-manager/"><code>cert-manager</code></a>, <a href="../recipes/valkey/"><code>valkey</code></a></p>\n'
                       '<p>Generators: <a href="../generators/kubernetes/"><code>kubernetes</code></a>, <code>demo</code></p>\n'  # demo: no page
                       f'<p>Project: <a href="https://github.com/{OWNER}/examples/tree/main/stack-a">kadet-hub/examples/stack-a</a></p></li>', page)
@@ -3823,8 +4006,16 @@ class Stacks(unittest.TestCase):  # CAT-45 to CAT-50
                 self.assertIn(error, built.stderr)
 
     def test_seo(self):  # CAT-11d over the new page and sections
-        result = subprocess.run([sys.executable, "-I", SEO_CHECK, self.out], capture_output=True, text=True, check=False)
-        self.assertEqual((result.returncode, result.stdout), (0, ""))
+        result = subprocess.run([sys.executable, "-I", SEO_CHECK, self.out, "--fixture"], capture_output=True, text=True, check=False)
+        removed = "|".join(stack_posts())  # CAT-11q: the fixture replaces the committed stack posts, which other posts link
+        once = r"CAT-11w: guides/[a-z0-9-]+/index\.html: linked from 1 other page, not two"  # CAT-11w: a removed post linked it
+        css = (r"CAT-11z: (style|harbour)\.css: has a comment|CAT-11u: \S+: loads \d+ bytes of css, more than the budget of \d+"  # Hugo alone: no CAT-11z step
+               r"|CAT-11u: style\.css: \d+ bytes with gzip, more than the budget of \d+")
+        left = [line for line in result.stdout.splitlines()
+                if not re.fullmatch(rf"CAT-11q: blog/[a-z0-9-]+/index\.html: link to \.\./\.\./blog/({removed})/(#[a-z0-9-]+)?: no such page or file|{once}|{css}",
+                                    line)]
+        self.assertEqual(left, [])
+        self.assertIn("../../blog/kubernetes-cluster-add-ons/: no such page or file", result.stdout)
 
 
 # CAT-39: the rescan's image report (SEC-19): graded, ungraded, unscanned, outdated and by-tag pages, and recipes at main.
@@ -3949,11 +4140,24 @@ class Security(unittest.TestCase):  # CAT-39 to CAT-39c
         self.assertIn("<p>No vulnerabilities found.</p>", self.page("security", "generators", "clean"))
         self.assertIn("<h1>Image security report: cert-manager recipe</h1>", self.page("security", "recipes", "cert-manager"))
 
+    def test_overview(self):  # CAT-39d: /security/ links every report with its grade, and every footer links /security/
+        reports = sorted(f"{kind}/{name}" for kind in ("generators", "recipes") for name in os.listdir(os.path.join(self.out, "security", kind)))
+        overview = self.page("security")
+        links = re.findall(r'<li><a href="\.\./security/([a-z]+/[a-z0-9-]+)/">([a-z0-9-]+)</a>(?:: grade <span class="grade grade-[a-fu]">[A-F-]</span>)?</li>',
+                           overview)
+        self.assertEqual(sorted(path for path, _ in links), reports)
+        self.assertGreater(len(reports), 2)
+        self.assertIn('<li><a href="../security/generators/demo/">demo</a>: grade <span class="grade grade-d">D</span></li>', overview)
+        self.assertIn("<h1>Image security reports of generators and recipes</h1>", overview)
+        for parts in ((), ("generators", "demo"), ("security", "recipes", "cert-manager")):
+            self.assertRegex(re.search(r'<footer class="site">(.*?)</footer>', self.page(*parts), re.DOTALL).group(1),
+                             r'<a href="[./]*security/">Image security</a>')
+
     def test_warnings_open_with_the_icon(self):  # CAT-59c
         self.assertGreater(warnings_open_with_the_icon(self, self.out), 1)
 
     def test_seo(self):  # CAT-11d over the new pages
-        p = subprocess.run([sys.executable, SEO_CHECK, self.out], capture_output=True, text=True, check=False)
+        p = subprocess.run([sys.executable, SEO_CHECK, self.out, "--fixture"], capture_output=True, text=True, check=False)
         self.assertEqual(p.returncode, 0, p.stdout)
 
     def test_build_reads_the_newest_report(self):  # CAT-39c: the online build with gh, curl, git and oras faked
@@ -4178,7 +4382,7 @@ class ReleaseDigest(unittest.TestCase):  # CAT-36b
                 html = f.read()
             with open(os.path.join(out, "blog", "releases-2026-10-26", "index.md"), encoding="utf-8") as f:
                 plain = f.read()
-            seo = subprocess.run([sys.executable, "-I", SEO_CHECK, out], capture_output=True, text=True, check=False)
+            seo = subprocess.run([sys.executable, "-I", SEO_CHECK, out, "--fixture"], capture_output=True, text=True, check=False)
         self.assertEqual(seo.returncode, 0, seo.stdout)  # CAT-11b: headings do not skip a level
         self.assertIn("| [demo](/generators/demo/) | 1.1.0, 1.2.0 | [CHANGELOG](", md)  # the line stays
         self.assertIn("\n## demo\n\n### demo 1.2.0\n\n#### Fixed\n\n- fix <script>alert(8)</script> one,", md)
@@ -4271,4 +4475,8 @@ class Schedule(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    if sys.argv[1:2] == ["site"]:  # CI-6: the Site fixture's build, for seo-guard
+        os.makedirs(sys.argv[2])
+        print(site_fixture(os.path.abspath(sys.argv[2])))
+    else:
+        unittest.main()

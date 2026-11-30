@@ -85,9 +85,23 @@ remembered in the browser's `localStorage`.
   a JSON key; it breaks only when it alone is longer than the line
   (CAT-9g). From 48rem code keeps its lines (CAT-9f).
 
-  - Test: `catalog/test_catalog.py` (partial: the markup); manual: 375
-    px, no code block scrolls sideways
-  - Since: #45; code limited to below 48rem: #710
+  A word wider than the phone still widened a page. On 2026-11-29
+  `/generators/talos/` was 732 px wide at a 360 px viewport, because a
+  code line of its README held a longer word than the phone is wide. The
+  README is an item of the main column's grid (`.stack`), and a grid
+  item is never narrower than its content unless its `min-width` is 0.
+  Every item of `.stack` now has `min-width: 0`, as the items of
+  `.with-rail` had. The README and its code then take the column's width
+  and the word breaks.
+
+  - Test: `catalog/test_catalog.py` (partial: the markup);
+    `catalog/browser.mjs` (CAT-9: no page scrolls sideways at 375 px;
+    `test_rendered_pages` gives `/generators/demo/` a README with a code
+    line and a table cell holding a 100-character image reference, which
+    fails the check without the `min-width`); manual: 375 px, no code
+    block scrolls sideways
+  - Since: #45; code limited to below 48rem: #710; the items of `.stack`:
+    #735
 
 - CAT-9f: From 48rem a line of code MUST NOT wrap.
 
@@ -256,21 +270,39 @@ remembered in the browser's `localStorage`.
   - Since: #45; at `/generators/`: #710
 
 - CAT-11: Every page MUST have a title of 30 to 65 characters, a meta
-  description of 50 to 160 characters, one `h1` and an absolute canonical
+  description of 110 to 160 characters, one `h1` and an absolute canonical
   URL; the site MUST publish `sitemap.xml` with every generator page and a
   `robots.txt` that names it.
 
-  The length limits are the ones kapicorp/kapitan enforces for its
-  documentation (`tests/test_docs_rendering.py`); here they are checked on
-  the built HTML. Filtered views (`?tags=`, `?q=`) are `/generators/` and
+  The title limits and the upper limit of the description are the ones
+  kapicorp/kapitan enforces for its documentation
+  (`tests/test_docs_rendering.py`); here they are checked on the built
+  HTML. Kapitan's lower limit of 50 was raised to 110, because Ahrefs' Site
+  Audit reports shorter descriptions as too short. Its crawl of 2026-11-29
+  reported 25 pages. A crawl of the live sitemap the same day found 25
+  pages below 100 characters and 32 below 110, all of them generator, tag
+  and kind pages and one weekly release post. A search of Ahrefs' help
+  center finds no article on the issue, and third-party descriptions of the
+  check name 110, so the floor is the higher value.
+
+  Filtered views (`?tags=`, `?q=`) are `/generators/` and
   share its canonical URL. Generator pages carry schema.org
   `SoftwareSourceCode` as JSON-LD, which the CSP does not block because a
   data block is never executed. A generator description that leaves the
   title or description outside the limits is padded or cut by the
-  template, not rejected at the gate.
+  template, not rejected at the gate. Below 110 characters the template
+  appends "A Kapitan generator on kadet-hub, gate-checked and attested." and
+  then "Each listed version comes with its inventory entry and the command
+  that verifies it.", and it cuts the result at 160. Every description the
+  manifest schema allows, 1 to 300 characters, therefore ends within the
+  limits. Kind pages (CAT-29b) and the weekly release posts (CAT-36b) have
+  113 and 106 characters of fixed text around their names. A tag page
+  appends a sentence while its definition stays below 110 characters. No
+  name in the index can therefore stop the deploy (CAT-11d).
 
   - Test: `catalog/test_catalog.py`
-  - Since: #45
+    (`Site.test_generator_descriptions_padded_and_cut`); `catalog/seo_check.py`
+  - Since: #45; the floor of 110: #738
 
 - CAT-11a: The home page MUST have a title of 50 to 60 characters and
   MUST carry schema.org `WebSite` and `Organization` as JSON-LD.
@@ -349,7 +381,7 @@ remembered in the browser's `localStorage`.
   | kubeconform vs kubeval, helm lint vs kubeconform, kubelinter vs kubeconform (checked 2026-10-22) | same guide, section #kubeval-helm-lint-kube-linter |
   | kubectl wait for condition (checked 2026-11-02) | blog post "kubectl wait for condition fails on null conditions" |
   | kubectl validate crd | guide "kubectl validate CRD with a throwaway API server" |
-  | kustomize json patch add, kustomize add annotation, service appprotocol, kubernetes trafficdistribution (checked 2026-10-21) | guide "Kustomize JSON patch add for nine fields charts leave out", one section per chart |
+  | kustomize json patch add, kustomize add annotation, service appprotocol, kubernetes trafficdistribution (checked 2026-10-21), kustomize json patch add to array (checked 2026-11-29) | guide "Kustomize JSON patch add for nine fields charts leave out", one section per chart |
   | kustomize patch tolerations, kustomize patch nodeselector, kustomize patch add label, ipfamilypolicy requiredualstack, kubernetes service ipfamilypolicy, cilium ingress ipv6 (checked 2026-10-22) | same guide, sections #consul-hook-job-tolerations, #apisix-ingress-controller-pod-labels and #cilium-ingress-ipfamilypolicy |
   | cosign verify-attestation, gh attestation verify, slsa provenance attestations | guide "cosign verify-attestation vs gh attestation verify" |
   | docker tag and digest (also "docker tag digest"), docker image tag and digest (checked 2026-11-02) | blog post "Docker tag and digest: which one Kubernetes runs" |
@@ -404,9 +436,12 @@ remembered in the browser's `localStorage`.
   - Test: `catalog/test_catalog.py` (`test_home_identity_schema_and_title`)
   - Since: #284, #287, #288, #290, #291, #297, #298, #299, #304, #312, #313, #314, #315, #316, #318, #319, #320, #323, #324, #329, #331, #444, #539, #538, #556
 
-- CAT-11g: Every guide and recipe MUST carry `lastmod` in its front
-  matter, the day its text last changed, and schema.org `TechArticle`
-  JSON-LD with that date as `dateModified`.
+- CAT-11g: Every guide and recipe and the quickstart MUST carry `lastmod`
+  in its front matter, the day its text last changed, and schema.org
+  `TechArticle` JSON-LD with that date as `dateModified`.
+
+  The quickstart is a step-by-step tutorial like the guides, and until this
+  change it carried no JSON-LD.
 
   Without a date, guides and recipes were the only content pages without
   `<lastmod>` in the sitemap and without JSON-LD (55 of 110 pages had
@@ -417,7 +452,7 @@ remembered in the browser's `localStorage`.
   recipes keep their order by title.
 
   - Test: `catalog/test_catalog.py` (`test_guides_and_recipes_dated`)
-  - Since: #322
+  - Since: #322; the quickstart: #738
 
 - CAT-11h: A guide, recipe or post that names a listed generator as
   "`<name>` generator" MUST link that generator's page there.
@@ -549,10 +584,17 @@ remembered in the browser's `localStorage`.
   a Kustomize patch over `helm template` that the page's own tests or a
   recorded run cover. The Kapitan version follows.
 
+  The three guides are also listed under `answer_first` in
+  `catalog/seo_rules.json`, with the start of the code block. The checker
+  of CAT-11d finds that block on the built page before the first `h2`
+  other than "On this page", so `seo-guard` holds a change to a guide
+  to the list of the base commit (CI-5).
+
   - Test: `catalog/test_catalog.py` (`test_guides_answer_first`: the first
     code block comes before the first `h2` and is a `kustomization.yaml`
-    with no `parameters:` of an inventory)
-  - Since: #731
+    with no `parameters:` of an inventory); `catalog/seo_check.py`
+    (`answer_first`), `test_seo_rules_find_violations`
+  - Since: #731; `answer_first`: #735
 
 - CAT-11c: Every `img` MUST have a non-empty `alt`, and every page MUST
   link an Apple touch icon.
@@ -592,8 +634,9 @@ remembered in the browser's `localStorage`.
   - Test: `catalog/test_catalog.py`
   - Since: #228
 
-- CAT-11d: Every HTML page of the built site MUST pass the checks of CAT-8a
-  and CAT-11 to CAT-11c, in `catalog-tests` on the fixture build and in the
+- CAT-11d: Every HTML page of the built site MUST pass the checks of CAT-8a,
+  CAT-11 to CAT-11c, CAT-11p, CAT-11q to CAT-11w, CAT-11y, CAT-11z and CAT-67k, in
+  `catalog-tests` and `seo-guard` (CI-5) on the fixture build and in the
   release before the site is deployed. A failure MUST stop the deploy, so
   the previous site stays live.
 
@@ -618,10 +661,254 @@ remembered in the browser's `localStorage`.
   or the version is yanked. On 2026-10-15 the 59 pages of the live site's
   sitemap, 36 generator pages with 35 READMEs, had no finding.
 
+  The thresholds and the rules for named pages are in
+  `catalog/seo_rules.json`, which the checker reads from its own
+  directory. A checker and its rules therefore come from one commit, and
+  `seo-guard` runs the pair of the base commit (CI-5). The release runs
+  the checker without options. `catalog-tests` and `seo-guard` add
+  `--fixture`, because the fixture index lists three generators while
+  guides, posts and recipe pages link about 40 generator pages. With
+  `--fixture` a link to a generator page the build lacks is not
+  reported. On the real site such a link is broken, since generator pages
+  keep their URLs (CAT-5). On 2026-11-29 the 262 pages of the live site,
+  mirrored with `wget`, had no finding under any of the checks.
+  CAT-11w, CAT-11y, CAT-11z and the floor of CAT-11 came later the same
+  day. A Hugo build of their templates from the live `catalog.json`,
+  `policy/tags.yaml` and kadet-hub/recipes at main had no finding apart
+  from links to the SBOM and diff files that only the release writes.
+
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py` (`test_seo`,
-    `test_seo_check_finds_violations`); release step "Check the built site
+    `test_seo_check_finds_violations`, `test_seo_rules_find_violations`:
+    one planted violation per rule, and a link to a missing generator page
+    reported without `--fixture` only); release step "Check the built site
     (CAT-11d)" in `.github/workflows/release.yml`
-  - Since: #227
+  - Since: #227; `seo_rules.json`, `--fixture`, CAT-11p, CAT-11q to
+    CAT-11v and CAT-67k: #735; CAT-11w, CAT-11y and CAT-11z: #738
+
+- CAT-11q: Every link the site writes to its own pages and files MUST
+  resolve to a file of the build, a fragment MUST name an `id` on the
+  target page, and no such link MUST point to a redirect page or to the
+  site's host over `http` or under `www.`.
+
+  A link is the `href` of any element, the `src` of `img` and `script`
+  and the `action` of `form`, relative or on the site's origin. A link to
+  a Hugo alias page (CAT-36f) costs a redirect, so a moved page is linked
+  by its new URL. The render hooks give every README and CHANGELOG link
+  with a scheme `rel="nofollow"` and point the relative ones into the
+  source repository (CAT-7, CAT-36b), so the checker skips nofollow links,
+  and a submitter's link to the site cannot stop a deploy. The source of a
+  version's "Built for" comes from the generator's `schemas/sources.yaml`,
+  which the review reads but no check parses, so it becomes a link only
+  when it is an absolute http or https URL. A README fragment stays on its
+  page, so on generator and recipe pages, listed
+  under `readme_pages` in the rules, a fragment that points into the same
+  page is not checked. On 2026-11-29 the live site's 262 pages held 17,355
+  links to the site, counted per occurrence and including the SVG `use`
+  of the icons, 7,864 of them with a fragment.
+
+  GitHub Pages answers `http://kadet-hub.org/`, `http://www.kadet-hub.org/`
+  and `https://www.kadet-hub.org/` with a 301 to `https://kadet-hub.org/`.
+  These are the three URLs of Ahrefs' "3XX redirect" warning of 2026-11-29,
+  and the first two are its "HTTP to HTTPS redirect" notice. A crawl the same
+  day found no other redirect and no page that links one of the three. The
+  redirects stay, since they enforce HTTPS and the apex domain. The check
+  keeps the site's own links from adding more.
+
+  Ahrefs' notices "nofollow outgoing internal links" (3 pages) and
+  "nofollow and dofollow incoming internal links" (2 pages) are README
+  links. The READMEs of docker, kubernetes and cloudnative-pg link
+  `/generators/kubernetes/` and `/generators/prometheus-operator/` by
+  absolute URL. Ahrefs' counts match the crawl when a page's links to itself
+  are left out; with them, 38 generator pages have nofollow README links
+  into the site. They stay nofollow (CAT-7).
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`)
+  - Since: #735
+
+- CAT-11r: Every URL of `sitemap.xml` MUST be a page of the build that is
+  not `noindex`, whose canonical URL is that URL, whose path segments are
+  slugs and that another page links. `robots.txt` MUST NOT disallow any
+  path.
+
+  A slug is lower-case letters and digits joined by single hyphens or
+  dots; the dots are for API groups under `/kinds/`. A sitemap page that
+  no other page links is an orphan: a crawler reaches it only through the
+  sitemap. Any link of CAT-11q from another page counts, so the link from
+  a recipe page to its image report does. On 2026-11-29 each of the 262
+  sitemap URLs had one.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`)
+  - Since: #735
+
+- CAT-11s: Every page MUST set `lang` on `html` and a viewport `meta` with
+  `width=device-width`, and every `img` MUST have `width` and `height`.
+
+  Without its size the browser reserves no room for an image, and the text
+  below moves when it loads. README images become links (CAT-7), so only
+  the site's own images count. On 2026-11-29 the logo in the header was
+  the only one.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`)
+  - Since: #735
+
+- CAT-11t: Every JSON-LD block MUST parse, and the home page MUST carry
+  `WebSite` and `Organization` (CAT-11a), a post `BlogPosting` (CAT-36a),
+  a guide, a recipe and the quickstart `TechArticle` (CAT-11g) and a
+  generator page `SoftwareSourceCode` (CAT-11).
+
+  `ld` in the rules maps a path pattern to its types. The checker reads
+  the `@type` of each block and of its `@graph`. It does not check the
+  properties against schema.org.
+
+  Ahrefs' Site Audit of 2026-11-29 reported 146 article pages without
+  Article schema and one product page without Product schema. Ahrefs picks
+  these page types with a classifier, and the audit's list of pages was not
+  available, so which pages it meant is not known. `BlogPosting` and
+  `TechArticle` are schema.org types below `Article`. Google's Article
+  documentation names `Article`, `NewsArticle` and `BlogPosting`.
+  Generator, tag, kind, report and legal pages are not articles and carry
+  no `Article` type. No page carries `Product`. Google's Product markup
+  is for pages where a product is sold or reviewed, and a generator is
+  free source code, which `SoftwareSourceCode` describes.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`)
+  - Since: #735
+
+- CAT-11u: A page MUST load scripts, stylesheets and fonts only from the
+  site's origin or one that `origins` in the rules names, its CSP
+  `script-src`, `style-src` and `font-src` MUST allow no more, and the
+  CSS, JavaScript and fonts it loads MUST stay within `budget`. Each
+  stylesheet MUST also stay within the budget's `css_gzip` once gzip
+  compresses it.
+
+  `origins` names none, so `'self'` is all a page may load these from.
+  The counter's origin is in `img-src` and `connect-src` only (CAT-25),
+  which this check does not read. The budget counts the uncompressed bytes
+  of the stylesheets and scripts a page names and of the fonts those
+  stylesheets reference with `url()`, whether the browser fetches a font
+  or not. It does not count what a script fetches while it runs, such as
+  the playground's files. Each budget is the largest page of the live site
+  on 2026-11-29 plus about 10 percent (own calculation):
+
+  | | Largest page, bytes | Budget, bytes |
+  |---|---|---|
+  | CSS | 90,876 on `/`: `style.css` 51,873 and `harbour.css` 39,003 (CAT-71b), in the build of this change | 100,000 |
+  | JavaScript | 41,515 on `/playground/`: `theme.js`, `playground.js`, `site.js`, `count.js` | 46,000 |
+  | Fonts | 52,956: Sora 30,136 and Manrope 22,820 | 58,000 |
+
+  `css_gzip` is 14,000 bytes for one stylesheet, compressed by Python's
+  `gzip` at level 9. It keeps each file below the 15 kB of Ahrefs'
+  finding on `style.css` (CAT-11z, CAT-71b) and leaves room for a server
+  that compresses less tightly. GitHub Pages served the 100,784 bytes of
+  `style.css` before CAT-11z as 21,942 bytes, 1.9 percent more than the
+  21,529 bytes of level 9 (own measurement, 2026-11-29). The checker
+  reports a stylesheet above it once, not for every page that loads it.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo`, `test_seo_rules_find_violations`)
+  - Since: #735; the CSS budget of 100,000: #738; `css_gzip`: this change
+
+- CAT-11v: Every page that `queries` in the rules names MUST have every
+  word of its primary query in its title, its `h1` or the first
+  paragraph after the `h1`.
+
+  On a guide the first paragraph after the `h1` is the lead, which shows
+  its description (`prose.html`). Words are runs of letters and digits
+  compared in lower case, so "initContainers" matches "initcontainers"
+  and "cert-manager" counts as two words.
+
+  `queries` names the four guides below by their built page, such as
+  `guides/talos-machine-config/index.html`. The operator chose each
+  primary query on 2026-11-29 from search suggestions and a web search
+  outside Google. Search volumes are tbd. The suggestions were checked
+  again the same day with Google's and DuckDuckGo's suggestion endpoints:
+
+  | Page | Primary query | Intent | Suggestions on 2026-11-29 |
+  |---|---|---|---|
+  | `/guides/cert-manager-helm-chart-patches/` | cert-manager helm chart initcontainers | add an init container with the official chart | in neither engine; the secondary query "trust-manager helm chart" completes in both |
+  | `/guides/kustomize-json-patch-helm-chart/` | kustomize json patch add to array | append to or insert into a list of a rendered object | Google completes "kustomize json patch add to" to it, DuckDuckGo does not |
+  | `/guides/actions-runner-controller-dind/` | gha-runner-scale-set dind image | pull the dind container's image from another registry | in neither engine; Google completes "gha-runner-scale-set dind" to "gha runner scale set dind" |
+  | `/guides/talos-machine-config/` | talos machine config per node | write one machine config for each node | in neither engine |
+
+  A page leaves `queries`, or changes its query, only after a pull
+  request of its own (CI-5).
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`)
+  - Since: #735; the four guides: #736
+
+- CAT-11w: Every guide and every kind page (CAT-29b) MUST have followed
+  links from at least two other pages.
+
+  Ahrefs' Site Audit of 2026-11-29 reported 81 pages with only one
+  followed link from another page of the site. A crawl of the live sitemap
+  the same day found the same 81 once a page's links to itself are left
+  out. They were the 16 kind pages, linked only from `/kinds/`, and 58
+  recipe and 4 generator image reports (CAT-39b), linked only from their
+  recipe or generator page. The guides "Helm vs Terraform" and
+  "ingress-nginx Gateway API migration" were linked only from `/guides/`,
+  and `/tags/helm/` is a tag no listed generator carries. `/security/`
+  links every report since #735 (CAT-39d), generator pages link their kind
+  pages (CAT-82), and a guide on the same subject links each of the two
+  guides.
+
+  `linked_twice` in the rules holds the path patterns. Tag pages and
+  image reports are not among them. Their links depend on the index and on
+  the rescan, so one of them with a single link would stop the deploy
+  (CAT-11d). A kind has a page only while two generators render it, and
+  each of their pages links it.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`,
+    `Site.test_kind_pages_for_kinds_two_generators_render`)
+  - Since: #738
+
+CAT-11x stays unused: CAT-11d writes it as the placeholder in the format of
+a finding.
+
+- CAT-11y: `/generators/`, every tag page and every kind page MUST carry
+  schema.org `ItemList` JSON-LD with one `ListItem` per generator card, in
+  the order of the cards, with `position` counted from 1 and the card's
+  generator page as `url`. A page without generator cards MUST NOT carry
+  `ItemList`.
+
+  These are the site's category pages, each a list of generators whose
+  cards link the generator pages. On 2026-11-29 Ahrefs reported 11 category
+  pages without ItemList, which 11 is not known (CAT-11t). The live site
+  had 27 pages with generator cards: `/generators/`, 10 tag pages and 16
+  kind pages. The markup takes Google's form for a summary page, `@type`,
+  `position` and `url` per item. Google shows ItemList carousels only for
+  courses, movies, recipes and restaurants, so the markup is for other
+  readers of structured data. The checker compares the `ItemList` with the
+  links of the cards (`a.stretched` in `ul.cards`), so the two cannot
+  drift apart.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`,
+    `Site.test_kind_pages_for_kinds_two_generators_render`)
+  - Since: #738
+
+- CAT-11z: The published `style.css` and `harbour.css` MUST carry no
+  comments.
+
+  `catalog/build` removes them after Hugo copies the files; the source in
+  `static/` keeps them. Ahrefs reported `style.css` as larger than 15 kB,
+  its limit for a CSS file. Its help article does not say whether it counts
+  compressed bytes. Without its 87 comments the file has 90,787 instead of
+  100,784 bytes, and gzip at level 9 makes 16,599 instead of 21,529 bytes
+  of it (own measurement on the file of this change). GitHub Pages serves
+  it with gzip. The file stayed above 15 kB either way, until CAT-71b
+  moved the figure's rules to `harbour.css`. The checker reports a
+  comment in any stylesheet a page loads.
+
+  - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
+    (`test_seo_rules_find_violations`); `catalog/browser.mjs` renders the
+    published files (`InChrome.test_rendered_pages`)
+  - Since: #738; `harbour.css`: this change
 
 - CAT-12: The generator page MUST link to an issue form for reporting a
   problem with that generator, prefilled with its name and latest version,
@@ -1016,6 +1303,38 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/test_catalog.py` (`Security.test_build_reads_the_newest_report`, `Site.test_pages_without_image_report_say_not_scanned`)
   - Since: #417
+
+- CAT-39d: `/security/` MUST link every report of CAT-39b with its grade,
+  and the footer of every page MUST link `/security/`.
+
+  The operator reported on 2026-11-29 that none of the 62 report pages
+  was indexed. Each was linked only from its generator or recipe page.
+  The footer link reaches every report in two clicks from any page. The
+  site navigation stays as CAT-63 decided.
+
+  The largest report, paperless-ngx with 10,607 findings, was 1,135,193
+  bytes on 2026-11-29, and 55,390 bytes after `gzip -9` (own measurement
+  of the downloaded page; what GitHub Pages sends was not measured).
+  Leaving out the optional end tags `</td>` and `</tr>` would make it
+  817,033 and 53,633 bytes with the same DOM of 10,607 table rows, so the
+  report keeps its markup. A smaller DOM needs fewer rows, for
+  example one per advisory with its packages, which changes CAT-39b.
+
+  - Test: `catalog/test_catalog.py` (`Security.test_overview`);
+    `catalog/seo_check.py` (CAT-11r: every report is linked)
+  - Since: #735
+
+- CAT-81: `/about/` MUST say how the guides are tested, in statements a
+  reader can check in the repositories it links, and MUST name no person.
+  The footer of every page MUST link it.
+
+  Guides and posts are signed "kadet-hub maintainers" (CAT-11g, CAT-36a),
+  and the operator decided on 2026-11-29 that the page names no person
+  either. It says where the code of a guide runs and which checks the
+  catalog's own tests apply to every guide.
+
+  - Test: `catalog/test_catalog.py` (`Site.test_about_page`)
+  - Since: #736
 
 - CAT-21: The generator page MUST link "Request a feature" to a new issue
   in the generator's source repository, prefilled with the generator's
@@ -2288,6 +2607,37 @@ Related: CAT-15, CAT-30, CON-2.
   - Test: `catalog/test_catalog.py` (`Stacks.test_used_in_stacks`)
   - Since: #546
 
+- CAT-80: Every generator page MUST have a section "Guides" that links
+  each guide naming the generator in its front matter `generator_links`,
+  and MUST NOT have the section when no guide does.
+
+  An entry is the generator's name, or the name and the anchor of a
+  heading in the guide, as in
+  `cloudnative-pg#cloudnative-pg-topology-spread-constraints`. Such a link
+  goes to the heading and carries its text, and an anchor without its
+  heading fails the build. A guide links the generator page (CAT-11h), but
+  the page's own text is the README from the artifact, so without the
+  section there is no way back. The section follows "Used in stacks"
+  (CAT-48), and the "On this page" list of CAT-19 links it before
+  Versions. The Markdown variant (CAT-28) does not carry it.
+
+  - Test: `catalog/test_catalog.py` (`Site.test_generator_page_links_its_guides`)
+  - Since: #736
+
+- CAT-82: Every generator page MUST have a section "Kinds" that links the
+  kind page (CAT-29b) of each kind the generator renders, and MUST NOT
+  have the section when none of its kinds has a page.
+
+  A kind page lists the generators that render the kind. Until this change
+  no generator page linked back, so each kind page had one link, from
+  `/kinds/` (CAT-11w). The section follows "Guides" (CAT-80), and the "On
+  this page" list of CAT-19 links it before Versions. The Markdown variant
+  (CAT-28) does not carry it.
+
+  - Test: `catalog/test_catalog.py`
+    (`Site.test_kind_pages_for_kinds_two_generators_render`)
+  - Since: #738
+
 - CAT-49: The build MUST fail when a published stack post names a recipe
   without a page at `/recipes/<name>/` or names no `example`.
 
@@ -3515,7 +3865,7 @@ ported: the `font-src` line of the CSP, the Reference disclosure, the
 `/generators/` split, the search form with its `q` handling, the guides'
 links to the catalog and the test scaffolding. The operator decided both
 on 2026-11-21. `release.yml` deploys every push to `main`, and
-`style.css` is the one stylesheet of every page ("Page types"), so the
+`style.css` styles every page ("Page types"), so the
 one merge restyles every page type at once, with no interim state. A
 revert of its commit restores the old look.
 
@@ -3908,9 +4258,10 @@ and checked by attestation.
 
 The operator decided on 2026-11-21 that every page of the site follows
 Harbour, not only the start page, and on 2026-11-22 that every page
-gets a head band. `baseof.html` links one stylesheet, `style.css`, and
-every HTML layout of `catalog/site/layouts/` fills its `main` block
-(checked on main on 2026-11-21), so the tokens, the fonts and the shared
+gets a head band. `baseof.html` links `style.css` on every page and
+`harbour.css` on the start page only (CAT-71b), and every HTML layout
+of `catalog/site/layouts/` fills its `main` block (checked on main on
+2026-11-21), so the tokens, the fonts and the shared
 components reach every page at once.
 
 The start page carries the scene and a hero of its own. Every other page
@@ -3948,7 +4299,8 @@ also the name of its reference, `docs/specs/harbour/spot-<name>.svg`
 | Blog | `blog.html`, `post.html` | a signal mast with flags | `mast` |
 | Quickstart | `quickstart.html` | a pilot boat at a quay | `pilot` |
 | Popularity and wanted | `popularity.html`, `wanted.html` | a bollard with a line | `bollard` |
-| Reference and statistics | `tags.html`, `tag.html`, `kinds.html`, `kind.html`, `compatibility.html`, `glossary.html`, `stats.html`, `security.html` | a tide gauge with a float | `gauge` |
+| Reference and statistics | `tags.html`, `tag.html`, `kinds.html`, `kind.html`, `compatibility.html`, `glossary.html`, `stats.html`, `security.html`, `security-reports.html` | a tide gauge with a float | `gauge` |
+| About | `prose.html` for `/about/`, with `spot: guide` in its front matter | a lighthouse on its rock | `guide` |
 | Legal pages | `prose.html` for `/imprint/` and `/privacy/` | none | |
 
 `generators.html` (CAT-67a) is new; the other layouts are on main.
@@ -3971,9 +4323,10 @@ CAT-69b, CAT-69h.
   page adds layout, not colours or fonts of its own.
 
   - Test: `catalog/test_catalog.py` (`Site.test_one_stylesheet`: every
-    HTML page of the fixture build links `style.css` and no other
-    stylesheet); manual: AC-50
-  - Since: #711
+    HTML page of the fixture build links `style.css` first, and only the
+    start page links a second stylesheet, `harbour.css` of CAT-71b);
+    manual: AC-50
+  - Since: #711; the second stylesheet: this change
 
 - CAT-71a: `style.css` MUST NOT keep a style of Chart Room or of the
   look before the redesign.
@@ -3987,6 +4340,57 @@ CAT-69b, CAT-69h.
     `font-stretch`, `linear-gradient` or `.hue-` in the stylesheet, and
     Manrope first in the body's font stack)
   - Since: #710
+
+- CAT-71b: The rules that only the start page's harbour figure uses MUST
+  stand in `harbour.css`. The start page MUST link it after `style.css`,
+  and no other page MUST link it.
+
+  Ahrefs' Site Audit of 2026-11-29 reported `style.css` as larger than
+  15 kB (CAT-11z). Its help article "CSS file size too large" names the
+  limit and the report's "Compression" column, but not whether the limit
+  applies to the compressed or the uncompressed file (read on
+  2026-11-29). The operator decided on 2026-11-29 to split the stylesheet
+  so that each file is below 15 kB compressed. Uncompressed, both stay
+  above it: `style.css` alone would take four files (51,873 / 15,000,
+  own calculation). That Ahrefs counts compressed bytes is not verified,
+  and its next crawl of the site will show it. Own measurement of the
+  published files, gzip at level 9 of Python 3.15 with zlib-ng 2.3.3:
+
+  | File | Bytes | gzip, bytes |
+  |---|---|---|
+  | `style.css` before this change | 90,787 | 16,599 |
+  | `style.css` | 51,873 | 10,802 |
+  | `harbour.css` | 39,003 | 5,705 |
+
+  `harbour.css` holds the figure's layout, its stations, tabs and
+  terminals, the scene's labels and pins and its motion, with the
+  keyframes that `catalog/harbour_scene.py` writes between two markers
+  (CAT-69). The scene's colour classes and the keyframes of a seal coming
+  on stay in `style.css`, because the spot drawings of the head bands
+  (CAT-73e, CAT-73g) use them too, and the live edit (CAT-68) the
+  colours. So do the code panels, the digests (CAT-64) and the step
+  numbers and chips that the versions of a generator page share with the
+  stations (CAT-74). The live edit stays in `style.css`, since moving
+  the figure alone gets both files below the limit.
+
+  The start page makes one request more, about 6 kB compressed, which
+  blocks rendering as `style.css` does. Linked after `style.css`, the
+  figure's rules now also follow the rules that came after them in
+  `style.css`. In the fixture build of `InChrome.test_rendered_pages`,
+  the computed style of every element of `/` and of its pseudo-elements
+  was the same before and after the split: at 1440 and 390 px in both
+  themes, without JavaScript, with reduced motion, with each of the five
+  stations selected, with the whole drawing open at 390 px and in print
+  (own check, this change).
+
+  - Test: `catalog/test_catalog.py` (`Site.test_one_stylesheet`: the
+    links of every page; `Harbour.test_scene_classes_have_rules`: a rule
+    in `style.css` for every class of the spot drawings;
+    `Harbour.test_motion_changes_transform_and_opacity_only`: keyframes
+    in `style.css` for every animation it names);
+    `catalog/browser.mjs` (`InChrome.test_rendered_pages`: no rule of
+    `harbour.css` matches an element of the other pages it renders)
+  - Since: this change
 
 - CAT-72: The harbour scene MUST appear on the start page only.
 
@@ -4297,8 +4701,14 @@ CAT-62, CAT-63, CAT-65.
   is separate from `aliases` (CAT-36f), so a redirect does not decide
   what the start page shows.
 
-  - Test: `catalog/test_catalog.py` (`Site.test_start_page_moved_guides`)
-  - Since: #730
+  The 17 guides are also listed under `selected` in
+  `catalog/seo_rules.json`, and the checker of CAT-11d finds a link to each
+  after the `h2` "Selected guides". A guide leaves the section only after
+  a pull request has removed it from that list (CI-5).
+
+  - Test: `catalog/test_catalog.py` (`Site.test_start_page_moved_guides`);
+    `catalog/seo_check.py` (`selected`), `test_seo_rules_find_violations`
+  - Since: #730; `selected`: #735
 
 - CAT-67a: The catalog of CAT-8, CAT-10, CAT-22, CAT-26, CAT-29a and
   CAT-29e MUST be at `/generators/`, with its own title and description
@@ -4727,8 +5137,8 @@ CAT-64, CAT-67d, CAT-67h, CON-1, CON-2.
   Until the run starts the scene rests on the end of station 1. All
   stations share one grid cell, so the panel keeps the height of the
   tallest and nothing below the figure moves while they change. Styles
-  live in `style.css` and the timing in `site.js`, since the CSP admits
-  no inline style or script (CAT-3).
+  live in `harbour.css` (CAT-71b) and the timing in `site.js`, since
+  the CSP admits no inline style or script (CAT-3).
 
   - Test: `catalog/test_catalog.py`
     (`Site.test_figure_plays_once_with_tabs`, partial: the observer's
@@ -4895,8 +5305,9 @@ CAT-64, CAT-67d, CAT-67h, CON-1, CON-2.
   `_partials/harbour-wide.html`, `harbour-narrow.html`,
   `harbour-crop.html` with the phone's windows, `spot.html` with the
   inner pages' drawings (CAT-73), and the keyframes that depend on the
-  geometry between two markers of `style.css`. Inline, the SVG sees
-  `style.css` and `data-theme`, which an SVG loaded through `<img>` does
+  geometry between two markers of `harbour.css` (CAT-71b). Inline, the
+  SVG sees the page's stylesheets and `data-theme`, which an SVG loaded
+  through `<img>` does
   not (CAT-35a), so it follows the theme, can highlight a station and
   keeps its labels as text.
 
@@ -4907,12 +5318,13 @@ CAT-64, CAT-67d, CAT-67h, CON-1, CON-2.
   - Test: `catalog/test_catalog.py`
     (`Harbour.test_scene_is_drawn_by_its_generator`: `harbour_scene.py`
     run in a copy of the site writes the committed partials and the
-    committed block of `style.css`; `Site.test_figure_texts`: the scene
+    committed block of `harbour.css`; `Site.test_figure_texts`: the scene
     is inline `svg` in the HTML of `/`)
-  - Since: #710
+  - Since: #710; `harbour.css`: this change
 
 - CAT-69a: Every colour of the scene MUST come from a class of
-  `style.css` bound to a token of "Visual identity".
+  `style.css` or `harbour.css` (CAT-71b) bound to a token of "Visual
+  identity".
 
   The partials carry no colour literal, and the scene follows the theme
   and the toggle. Every class of the scene carries the prefix `h-`, and
@@ -4926,10 +5338,10 @@ CAT-64, CAT-67d, CAT-67h, CON-1, CON-2.
   - Test: `catalog/test_catalog.py`
     (`Harbour.test_drawings_carry_no_colour_or_style`: no `fill`,
     `stroke` or `stop-color` attribute with a colour in the partials;
-    `Harbour.test_scene_classes_have_rules`: a rule in `style.css` for
-    every class they use, but the motion hooks of the parts that do not
-    move)
-  - Since: #710
+    `Harbour.test_scene_classes_have_rules`: a rule in `style.css` or
+    `harbour.css` for every class they use, in `style.css` for the spot
+    drawings, but the motion hooks of the parts that do not move)
+  - Since: #710; `harbour.css`: this change
 
 - CAT-69b: The scene MUST contain no `<style>` element, `style`
   attribute, `<script>` element, event handler attribute or `href` to
