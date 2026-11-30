@@ -2614,8 +2614,9 @@ class Site(unittest.TestCase):
                 "terraform-aws": ("terraform",), "ab": (), "kind": ("kubernetes", "clusters"), "kubernetes": ("kubernetes",),
                 "eks": ("kubernetes", "terraform"), "kubernetes-tf": ("kubernetes", "terraform")}
         with tempfile.TemporaryDirectory() as tmp:
-            out = build({"serial": 1, "generators": {n: {"1.0.0": record("a", tags=t)} for n, t in tags.items()}}, tmp)
-            result = subprocess.run([sys.executable, "-I", SEO_CHECK, out], capture_output=True, text=True, check=False)
+            # 1.7.0: the test recipes link kubernetes/#v1.7.0 (CAT-11q)
+            out = build({"serial": 1, "generators": {n: {"1.7.0": record("a", tags=t)} for n, t in tags.items()}}, tmp)
+            result = subprocess.run([sys.executable, "-I", SEO_CHECK, out, "--fixture"], capture_output=True, text=True, check=False)
             found = {}
             for name in tags:
                 with open(os.path.join(out, "generators", name, "index.html"), encoding="utf-8") as f:
