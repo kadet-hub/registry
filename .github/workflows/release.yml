@@ -28,6 +28,7 @@ on:
       - .github/workflows/code-lint.yml
       - .github/workflows/checksum-pins.yml
       - .github/workflows/playground.yml
+      - .github/workflows/seo-guard.yml
       - .clusterfuzzlite/**
   schedule:
     - cron: "17 4 * * *" # CAT-20: refresh the 👍 counts and stars daily
@@ -272,7 +273,7 @@ jobs:
 
   index:
     needs: [build, sign, verify]
-    if: always() && needs.build.result == 'success' && needs.verify.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped')
+    if: always() && needs.build.result == 'success' && needs.verify.result == 'success' && needs.sign.result != 'cancelled' # PUB-16: a failed sign job holds back only its own entry
     runs-on: ubuntu-24.04
     timeout-minutes: 30 # the index job verifies every version; it took 10 to 15 minutes in late October 2026
     environment: release

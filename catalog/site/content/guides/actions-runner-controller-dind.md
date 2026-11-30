@@ -2,19 +2,39 @@
 title: Actions Runner Controller dind image from your own registry
 layout: prose
 description: "GitHub Actions Runner Controller dind image from a mirror or air-gapped registry: gha-runner-scale-set patched with Kustomize or Kapitan, tested on kind."
-lastmod: 2026-11-07
+lastmod: 2026-11-29
 aliases: [/blog/actions-runner-controller-dind/]
+selected: true
 ---
 
-With `containerMode.type: dind`, the gha-runner-scale-set chart of
-actions-runner-controller (ARC) adds a Docker daemon to every runner pod.
-The chart fixes that container's image as `docker:dind`, which the kubelet
-pulls from Docker Hub, and the current release, 0.15.0 from 1 October 2026,
-has no value to change it. This guide replaces the image on the rendered
-manifests, first with Kustomize over `helm template`, then with
+The gha-runner-scale-set dind image is not a value of the chart. With
+`containerMode.type: dind`, the gha-runner-scale-set chart of
+actions-runner-controller (ARC) adds a Docker daemon to every runner pod,
+a privileged container with the image `docker:dind`, which the kubelet
+pulls from Docker Hub. Neither 0.15.0 from 1 October 2026, which this
+guide tests, nor 0.15.1 from 23 October 2026 can change that image, and
+[actions/actions-runner-controller#3997](#arc-dind-image), which asks for
+a value, was still open on 29 November 2026. This guide replaces the image
+on the rendered manifests, first with Kustomize over `helm template`, then with
 [Kapitan](/glossary/#kapitan)'s [mutate](/generators/mutate/)
 [generator](/glossary/#generator), for a pull-through mirror and for a
 registry inside an air-gapped network.
+
+**The fix without Kapitan:** save the output of `helm template` for the chart
+as `helm.yaml`, put this `kustomization.yaml` next to it, with your
+registry in `newName`, and run `kustomize build .`. The
+[Kustomize section](#kustomize-over-helm-template) has the values and the
+commands.
+
+```yaml
+resources:
+  - helm.yaml
+images:
+  - name: docker
+    newName: mirror.gcr.io/library/docker
+    newTag: 29.9.1-dind
+    digest: sha256:3e5756e2b6dad6a5f1f5deacf0a19f9eaa2581b76ae092b2d4a118162e1d4d4e
+```
 
 Each patch was rendered from the 0.15.0 chart with Helm 4.3.1, Kustomize
 5.8.3, and Kapitan 0.36.3 with mutate 0.1.0, and applied to a kind cluster
@@ -99,17 +119,7 @@ helm template arc-runners oci://ghcr.io/actions/actions-runner-controller-charts
 kustomize build .
 ```
 
-with this `kustomization.yaml` next to `helm.yaml`:
-
-```yaml
-resources:
-  - helm.yaml
-images:
-  - name: docker
-    newName: mirror.gcr.io/library/docker
-    newTag: 29.9.1-dind
-    digest: sha256:3e5756e2b6dad6a5f1f5deacf0a19f9eaa2581b76ae092b2d4a118162e1d4d4e
-```
+with the `kustomization.yaml` from the top of this page next to `helm.yaml`.
 
 Kustomize's `images` transformer looks for `containers` and
 `initContainers` at any depth of any object, so it finds dind in the

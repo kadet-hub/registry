@@ -2,8 +2,9 @@
 title: "Helm vs Kustomize vs Kapitan: where each saves work on one app"
 layout: prose
 description: One app, two environments, three tools, matching manifests. Where Kapitan saves work and where Helm and Kustomize stay ahead, checked by a script.
-lastmod: 2026-11-07
+lastmod: 2026-11-29
 aliases: [/blog/same-app/]
+selected: true
 ---
 
 Comparisons between Helm, Kustomize and [Kapitan](/glossary/#kapitan) usually compare features.
@@ -181,6 +182,8 @@ equivalent there is a separate script that parses values files or rendered
 YAML, and it is one more place to keep in sync. The same mechanism covers
 Terraform: kadet-hub lists generators for AWS, AzureRM, Google Cloud and Open
 Telekom Cloud that read the same inventory.
+[Helm vs Terraform for Kubernetes](/guides/helm-vs-terraform/) shows it on
+an S3 bucket and the app that writes to it.
 
 ## What Helm and Kustomize do better
 

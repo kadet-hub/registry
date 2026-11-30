@@ -2,8 +2,9 @@
 title: "Nextcloud Helm chart: Bitnami subcharts and Kapitan"
 layout: prose
 description: "Nextcloud Helm chart and Bitnami: what the 9.4.1 subcharts run today, the chart on your own PostgreSQL and Valkey, and a Kapitan recipe tested on kind."
-lastmod: 2026-11-10
+lastmod: 2026-11-29
 aliases: [/blog/nextcloud-helm-chart-bitnami/]
+selected: true
 ---
 
 The Nextcloud Helm chart 9.4.1 packages Bitnami's PostgreSQL, MariaDB and
@@ -212,8 +213,10 @@ Some settings stay with the target. `TRUSTED_PROXIES` has no default, and
 without it Nextcloud takes the proxy's address for the client's. PHP accepts
 uploads up to `PHP_UPLOAD_LIMIT`, 512M by default. Gateway API has no body
 limit of its own, so the Gateway implementation's policy has to allow
-that size. The image writes the host into `config.php` at install, so a
-later change of the host also needs `occ config:system:set trusted_domains`.
+that size. The [ingress-nginx Gateway API migration](/guides/ingress-nginx-to-gateway-api/)
+names that policy for Envoy Gateway. The image writes the host into
+`config.php` at install, so a later change of the host also needs
+`occ config:system:set trusted_domains`.
 
 Moving a running Helm release and its data to the recipe is not part of
 the recipe and has not been tested.

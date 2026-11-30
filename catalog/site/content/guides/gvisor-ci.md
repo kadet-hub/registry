@@ -2,8 +2,9 @@
 title: "gVisor sandbox for untrusted pull request code on GitHub Actions"
 layout: prose
 description: How kadet-hub runs untrusted contributor code in CI inside a gVisor sandbox on GitHub Actions, what it adds over a plain container and what it misses.
-lastmod: 2026-11-07
+lastmod: 2026-11-29
 aliases: [/blog/gvisor-ci/]
+selected: true
 ---
 
 If your CI executes code that contributors send you, a plain container is not
@@ -123,7 +124,7 @@ below passes `--ignore-cgroups`, so it has no memory limit at all. Where a
 container or pod limit applies, it may not hold on a host with swap. On
 kind with a 128Mi limit, a pod under runc was OOM-killed at 112 MiB, and
 the same pod under runsc used about 1000 MiB until the node's swap ran out.
-The measurement is in [google/gvisor#15756](https://github.com/google/gvisor/issues/15756), still open. If a job
+The measurement is in [gvisor/gvisor#15756](https://github.com/gvisor/gvisor/issues/15756), still open. If a job
 relies on a memory limit, print `swapon --show` first and turn swap off
 before the container or cluster starts.
 

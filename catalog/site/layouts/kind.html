@@ -19,4 +19,5 @@
 </section>
 <h2 class="visually-hidden">Generators that render {{ $k.name }}</h2>
 <ul class="cards tag-cards">{{ range $gens }}{{ partial "card.html" . }}{{ end }}</ul>
+{{ partial "itemlist.html" $gens }}
 {{ end }}

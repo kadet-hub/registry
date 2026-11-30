@@ -228,3 +228,10 @@ if [[ -f ${previous:-} ]]; then previous_arg=(--previous "$previous"); fi
 python3 -I "$here/view.py" --index "$index" --owner "$OWNER" "${offline[@]}" --artifacts "$artifacts" --sboms "$sboms" --rekor "$rekor" --discussions "$discussions" --pages "$pages" "${previous_arg[@]}" --diffs "$diffs" --wanted "$wanted" --wanted-recipes "$wanted_recipes" --gate "$gate" --security "$security" --security-out "$work/data/security.json" --out "$work/data/catalog.json"
 cp -- "$work/data/catalog.json" "$work/static/catalog.json"  # CAT-23: the next build reuses it
 hugo --logLevel error --source "$work" --destination "$out" --baseURL "${CATALOG_URL:-https://kadet-hub.org/}" >/dev/null  # CAT-1: errors on stderr
+# CAT-11z: style.css and harbour.css are published without the comments of their source; a line that holds only a comment goes with it.
+python3 -I -c 'import re, sys
+c = r"/\*(?:[^*]|\*(?!/))*\*/"  # one comment, up to its first */
+for path in sys.argv[1:]:
+    s = open(path, encoding="utf-8").read()
+    s = re.sub(c, "", re.sub(r"(?m)^[ \t]*" + c + r"[ \t]*\n", "", s))
+    open(path, "w", encoding="utf-8").write(s)' "$out/style.css" "$out/harbour.css"

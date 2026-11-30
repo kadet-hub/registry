@@ -20,8 +20,9 @@ A recipe is a [Kapitan](/glossary/#kapitan) [class](/glossary/#class) that
 replaces a Bitnami chart with kadet-hub [generators](/glossary/#generator),
 for example PostgreSQL on CloudNativePG or Keycloak with the Keycloak
 Operator. The [recipe pages](/recipes/) show each class and what the CI
-asserts; the code is in
-[kadet-hub/examples](https://github.com/kadet-hub/examples/tree/main/recipes).
+asserts. The code was in kadet-hub/examples when this post was written
+and moved to [kadet-hub/recipes](https://github.com/kadet-hub/recipes) on
+25 October 2026.
 
 ## Who owns what
 

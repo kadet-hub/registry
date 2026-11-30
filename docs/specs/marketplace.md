@@ -135,7 +135,7 @@ the build job (RISK-10).
   reviewed code counts as adopting it, whether the DSA applies to an
   unpaid service, whether the operator controls GitHub Pages' access
   logs, whether § 5 DDG requires an imprint, whether a c/o address
-  suffices for it (OQ-2), and whether a reference to sources hosted
+  suffices for it, and whether a reference to sources hosted
   elsewhere satisfies GPLv2 for a mirrored image (RISK-15). Decided 2026-11-21, formerly OQ-1.
 - DEC-52: The code of the registry stays under Apache-2.0. The name
   "kadet-hub", the mark and the drawings of the site, the start page's
@@ -172,7 +172,8 @@ cover none of the changed files.
 
 - CI-1: Each pull request test job MUST run exactly when the change
   touches one of its inputs below, and MUST NOT run otherwise; the
-  required `gate` check runs on every pull request (GI-1).
+  required `gate` check runs on every pull request (GI-1), and so does
+  `seo-guard` (CI-5).
 
   The inputs are the job's own files plus every file outside them that
   its scripts call or read, taken from the scripts themselves. A script
@@ -204,7 +205,7 @@ cover none of the changed files.
   changes only files that no release job reads: `docs/`, `tests/`,
   Markdown files at the repository root, `renovate.json`, `ruff.toml`, issue and pull
   request templates, `CODEOWNERS`, the rulesets `.github/ruleset*.json`,
-  the test-only workflows of CI-1, the `scorecard`, `codeql` and `fuzz`
+  the test-only workflows of CI-1 and CI-5, the `scorecard`, `codeql` and `fuzz`
   workflows and `.clusterfuzzlite/` (GI-12 to GI-14).
 
   This list ignores paths instead of listing them, so a new file a release
@@ -212,7 +213,7 @@ cover none of the changed files.
   catches up on anything a skipped push left out.
 
   - Test: manual: the release run after the merge of the pull request that introduced this
-  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: this change
+  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: this change; `seo-guard.yml`: #735
 
 - CI-3: The `code-lint` job MUST run ruff with its default rules on every
   Python file and shellcheck on every shell script of the registry, on
@@ -256,6 +257,61 @@ cover none of the changed files.
   - Since: this change; `sandbox-advisories.yml`: not implemented. A change
     to that file runs the job, which fails on `main` since 2026-11-13 on
     CVE-2026-97054 in the Go binaries of the sandbox image (SEC-18)
+
+- CI-5: The `seo-guard` job MUST run on every pull request, build the
+  fixture site of the pull request (CAT-11d) and check it with
+  `catalog/seo_check.py` and `catalog/seo_rules.json` as the pull
+  request's base commit has them, then with the pull request's own pair.
+
+  The rules protect content as well as markup: the answer-first guides
+  (CAT-11p), the selected guides of the start page (CAT-67k) and the
+  primary queries of pages (CAT-11v). A pull request that changed a page
+  and the rule protecting it would pass a check that reads its own rules.
+  The job takes both files with `git show` from
+  `github.event.pull_request.base.sha`, so a pull request is checked with
+  the rules that are merged. Loosening a rule takes two pull requests,
+  each reviewed on its own. The first changes only the rule and passes,
+  because the site still meets the old one. The second changes the
+  content and is checked against the merged rule. The run with the pull
+  request's own pair checks the rules it adds.
+
+  The job is meant to become a required check, with the context
+  `seo-guard` and GitHub Actions (integration ID 15368) as its source,
+  next to `gate` and `renders` in the `main` ruleset. Making it required
+  is a ruleset change outside the pull request that adds it. Four limits
+  remain.
+
+  - The job runs the workflow file of the pull request, as every
+    `pull_request` workflow does. A pull request that edits
+    `.github/workflows/seo-guard.yml` runs its edited version, which only
+    the code owner review of `.github/` covers (REV-1). A non-maintainer
+    pull request that changes it fails `gate` (GI-2).
+    `pull_request_target` would take the workflow from the base branch,
+    but it would build the pull request's content with a token that can
+    write, which GI-1 rules out.
+  - The pull request builds the site, so it controls the build and the
+    fixture. A rule that names a page fails when the build stops writing
+    that page. A rule for every page passes on whatever pages are left.
+  - The repository requires approval for workflow runs of all outside
+    contributors (`all_external_contributors`, read with `gh api
+    repos/kadet-hub/registry/actions/permissions/fork-pr-contributor-approval`
+    on 2026-11-29), and maintainers do not approve runs from forks (Gate
+    integrity). As a required check, `seo-guard` would hold every fork
+    pull request, registrations included, until a maintainer approves the
+    run. None of the 200 newest pull requests came from a fork
+    (2026-11-29).
+  - Until `catalog/seo_rules.json` is on the base branch, the base
+    commit's checker keeps its rules in its code. The job then runs that
+    checker and says so in a notice. That checker reads only its first
+    argument, so `--fixture` does not reach it, and it passes the fixture
+    build, as `catalog-tests` ran it.
+
+  - Test: workflow job `seo-guard` on #735 (the base checker of `main`)
+    and on #736, stacked on it (the base pair of #735); manual: locally, a change that removes
+    the first code block of `cert-manager-helm-chart-patches` and its
+    `answer_first` entry passed with its own pair and failed with the
+    base pair
+  - Since: #735
 
 - AC-1 (SEC-1 to SEC-6): planted samples, one per rule, fail the gate:
   hardcoded token, also with `# gitleaks:allow`, base64-decoded `exec`,
@@ -559,19 +615,7 @@ coverage is named at each:
 
 ## Open questions
 
-- OQ-2: The operator supplies the name for the imprint and the privacy
-  notice, and the address of an address service for private persons
-  whose staffed reception accepts court and authority letters for the
-  operator, as the imprint's serviceable address (c/o); a
-  mail-forwarding address or PO box does not suffice, and the operator's
-  private address is not published. The services with an explicit power
-  to accept service (Zustellungsvollmacht) checked on 2026-11-21 accept
-  businesses only, so the operator asks the chosen service to confirm the
-  acceptance of service in writing before booking. § 18(1) MStV requires the
-  real full name; a pseudonym or group name does not satisfy it. Until then
-  the name reads `tbd` and the imprint says the address follows. The e-mail
-  addresses are decided: `contact@`, `privacy@`, `abuse@` and
-  `security@kadet-hub.org`, role addresses the operator routes.
+None.
 
 ## Implementation inventory
 
@@ -604,6 +648,7 @@ coverage is named at each:
 | `.github/workflows/selftest.yml` | `gate-selftest`, on maintainer pull requests |
 | `.github/workflows/{consumer-selftest,catalog-tests,release-tests}.yml` | CI-1: `consumer-selftest`, `catalog-tests`, `release-tests` |
 | `.github/workflows/code-lint.yml`, `ruff.toml` | CI-3 |
+| `.github/workflows/seo-guard.yml`, `catalog/seo_check.py`, `catalog/seo_rules.json` | CI-5, CAT-11d: the SEO checker and its rules |
 | `concurrency` of every workflow that runs on pull request commits | CI-4 |
 | `.github/workflows/release.yml` | PUB-1 to PUB-16, GI-8, CAT-1, CAT-7, CAT-14, CAT-27, CAT-33, CAT-39c, index and catalog |
 | `release/` | PUB-1, PUB-4, PUB-5, PUB-9 to PUB-16: `build.py`, `build-all`, `verify-published`, `tree.py`, `index.py`, `output-diff`, `mirror-image`, `publish-sandbox` |
@@ -624,7 +669,7 @@ coverage is named at each:
 | `docs/authors.md`, `README.md` | CAT-6; README.md also REV-6, CAT-56 |
 | `catalog/site/static/fonts/sora/` | CAT-60: `Sora.woff2`, 30,136 bytes, SHA-256 `60244f096fccf4baf178fa1c8b84131af7142efed000d5dfd4517a00857873d3`, cut from `fonts/variable/Sora[wght].ttf` of sora-xor/sora-font at `7f9a9c5d0ccd1c099cfac420aa27133df1c5fdc4` (111,400 bytes, SHA-256 `84ff7096ae3ec6c8be47d906d1a0ba4de7f2ce78c615275c77301964a316e16c`), and that commit's `OFL.txt` |
 | `catalog/site/static/fonts/manrope/` | CAT-60: `Manrope.woff2`, 22,820 bytes, SHA-256 `b871bca0d6e38f67d4b572da4c189bb902041b34fe5b99b4935bc6499af9e605`, cut from `fonts/variable/Manrope[wght].ttf` of googlefonts/manrope at `468c0dbe38efa331b80bfe9448256abe27be44c3` (164,700 bytes, SHA-256 `3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6`), and that commit's `OFL.txt`. Both files: `pyftsubset <ttf> --unicodes="U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD" --layout-features=calt,kern,liga,locl,mark,mkmk,tnum --flavor=woff2 --output-file=<family>.woff2` with fonttools 4.68.0 and brotli 1.2.1 |
-| `catalog/harbour_scene.py` | CAT-69 to CAT-69j, CAT-73 to CAT-73j: the scene's partials, the phone's windows, the spot drawings and the keyframes between the markers of `style.css` |
+| `catalog/harbour_scene.py` | CAT-69 to CAT-69j, CAT-73 to CAT-73j: the scene's partials, the phone's windows, the spot drawings and the keyframes between the markers of `harbour.css` |
 | `catalog/harbour_figure.py`, `catalog/site/assets/harbour/run/` | CAT-66, CAT-68: the figure and the live edit, written from the recorded run |
 | `catalog/browser.mjs` | AC-50: the rendered checks of CAT-9h, CAT-25a, CAT-35c, CAT-54, CAT-76 and CAT-79, with the playwright-core of `catalog/playground/package.json` |
 | `catalog/site/static/apple-touch-icon.png`, `catalog/site/static/og.png`, `catalog/site/assets/og/base.png` | CAT-61b, CAT-61c: rasterised from `static/favicon.svg` with rsvg-convert 2.63.4, `og.png` with its text in Sora and Manrope |

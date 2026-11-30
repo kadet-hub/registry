@@ -1,0 +1,6 @@
+{{- /* CAT-11y: the generator cards of a page as schema.org ItemList, in their order; nothing without cards. */ -}}
+{{- with . -}}
+{{- $items := slice -}}
+{{- range $i, $g := . }}{{ $items = $items | append (dict "@type" "ListItem" "position" (add $i 1) "url" (printf "generators/%s/" $g.name | absURL)) }}{{ end }}
+<script type="application/ld+json">{{ dict "@context" "https://schema.org" "@type" "ItemList" "itemListElement" $items }}</script>
+{{- end -}}

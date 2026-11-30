@@ -4,10 +4,10 @@
     python3 catalog/harbour_scene.py
 
 writes layouts/_partials/harbour-wide.html and harbour-narrow.html and the
-parcel keyframes between the harbour-keyframes markers of static/style.css.
-The SVG carries geometry and classes only; style.css binds every class to a
-scene token, so the drawing follows the theme and the CSP needs no exception.
-Every class gets the prefix h- on the way out. The rules for them in style.css
+parcel keyframes between the harbour-keyframes markers of static/harbour.css.
+The SVG carries geometry and classes only; style.css and harbour.css bind every
+class to a scene token, so the drawing follows the theme and the CSP needs no
+exception. Every class gets the prefix h- on the way out. The rules for them
 have no ancestor, because the phone's crops show the vertical drawing through
 <use>, and inside the tree of a <use> no selector matches that reaches outside it.
 
@@ -751,7 +751,7 @@ def end(sc):
 # ---------------------------------------------------------------- motion
 # Every motion changes transform and opacity only and ends within its station's time. A part is drawn where it ends up, so
 # the drawing without motion shows the finished run; a rule moves it there from where it starts. The rules that
-# depend on the geometry are written here and land between the harbour-keyframes markers of style.css.
+# depend on the geometry are written here and land between the harbour-keyframes markers of harbour.css.
 
 def kf(name, frames):
     return f"@keyframes {name} {{ " + " ".join(f"{p}% {{ {d} }}" for p, d in frames) + " }"
@@ -909,7 +909,7 @@ ALT = ("Isometric drawing of a harbour with five numbered stations. 1 Inventory:
 
 
 def prefixed(markup):
-    """Every class with the prefix h-, so the ancestor-free rules of style.css meet nothing else on the site."""
+    """Every class with the prefix h-, so the ancestor-free rules of the stylesheets meet nothing else on the site."""
     return re.sub(r'class="([^"]+)"', lambda m: 'class="' + " ".join("h-" + c for c in m.group(1).split()) + '"', markup)
 
 
@@ -1472,15 +1472,15 @@ def main():
         parts.append(f'{{{{ {"if" if not parts else "else if"} eq . "{name}" }}}}{drawing}')
         print(len(drawing), "bytes", name)
     (part / "spot.html").write_text("{{/* Written by catalog/harbour_scene.py. One small drawing per page type; argument: its name. */}}\n" + "".join(parts) + "{{ end }}\n")
-    for drawing in (art, art2):   # what the page's CSP and the one stylesheet require of both drawings
-        assert not re.search(r"<style|<script| (style|fill|stroke|on[a-z]+)=", drawing), "colours and behaviour belong to style.css and site.js"
+    for drawing in (art, art2):   # what the page's CSP and its stylesheets require of both drawings
+        assert not re.search(r"<style|<script| (style|fill|stroke|on[a-z]+)=", drawing), "colours and behaviour belong to the stylesheets and site.js"
         ids = re.findall(r' id="([^"]+)"', drawing)
         assert ids in (["hw-ck", "hw-ct"], ["hn", "hn-ck", "hn-ct"]), ids   # the two containers, and the vertical drawing for the phone's crops
         for label in (">kadet-hub<", ">Kapitan<", ">kubernetes<", ">terraform-aws<", f">{NAME_K}<", f">{NAME_T}<", f">{PATH_K}<", f">{PATH_T}<"):
             assert drawing.count(label) == (2 if label in (">kubernetes<", ">terraform-aws<") else 1), label   # on its container and on the cargo list
         assert not any(c.isdigit() for label in drawing.split('class="h-tx-plate"')[1:] for c in label[label.index(">") + 1:label.index("<")]), "plates carry names only"
     print(len(art2), "bytes narrow")
-    sheet = SITE / "static" / "style.css"
+    sheet = SITE / "static" / "harbour.css"
     text = sheet.read_text()
     a, b = "/* harbour-keyframes:start */", "/* harbour-keyframes:end */"
     text = text[:text.index(a) + len(a)] + "\n" + "\n".join(css) + "\n" + text[text.index(b):]

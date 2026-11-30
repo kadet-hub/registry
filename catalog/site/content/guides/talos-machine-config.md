@@ -1,8 +1,9 @@
 ---
 title: Talos machine config for Kubernetes from a Kapitan inventory
 layout: prose
-description: Talos machine configs for every node from one Kapitan inventory, checked with talosctl validate in CI, compared with talosctl gen config and config patches.
-lastmod: 2026-10-19
+description: "Talos machine config per node from one Kapitan inventory, checked with talosctl validate in CI, compared with talosctl gen config and config patches."
+lastmod: 2026-11-29
+generator_links: [talos]
 ---
 
 A Talos machine config is a YAML file per node that can hold several
@@ -19,9 +20,20 @@ describes the cluster once and renders one config per node with the
 [talos generator](/generators/talos/). The example is
 [`talos-machine-config`](https://github.com/kadet-hub/examples/tree/main/talos-machine-config)
 in kadet-hub/examples. A CI job runs its `check` on every change and
-weekly, and fails unless every rendered config passes
-`talosctl validate --mode metal`, a value set once reaches every node, a
-patch for one node changes only that node's file, and an invalid value is
+weekly. This part of `check` validates the config of each node:
+
+```sh
+out=compiled/lab/talos
+files=("$out/cp-1.yaml" "$out/worker-1.yaml" "$out/worker-2.yaml")
+
+status=0
+for f in "${files[@]}"; do
+  talosctl validate --mode metal --config "$f" || status=1
+done
+```
+
+The check also fails unless a value set once reaches every node, a patch
+for one node changes only that node's file, and an invalid value is
 rejected. It does not boot machines: validation proves that Talos accepts
 the config, not that the cluster comes up.
 
@@ -254,6 +266,14 @@ and `talosctl validate` stays the check that covers the whole file.
 `talosctl gen config` with patches needs one binary and follows the Talos
 documentation step by step. It fits a cluster whose nodes differ in a
 hostname and an address, and an operator who applies configs by hand.
+
+talhelper wrote the configs of the nodes listed in one `talconfig.yaml`
+with `talhelper genconfig`
+([getting started](https://budimanjojo.github.io/talhelper/latest/getting-started/)).
+Its repository is archived, its last release is v3.1.17 from 26 August
+2026, and its README names [topf](https://github.com/postfinance/topf) and
+[talstomize](https://github.com/mirceanton/talstomize) as replacements
+(checked 29 November 2026).
 
 The inventory fits when the per-node differences grow, when the configs
 should be reviewed as files in Git, or when the same values already live
