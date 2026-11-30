@@ -1,6 +1,7 @@
 {{/* CAT-30: what a version records about what it was checked with, as {label, text, html} for the
      compatibility page, the version details and the Markdown variant. Argument: a version record. */}}
-{{ define "_partials/inline/compat-built-for.html" }}{{ range $i, $c := . }}{{ if $i }}<br>{{ end }}<a href="{{ $c.source }}">{{ $c.software }} {{ $c.version }}</a>{{ end }}{{ end }}
+{{/* CAT-11q: the source comes from the generator's schemas/sources.yaml, so only an absolute URL becomes a link. */}}
+{{ define "_partials/inline/compat-built-for.html" }}{{ range $i, $c := . }}{{ if $i }}<br>{{ end }}{{ if or (hasPrefix $c.source "https://") (hasPrefix $c.source "http://") }}<a href="{{ $c.source }}">{{ $c.software }} {{ $c.version }}</a>{{ else }}{{ $c.software }} {{ $c.version }}{{ end }}{{ end }}{{ end }}
 {{ $none := "not recorded" }}
 {{ $checked := $none }}
 {{ with .scan }}{{ range .checks }}{{ if eq .id "sandbox" }}{{ with findRESubmatch `\bKapitan ([0-9][0-9A-Za-z.+-]*)` .tool 1 }}{{ $checked = index . 0 1 }}{{ end }}{{ end }}{{ end }}{{ end }}

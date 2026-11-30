@@ -1,0 +1,49 @@
+name: seo-guard
+
+# CI-5: the fixture site this pull request builds, checked with catalog/seo_check.py and
+# catalog/seo_rules.json as the base commit has them, so a pull request cannot loosen the
+# rules it is checked with. Runs on every pull request, to become a required check.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency: # CI-4
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  seo-guard:
+    name: seo-guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-hugo # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
+
+      - name: Build the fixture site
+        run: python3 catalog/test_catalog.py site "$RUNNER_TEMP/fixture"
+
+      - name: Take the checker and its rules from the base commit
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          mkdir -- "$RUNNER_TEMP/base"
+          git show "$BASE_SHA:catalog/seo_check.py" >"$RUNNER_TEMP/base/seo_check.py"
+          if git cat-file -e "$BASE_SHA:catalog/seo_rules.json"; then
+            git show "$BASE_SHA:catalog/seo_rules.json" >"$RUNNER_TEMP/base/seo_rules.json"
+          else
+            # Bootstrap: only the commits before CI-5 lack the file; their checker keeps its rules in its code.
+            echo "::notice::The base commit has no catalog/seo_rules.json; its seo_check.py carries its rules itself."
+          fi
+
+      - name: Check with the base commit's checker and rules
+        run: python3 -I "$RUNNER_TEMP/base/seo_check.py" "$RUNNER_TEMP/fixture/out" --fixture
+
+      - name: Check with this pull request's checker and rules
+        run: python3 -I catalog/seo_check.py "$RUNNER_TEMP/fixture/out" --fixture
