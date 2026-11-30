@@ -896,8 +896,15 @@ review go into the review comment and do not fail the gate.
   uses the first backend in `inventory_backends`, with all three set to
   `true`.
 
+  The comparison, the one of CMP-5 and the krab comparison of CMP-4 run
+  `diff -r --no-dereference`. A symlink in the output is compared as a
+  link. Followed, a link to a path outside the output would print that
+  file into the gate report and the pull request comment. The CMP-4
+  verdict would depend on that file, and a dangling link made `diff`
+  exit 2, which recorded `incompatible` for equal trees.
+
   - Test: workflow job `gate-selftest` (AC-8)
-  - Since: #23
+  - Since: #23; `--no-dereference`: this change
 
 - CMP-3: The manifest's `kapitan` range MUST include the pinned Kapitan
   version.
@@ -960,8 +967,9 @@ review go into the review comment and do not fail the gate.
   key does not show.
 
   The run goes through `sandbox/run` with the manifest's binaries allowed,
-  so SEC-10 and SEC-11 judge it like the first compile. `diff -r` compares
-  it with the same backend's first compile; the finding reads `CMP-5:
+  so SEC-10 and SEC-11 judge it like the first compile.
+  `diff -r --no-dereference` compares it with the same backend's first
+  compile; the finding reads `CMP-5:
   output differs with --cache on <backend>:` followed by the first 20 lines
   of the diff, whose first line names the first differing path. A compile
   that fails under `--cache` shows its exit status and the end of its
