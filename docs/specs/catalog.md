@@ -781,7 +781,9 @@ remembered in the browser's `localStorage`.
 - CAT-11u: A page MUST load scripts, stylesheets and fonts only from the
   site's origin or one that `origins` in the rules names, its CSP
   `script-src`, `style-src` and `font-src` MUST allow no more, and the
-  CSS, JavaScript and fonts it loads MUST stay within `budget`.
+  CSS, JavaScript and fonts it loads MUST stay within `budget`. Each
+  stylesheet MUST also stay within the budget's `css_gzip` once gzip
+  compresses it.
 
   `origins` names none, so `'self'` is all a page may load these from.
   The counter's origin is in `img-src` and `connect-src` only (CAT-25),
@@ -794,13 +796,21 @@ remembered in the browser's `localStorage`.
 
   | | Largest page, bytes | Budget, bytes |
   |---|---|---|
-  | CSS | 90,787: `style.css` after CAT-11z, in the build of this change | 100,000 |
+  | CSS | 90,876 on `/`: `style.css` 51,873 and `harbour.css` 39,003 (CAT-71b), in the build of this change | 100,000 |
   | JavaScript | 41,515 on `/playground/`: `theme.js`, `playground.js`, `site.js`, `count.js` | 46,000 |
   | Fonts | 52,956: Sora 30,136 and Manrope 22,820 | 58,000 |
 
+  `css_gzip` is 14,000 bytes for one stylesheet, compressed by Python's
+  `gzip` at level 9. It keeps each file below the 15 kB of Ahrefs'
+  finding on `style.css` (CAT-11z, CAT-71b) and leaves room for a server
+  that compresses less tightly. GitHub Pages served the 100,784 bytes of
+  `style.css` before CAT-11z as 21,942 bytes, 1.9 percent more than the
+  21,529 bytes of level 9 (own measurement, 2026-11-29). The checker
+  reports a stylesheet above it once, not for every page that loads it.
+
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
-    (`test_seo_rules_find_violations`)
-  - Since: #735; the CSS budget of 100,000: #738
+    (`test_seo`, `test_seo_rules_find_violations`)
+  - Since: #735; the CSS budget of 100,000: #738; `css_gzip`: this change
 
 - CAT-11v: Every page that `queries` in the rules names MUST have every
   word of its primary query in its title, its `h1` or the first
@@ -882,23 +892,23 @@ a finding.
     `Site.test_kind_pages_for_kinds_two_generators_render`)
   - Since: #738
 
-- CAT-11z: The published `style.css` MUST carry no comments.
+- CAT-11z: The published `style.css` and `harbour.css` MUST carry no
+  comments.
 
-  `catalog/build` removes them after Hugo copies the file; the source in
+  `catalog/build` removes them after Hugo copies the files; the source in
   `static/` keeps them. Ahrefs reported `style.css` as larger than 15 kB,
   its limit for a CSS file. Its help article does not say whether it counts
   compressed bytes. Without its 87 comments the file has 90,787 instead of
   100,784 bytes, and gzip at level 9 makes 16,599 instead of 21,529 bytes
   of it (own measurement on the file of this change). GitHub Pages serves
-  it with gzip. The file stays above 15 kB either way. Getting below would
-  take the start page's figure styles out of `style.css`, which CAT-71
-  does not allow. The checker reports a comment in any stylesheet a page
-  loads.
+  it with gzip. The file stayed above 15 kB either way, until CAT-71b
+  moved the figure's rules to `harbour.css`. The checker reports a
+  comment in any stylesheet a page loads.
 
   - Test: `catalog/seo_check.py`; `catalog/test_catalog.py`
     (`test_seo_rules_find_violations`); `catalog/browser.mjs` renders the
-    published file (`InChrome.test_rendered_pages`)
-  - Since: #738
+    published files (`InChrome.test_rendered_pages`)
+  - Since: #738; `harbour.css`: this change
 
 - CAT-12: The generator page MUST link to an issue form for reporting a
   problem with that generator, prefilled with its name and latest version,
@@ -3849,7 +3859,7 @@ ported: the `font-src` line of the CSP, the Reference disclosure, the
 `/generators/` split, the search form with its `q` handling, the guides'
 links to the catalog and the test scaffolding. The operator decided both
 on 2026-11-21. `release.yml` deploys every push to `main`, and
-`style.css` is the one stylesheet of every page ("Page types"), so the
+`style.css` styles every page ("Page types"), so the
 one merge restyles every page type at once, with no interim state. A
 revert of its commit restores the old look.
 
@@ -4242,9 +4252,10 @@ and checked by attestation.
 
 The operator decided on 2026-11-21 that every page of the site follows
 Harbour, not only the start page, and on 2026-11-22 that every page
-gets a head band. `baseof.html` links one stylesheet, `style.css`, and
-every HTML layout of `catalog/site/layouts/` fills its `main` block
-(checked on main on 2026-11-21), so the tokens, the fonts and the shared
+gets a head band. `baseof.html` links `style.css` on every page and
+`harbour.css` on the start page only (CAT-71b), and every HTML layout
+of `catalog/site/layouts/` fills its `main` block (checked on main on
+2026-11-21), so the tokens, the fonts and the shared
 components reach every page at once.
 
 The start page carries the scene and a hero of its own. Every other page
@@ -4306,9 +4317,10 @@ CAT-69b, CAT-69h.
   page adds layout, not colours or fonts of its own.
 
   - Test: `catalog/test_catalog.py` (`Site.test_one_stylesheet`: every
-    HTML page of the fixture build links `style.css` and no other
-    stylesheet); manual: AC-50
-  - Since: #711
+    HTML page of the fixture build links `style.css` first, and only the
+    start page links a second stylesheet, `harbour.css` of CAT-71b);
+    manual: AC-50
+  - Since: #711; the second stylesheet: this change
 
 - CAT-71a: `style.css` MUST NOT keep a style of Chart Room or of the
   look before the redesign.
@@ -4322,6 +4334,57 @@ CAT-69b, CAT-69h.
     `font-stretch`, `linear-gradient` or `.hue-` in the stylesheet, and
     Manrope first in the body's font stack)
   - Since: #710
+
+- CAT-71b: The rules that only the start page's harbour figure uses MUST
+  stand in `harbour.css`. The start page MUST link it after `style.css`,
+  and no other page MUST link it.
+
+  Ahrefs' Site Audit of 2026-11-29 reported `style.css` as larger than
+  15 kB (CAT-11z). Its help article "CSS file size too large" names the
+  limit and the report's "Compression" column, but not whether the limit
+  applies to the compressed or the uncompressed file (read on
+  2026-11-29). The operator decided on 2026-11-29 to split the stylesheet
+  so that each file is below 15 kB compressed. Uncompressed, both stay
+  above it: `style.css` alone would take four files (51,873 / 15,000,
+  own calculation). That Ahrefs counts compressed bytes is not verified,
+  and its next crawl of the site will show it. Own measurement of the
+  published files, gzip at level 9 of Python 3.15 with zlib-ng 2.3.3:
+
+  | File | Bytes | gzip, bytes |
+  |---|---|---|
+  | `style.css` before this change | 90,787 | 16,599 |
+  | `style.css` | 51,873 | 10,802 |
+  | `harbour.css` | 39,003 | 5,705 |
+
+  `harbour.css` holds the figure's layout, its stations, tabs and
+  terminals, the scene's labels and pins and its motion, with the
+  keyframes that `catalog/harbour_scene.py` writes between two markers
+  (CAT-69). The scene's colour classes and the keyframes of a seal coming
+  on stay in `style.css`, because the spot drawings of the head bands
+  (CAT-73e, CAT-73g) use them too, and the live edit (CAT-68) the
+  colours. So do the code panels, the digests (CAT-64) and the step
+  numbers and chips that the versions of a generator page share with the
+  stations (CAT-74). The live edit stays in `style.css`, since moving
+  the figure alone gets both files below the limit.
+
+  The start page makes one request more, about 6 kB compressed, which
+  blocks rendering as `style.css` does. Linked after `style.css`, the
+  figure's rules now also follow the rules that came after them in
+  `style.css`. In the fixture build of `InChrome.test_rendered_pages`,
+  the computed style of every element of `/` and of its pseudo-elements
+  was the same before and after the split: at 1440 and 390 px in both
+  themes, without JavaScript, with reduced motion, with each of the five
+  stations selected, with the whole drawing open at 390 px and in print
+  (own check, this change).
+
+  - Test: `catalog/test_catalog.py` (`Site.test_one_stylesheet`: the
+    links of every page; `Harbour.test_scene_classes_have_rules`: a rule
+    in `style.css` for every class of the spot drawings;
+    `Harbour.test_motion_changes_transform_and_opacity_only`: keyframes
+    in `style.css` for every animation it names);
+    `catalog/browser.mjs` (`InChrome.test_rendered_pages`: no rule of
+    `harbour.css` matches an element of the other pages it renders)
+  - Since: this change
 
 - CAT-72: The harbour scene MUST appear on the start page only.
 
@@ -5068,8 +5131,8 @@ CAT-64, CAT-67d, CAT-67h, CON-1, CON-2.
   Until the run starts the scene rests on the end of station 1. All
   stations share one grid cell, so the panel keeps the height of the
   tallest and nothing below the figure moves while they change. Styles
-  live in `style.css` and the timing in `site.js`, since the CSP admits
-  no inline style or script (CAT-3).
+  live in `harbour.css` (CAT-71b) and the timing in `site.js`, since
+  the CSP admits no inline style or script (CAT-3).
 
   - Test: `catalog/test_catalog.py`
     (`Site.test_figure_plays_once_with_tabs`, partial: the observer's
@@ -5236,8 +5299,9 @@ CAT-64, CAT-67d, CAT-67h, CON-1, CON-2.
   `_partials/harbour-wide.html`, `harbour-narrow.html`,
   `harbour-crop.html` with the phone's windows, `spot.html` with the
   inner pages' drawings (CAT-73), and the keyframes that depend on the
-  geometry between two markers of `style.css`. Inline, the SVG sees
-  `style.css` and `data-theme`, which an SVG loaded through `<img>` does
+  geometry between two markers of `harbour.css` (CAT-71b). Inline, the
+  SVG sees the page's stylesheets and `data-theme`, which an SVG loaded
+  through `<img>` does
   not (CAT-35a), so it follows the theme, can highlight a station and
   keeps its labels as text.
 
@@ -5248,12 +5312,13 @@ CAT-64, CAT-67d, CAT-67h, CON-1, CON-2.
   - Test: `catalog/test_catalog.py`
     (`Harbour.test_scene_is_drawn_by_its_generator`: `harbour_scene.py`
     run in a copy of the site writes the committed partials and the
-    committed block of `style.css`; `Site.test_figure_texts`: the scene
+    committed block of `harbour.css`; `Site.test_figure_texts`: the scene
     is inline `svg` in the HTML of `/`)
-  - Since: #710
+  - Since: #710; `harbour.css`: this change
 
 - CAT-69a: Every colour of the scene MUST come from a class of
-  `style.css` bound to a token of "Visual identity".
+  `style.css` or `harbour.css` (CAT-71b) bound to a token of "Visual
+  identity".
 
   The partials carry no colour literal, and the scene follows the theme
   and the toggle. Every class of the scene carries the prefix `h-`, and
@@ -5267,10 +5332,10 @@ CAT-64, CAT-67d, CAT-67h, CON-1, CON-2.
   - Test: `catalog/test_catalog.py`
     (`Harbour.test_drawings_carry_no_colour_or_style`: no `fill`,
     `stroke` or `stop-color` attribute with a colour in the partials;
-    `Harbour.test_scene_classes_have_rules`: a rule in `style.css` for
-    every class they use, but the motion hooks of the parts that do not
-    move)
-  - Since: #710
+    `Harbour.test_scene_classes_have_rules`: a rule in `style.css` or
+    `harbour.css` for every class they use, in `style.css` for the spot
+    drawings, but the motion hooks of the parts that do not move)
+  - Since: #710; `harbour.css`: this change
 
 - CAT-69b: The scene MUST contain no `<style>` element, `style`
   attribute, `<script>` element, event handler attribute or `href` to
