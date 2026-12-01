@@ -53,6 +53,23 @@
     "font": 58000,
     "css_gzip": 14000
   },
+  "lastmod": {
+    "required": [
+      "(guides|recipes|blog)/([^/]+/)?index\\.html",
+      "(quickstart|about|glossary|imprint|privacy|compatibility|stacks)/index\\.html",
+      "generators/[^/]+/index\\.html",
+      "kinds/([^/]+/[^/]+/)?index\\.html"
+    ],
+    "required_with_cards": "(generators|tags/[^/]+)/index\\.html",
+    "undated": [
+      "index\\.html",
+      "(security(/.*)?|popularity|stats|wanted|playground)/index\\.html"
+    ]
+  },
+  "content": {
+    "pages": "(guides|recipes|blog)/[^/]+\\.md|(quickstart|about|glossary|imprint|privacy)\\.md",
+    "ignore": ["lastmod", "selected", "topics", "tools", "aliases"]
+  },
   "answer_first": {
     "guides/actions-runner-controller-dind/index.html": "resources:\n  - helm.yaml\n",
     "guides/cert-manager-helm-chart-patches/index.html": "resources:\n  - helm.yaml\n",

@@ -522,7 +522,7 @@ remembered in the browser's `localStorage`.
   | guide, post, quickstart, `/about/`, `/glossary/`, `/imprint/`, `/privacy/` | its front matter `lastmod`, else `date` |
   | release post (CAT-36b) | its date, the Monday after its week |
   | generator page | the `published` time of each version in the index, yanked ones included; the yank date (below) when a version is yanked or has an advisory |
-  | recipe page | its front matter `lastmod`; for a listed recipe also what a generator page counts, and the yank date of each yanked generator a version pins |
+  | recipe page | its front matter `lastmod`; for a recipe in the index also what a generator page counts, and the yank date of each yanked generator a version pins |
   | `/generators/`, `/compatibility/`, `/kinds/` | every generator page |
   | kind page | the generator pages of every generator that had the kind in a listed version |
   | tag page | the generator pages of every generator that had the tag in a version; the commit of `policy/tags.yaml` |
@@ -608,8 +608,12 @@ remembered in the browser's `localStorage`.
   a shallow clone does not have. Every other required date comes from a
   file in this repository or from `published`, which the index job writes
   into every record (`release/index.py`), so no entry a submitter
-  controls can remove one. A Hugo build with these templates from the live
-  `catalog.json` of 2026-12-01 had no finding of this rule.
+  controls can remove one. On 2026-12-01 a Hugo build with these templates from the live
+  `catalog.json` (index serial 148), dated from that index, with the
+  image report of the newest rescan and kadet-hub/recipes at main, had no
+  finding of this rule: 266 sitemap URLs, 198 with `lastmod` and 68
+  without, the start page, `/security/` and its 62 reports,
+  `/popularity/`, `/stats/`, `/wanted/` and `/playground/`.
 
   - Test: `catalog/test_catalog.py` (`test_seo`,
     `LastmodRules.test_checker_reports_missing_wrong_and_stale_dates`)

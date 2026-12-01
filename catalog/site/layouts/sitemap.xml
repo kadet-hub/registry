@@ -1,0 +1,14 @@
+{{- /* CAT-83: Hugo's default has changefreq and the pages' own lastmod only. */ -}}
+{{ printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{{- range $page := where .Pages "Sitemap.Disable" "ne" true }}
+  {{- with .Permalink }}
+  <url>
+    <loc>{{ . }}</loc>
+    {{- with partial "lastmod.html" $page }}
+    <lastmod>{{ . | safeHTML }}</lastmod>
+    {{- end }}
+  </url>
+  {{- end }}
+{{- end }}
+</urlset>

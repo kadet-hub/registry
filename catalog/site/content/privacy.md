@@ -2,6 +2,7 @@
 title: Privacy
 layout: prose
 description: How kadet-hub.org handles personal data. The site sets no cookies and loads nothing from other origins; GitHub Pages hosts it.
+lastmod: 2026-11-28
 ---
 
 ## Who is responsible
