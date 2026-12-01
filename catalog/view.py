@@ -1,6 +1,6 @@
 """Turn the index into the catalog's view model (CAT-1, CAT-2). Standard library only.
 
-Usage: view.py --index FILE --owner OWNER [--offline] [--artifacts DIR] [--sboms DIR] [--rekor FILE] [--discussions FILE] [--pages DIR] [--previous FILE] [--diffs DIR] [--wanted FILE] [--wanted-recipes FILE] [--gate FILE] [--security FILE --security-out FILE] --out FILE
+Usage: view.py --index FILE --owner OWNER [--offline] [--artifacts DIR] [--sboms DIR] [--rekor FILE] [--discussions FILE] [--pages DIR] [--previous FILE] [--diffs DIR] [--wanted FILE] [--wanted-recipes FILE] [--gate FILE] [--security FILE --security-out FILE] [--repo DIR] --out FILE
 
 Sorts versions, picks each generator's latest version that is not yanked,
 and adds display data from the GitHub API: owner logins and source stars.
@@ -26,6 +26,7 @@ only counts and requirement IDs are kept (CAT-33).
 The index's recipes become recipes[] (CAT-38b).
 --security is the rescan's image report (SEC-19); --security-out gets the
 report of each page's version with its counts and grade (CAT-39).
+--repo is the registry checkout whose history dates yanks and policy/tags.yaml (CAT-83).
 """
 
 import argparse
@@ -36,6 +37,7 @@ import json
 import math
 import os
 import re
+import subprocess
 import sys
 import tarfile
 import urllib.request
@@ -195,8 +197,32 @@ def semver(v):
     return tuple(int(x) for x in v.split("."))
 
 
-def view(index, owner, lookup, artifacts=None, sboms=None, rekor=None, discussions=None, pages=None, previous=None, diffs=None):
+def newest(*dates):
+    """CAT-83: the latest of the UTC stamps, None without one."""
+    return max((d for d in dates if isinstance(d, str) and STAMP.match(d)), default=None)
+
+
+def git_dates(repo):
+    """CAT-83: path -> committer date of the last commit that changed it. In a shallow clone every file has the date of
+    its one commit, so there the lookup answers None."""
+    def git(*args):
+        return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, check=False,
+                              env=dict(os.environ, TZ="UTC")).stdout.strip()
+    if git("rev-parse", "--is-shallow-repository") != "false":
+        print("::warning::no full git history: yank and tag changes do not date any page (CAT-83)")
+        return lambda _: None
+    return lambda path: git("log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%dT%H:%M:%SZ", "--", path) or None
+
+
+def section_of(group, version):
+    """CAT-29: the /kinds/ section of a kind; Talos's v1alpha1 is no core kind."""
+    return version if group == "core" and version != "v1" else group
+
+
+def view(index, owner, lookup, artifacts=None, sboms=None, rekor=None, discussions=None, pages=None, previous=None, diffs=None,
+         changed=lambda _: None):
     generators, by_kind, named = [], {}, {}  # CAT-29: {section: {lower-case kind: entry}}; CAT-29c: {section: software}
+    tag_dates, kind_dates = {}, {}  # CAT-83
     for name, versions in sorted(index.get("generators", {}).items()):
         ordered = [dict(r, version=v, sbom=bool(sboms) and os.path.isfile(os.path.join(sboms, name, f"{v}.spdx.json")),
                         rekor=(rekor or {}).get(name, {}).get(v),
@@ -227,8 +253,15 @@ def view(index, owner, lookup, artifacts=None, sboms=None, rekor=None, discussio
             schema_kinds(os.path.join(sboms, name, f"{latest['version']}.spdx.json")) if sboms and latest else [])
         sources = schema_sources(readme(tar, "schemas/sources.yaml")) if tar and os.path.isfile(tar) else kept.get("sources")
         entries = sources or {}
+        flagged = any(r.get("yanked") or r.get("advisories") for r in ordered)
+        lastmod = newest(*(r.get("published") for r in ordered), changed(f"generators/{name}.yaml") if flagged else None)
+        for tag in {t for r in ordered for t in r.get("tags", [])}:
+            tag_dates[tag] = newest(tag_dates.get(tag), lastmod)
+        for group, kind, version in {*kinds, *(k for r in ordered for k in rendered_kinds(r) or [])}:
+            dates = kind_dates.setdefault(section_of(group, version), {})
+            dates[kind.lower()] = newest(dates.get(kind.lower()), lastmod)
         for group, kind, version in kinds:
-            section = version if group == "core" and version != "v1" else group  # CAT-29: Talos's v1alpha1 is no core kind
+            section = section_of(group, version)
             entry = f"{group}/{version}" if f"{group}/{version}" in entries else group  # QA-7: the versioned entry takes precedence
             named.setdefault(section, set()).update({entries.get(entry)} - {None, "Kubernetes"})
             e = by_kind.setdefault(section, {}).setdefault(kind.lower(), {"name": kind, "page": False, "rendered": [], "schema": [], "versions": {}})
@@ -256,6 +289,7 @@ def view(index, owner, lookup, artifacts=None, sboms=None, rekor=None, discussio
             "sources": sources,  # CAT-29c, kept for the next build
             "license": shown.get("license"),
             "latest": latest,
+            "lastmod": lastmod,
             "stars": stars,
             "discussion": (discussions or {}).get(name),
             "pulls": pulls(os.path.join(pages, f"{name}.html")) if pages else None,
@@ -271,12 +305,15 @@ def view(index, owner, lookup, artifacts=None, sboms=None, rekor=None, discussio
         g["score"] = score(up, int(g["stars"] or 0), max(n, 1), g["pulls"] or 0)
     sections = {"builtin": sorted(s for s in by_kind if s in BUILTIN), "custom": sorted(s for s in by_kind if s not in BUILTIN)}
     labels = {s: named[s].pop() for s in sections["custom"] if len(named[s]) == 1}
+    tags_file = changed("policy/tags.yaml")
+    dates = {"generators": newest(*(g["lastmod"] for g in generators)), "kinds": kind_dates, "tags_file": tags_file,
+             "tags": {t: newest(d, tags_file) for t, d in tag_dates.items()}}
     return {"owner": owner, "serial": index.get("serial"), "generators": generators, "kinds": by_kind, "sections": sections,
             "software": labels, "releases": releases(index, {g["name"]: g["changelog"] or {} for g in generators}),
-            "recipes": recipes(index)}
+            "recipes": recipes(index, changed), "dates": dates}
 
 
-def recipes(index):
+def recipes(index, changed=lambda _: None):
     """CAT-38, CAT-38b: each recipe's versions, newest first, every generator pin with the index's yank reason."""
     found = []
     for name, versions in sorted((index.get("recipes") or {}).items()):
@@ -286,7 +323,11 @@ def recipes(index):
                    for v, r in sorted(versions.items(), key=lambda kv: semver(kv[0]), reverse=True)]
         latest = next((r for r in ordered if not r.get("yanked")), None)
         shown = latest or ordered[0]
+        entries = {f"generators/{p['name']}.yaml" for r in ordered for p in r["generators"] if p["yanked"]}  # CAT-83
+        if any(r.get("yanked") or r.get("advisories") for r in ordered):
+            entries.add(f"recipes/{name}.yaml")
         found.append({"name": name, "description": shown.get("description", ""), "latest": latest,
+                      "lastmod": newest(*(r.get("published") for r in ordered), *map(changed, sorted(entries))),
                       "blob_url": blob_url(shown["source"]), "versions": ordered})
     return found
 
@@ -566,12 +607,14 @@ def main():
     p.add_argument("--gate")
     p.add_argument("--security")
     p.add_argument("--security-out")
+    p.add_argument("--repo")
     p.add_argument("--out", required=True)
     a = p.parse_args()
     with open(a.index, encoding="utf-8") as f:
         index = json.load(f)
     result = view(index, a.owner, (lambda _: None) if a.offline else api, a.artifacts, a.sboms, load_rekor(a.rekor),
-                  load_discussions(a.discussions, a.owner), a.pages, load_previous(a.previous), a.diffs)
+                  load_discussions(a.discussions, a.owner), a.pages, load_previous(a.previous), a.diffs,
+                  git_dates(a.repo) if a.repo else lambda _: None)
     result["wanted"] = load_wanted(a.wanted)
     result["wanted_recipes"] = load_wanted(a.wanted_recipes)
     result["stats"] = stats(result["generators"], load_gate(a.gate))

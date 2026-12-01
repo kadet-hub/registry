@@ -12,9 +12,6 @@ goatcounter = "https://stats.kadet-hub.org"
 # CAT-53: the project's Mastodon account as @user@server.
 mastodon = "@kadethub@hachyderm.io"
 
-[sitemap]
-changeFreq = "daily"
-
 # CAT-11g: lastmod alone does not date a page, so guides keep their order.
 [frontmatter]
 date = ["date", "publishDate"]

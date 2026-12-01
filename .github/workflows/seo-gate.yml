@@ -1,0 +1,37 @@
+name: seo-gate
+
+# CI-5a: the result of seo-guard for the pull request's head commit, as a check
+# that fork registrations pass. pull_request_target takes this file and
+# gate/seo_gate.py from main; nothing below checks out or runs pull request
+# content, and the job reads the pull request through the API only.
+on: # zizmor: ignore[dangerous-triggers] the job reads the pull request through the API only (CI-5a)
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+concurrency: # CI-4
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  seo-gate:
+    name: seo-gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25 # gate/seo_gate.py waits up to 20 minutes for seo-guard
+    permissions:
+      contents: read
+      pull-requests: read # the pull request and its files
+      actions: read # the seo-guard runs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: seo-gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I gate/seo_gate.py

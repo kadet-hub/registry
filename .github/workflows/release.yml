@@ -32,6 +32,7 @@ on:
       - .github/workflows/checksum-pins.yml
       - .github/workflows/playground.yml
       - .github/workflows/seo-guard.yml
+      - .github/workflows/seo-gate.yml
       - .clusterfuzzlite/**
   schedule:
     - cron: "17 4 * * *" # CAT-20: refresh the 👍 counts and stars daily
@@ -400,6 +401,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # CAT-83: yank and tag dates come from the history
           persist-credentials: false
 
       - uses: ./.github/actions/setup-hugo # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
