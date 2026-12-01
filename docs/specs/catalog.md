@@ -509,7 +509,7 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/test_catalog.py` (`test_guides_and_recipes_dated`,
     `LastmodRules.test_content_pages_carry_their_dates`)
-  - Since: #322; the quickstart: #738; the other four pages: this change
+  - Since: #322; the quickstart: #738; the other four pages: #745
 
 - CAT-83: The sitemap's `lastmod` of a page MUST be the time its content
   last changed, taken from the sources in this table, and MUST be left
@@ -538,7 +538,7 @@ remembered in the browser's `localStorage`.
   and style changes are not counted. The pages without a date show mostly
   such data, which changes daily and has no recorded change time. The
   start page shows counts, a recorded compile and links, none of which
-  carries a date of its own; until this change Hugo gave it the newest
+  carries a date of its own; until #745 Hugo gave it the newest
   date of any page.
 
   The index records no time for a yank or an advisory. The yank date is
@@ -555,11 +555,11 @@ remembered in the browser's `localStorage`.
   sentence in the page's own file and a lifted yank or advisory do not
   move the date.
 
-  Before this change 145 of the 266 URLs of the live sitemap had no
+  Before #745 145 of the 266 URLs of the live sitemap had no
   `lastmod`, so IndexNow (CAT-11i) sent each of them once and never again.
 
   - Test: `catalog/test_catalog.py` (`LastmodRules`)
-  - Since: this change
+  - Since: #745
 
 - CAT-83a: A pull request that changes the text of a page under
   `catalog/site/content/` that CAT-11g names, or of a post, MUST give it a
@@ -582,7 +582,7 @@ remembered in the browser's `localStorage`.
   value and IndexNow does not send the page again, and `seo-guard` is not
   a required check (CI-5). The release does not run this check.
 
-  On this change, 7 pages had a text change after their `lastmod` or
+  With #745, 7 pages had a text change after their `lastmod` or
   `date` and got the date of that change from git:
   `/guides/actions-runner-controller-dind/` (2026-11-30),
   `/guides/apiserver-dry-run/` and `/guides/config-tools/` (2026-11-23),
@@ -593,7 +593,7 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/test_catalog.py` (`LastmodCheck`); `seo-guard` step
     "Changed pages raise their lastmod (CAT-83a)"
-  - Since: this change
+  - Since: #745
 
 - CAT-83b: The checker of CAT-11d MUST report a sitemap URL without
   `lastmod` where CAT-83 always has a source, a `lastmod` on a page
@@ -617,7 +617,7 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/test_catalog.py` (`test_seo`,
     `LastmodRules.test_checker_reports_missing_wrong_and_stale_dates`)
-  - Since: this change
+  - Since: #745
 
 - CAT-11h: A guide, recipe or post that names a listed generator as
   "`<name>` generator" MUST link that generator's page there.
