@@ -489,9 +489,12 @@ remembered in the browser's `localStorage`.
   - Test: `catalog/test_catalog.py` (`test_home_identity_schema_and_title`)
   - Since: #284, #287, #288, #290, #291, #297, #298, #299, #304, #312, #313, #314, #315, #316, #318, #319, #320, #323, #324, #329, #331, #444, #539, #538, #556, #725
 
-- CAT-11g: Every guide and recipe and the quickstart MUST carry `lastmod`
-  in its front matter, the day its text last changed, and schema.org
-  `TechArticle` JSON-LD with that date as `dateModified`.
+- CAT-11g: Every guide and recipe, the quickstart, `/about/`,
+  `/glossary/`, `/imprint/` and `/privacy/` MUST carry `lastmod` in its
+  front matter, the day its text last changed (CAT-83a). A guide, a
+  recipe and the quickstart MUST carry schema.org `TechArticle` JSON-LD
+  with the day of the page's sitemap `lastmod` (CAT-83) as
+  `dateModified`.
 
   The quickstart is a step-by-step tutorial like the guides, and until this
   change it carried no JSON-LD.
@@ -504,8 +507,117 @@ remembered in the browser's `localStorage`.
   `[frontmatter] date` names `date` and `publishDate` only, so guides and
   recipes keep their order by title.
 
-  - Test: `catalog/test_catalog.py` (`test_guides_and_recipes_dated`)
-  - Since: #322; the quickstart: #738
+  - Test: `catalog/test_catalog.py` (`test_guides_and_recipes_dated`,
+    `LastmodRules.test_content_pages_carry_their_dates`)
+  - Since: #322; the quickstart: #738; the other four pages: #745
+
+- CAT-83: The sitemap's `lastmod` of a page MUST be the time its content
+  last changed, taken from the sources in this table, and MUST be left
+  out where the table names none. A build MUST NOT set it from its own
+  time, and two builds from the same sources MUST write the same sitemap.
+  The sitemap MUST NOT carry `changefreq`.
+
+  | Page | `lastmod` is the newest of |
+  |---|---|
+  | guide, post, quickstart, `/about/`, `/glossary/`, `/imprint/`, `/privacy/` | its front matter `lastmod`, else `date` |
+  | release post (CAT-36b) | its date, the Monday after its week |
+  | generator page | the `published` time of each version in the index, yanked ones included; the yank date (below) when a version is yanked or has an advisory |
+  | recipe page | its front matter `lastmod`; for a recipe in the index also what a generator page counts, and the yank date of each yanked generator a version pins |
+  | `/generators/`, `/compatibility/`, `/kinds/` | every generator page |
+  | kind page | the generator pages of every generator that had the kind in a listed version |
+  | tag page | the generator pages of every generator that had the tag in a version; the commit of `policy/tags.yaml` |
+  | `/tags/` | the commit of `policy/tags.yaml` |
+  | `/recipes/`, `/guides/`, `/blog/`, `/stacks/` | the recipe pages, the guides, the posts, the stack posts |
+  | `/`, `/security/` and each report, `/popularity/`, `/stats/`, `/wanted/`, `/playground/` | none |
+
+  Content here means what an author or a maintainer changed: a published
+  version, a yank, an advisory or the text of a page. README, CHANGELOG,
+  output diff, description, tags and kinds of a version are fixed by its
+  digest, so they change only with a new version or a yank. Stars, pulls,
+  👍, popularity scores, image scans, discussion links, requests, template
+  and style changes are not counted. The pages without a date show mostly
+  such data, which changes daily and has no recorded change time. The
+  start page shows counts, a recorded compile and links, none of which
+  carries a date of its own; until #745 Hugo gave it the newest
+  date of any page.
+
+  The index records no time for a yank or an advisory. The yank date is
+  therefore the committer date of the last commit on `main` that changed
+  the entry file, `generators/<name>.yaml` or `recipes/<name>.yaml`, also
+  when that commit removed the file. The release's catalog job checks out
+  the full history for it. In a shallow clone the build leaves the git
+  dates out and says so, because every file would take the date of the one
+  commit it has.
+
+  A list page takes the newest date of its items. That can be later than
+  the page's last visible change, when a new version changes nothing the
+  list shows. It can also be earlier: a changed list template, a changed
+  sentence in the page's own file and a lifted yank or advisory do not
+  move the date.
+
+  Before #745 145 of the 266 URLs of the live sitemap had no
+  `lastmod`, so IndexNow (CAT-11i) sent each of them once and never again.
+
+  - Test: `catalog/test_catalog.py` (`LastmodRules`)
+  - Since: #745
+
+- CAT-83a: A pull request that changes the text of a page under
+  `catalog/site/content/` that CAT-11g names, or of a post, MUST give it a
+  `lastmod`, or for a post a `date`, on or after the author date of the
+  newest of its commits that changed the file. `seo-guard` (CI-5) MUST
+  check it.
+
+  The text is the file without the front matter keys `lastmod`,
+  `selected`, `topics`, `tools` and `aliases`, which place or tag a page
+  and change no sentence of it. Everything else counts, a typo or a link
+  fix too: the rule has no judgement in it. A post dated after the commit
+  passes with its `date`, so a queued post needs no `lastmod`.
+
+  `catalog/lastmod_check.py` compares the pull request's head with its
+  base. The pages and the keys are listed under `content` in
+  `catalog/seo_rules.json`, and `seo-guard` runs script and rules of the
+  base commit, then the pull request's own (CI-5). The author date
+  survives a rebase. Limits: a pull request merged days after its commits
+  keeps the earlier date, a second change on the same day gets no new
+  value and IndexNow does not send the page again, and `seo-guard` is not
+  a required check (CI-5). The release does not run this check.
+
+  With #745, 7 pages had a text change after their `lastmod` or
+  `date` and got the date of that change from git:
+  `/guides/actions-runner-controller-dind/` (2026-11-30),
+  `/guides/apiserver-dry-run/` and `/guides/config-tools/` (2026-11-23),
+  `/guides/how-kadet-hub-works/` (2026-11-13), `/blog/chainsaw-kind/`
+  (2026-11-29), `/blog/kapitan-generators-as-supply-chain-artifacts/` and
+  `/blog/open-webui-searxng-kubernetes/` (2026-11-07). The first and the
+  last changed only their title or description.
+
+  - Test: `catalog/test_catalog.py` (`LastmodCheck`); `seo-guard` step
+    "Changed pages raise their lastmod (CAT-83a)"
+  - Since: #745
+
+- CAT-83b: The checker of CAT-11d MUST report a sitemap URL without
+  `lastmod` where CAT-83 always has a source, a `lastmod` on a page
+  CAT-83 leaves undated, one that is no W3C date or more than a day in
+  the future, one older than a version the site's `catalog.json` records
+  for a generator or recipe page or for `/generators/` and `/recipes/`, and
+  a `TechArticle` `dateModified` that is not its day.
+
+  The paths are listed under `lastmod` in `catalog/seo_rules.json`. A tag
+  page and `/generators/` need a date only while they show a generator
+  card, and `/tags/` needs none, since its only source is a git date that
+  a shallow clone does not have. Every other required date comes from a
+  file in this repository or from `published`, which the index job writes
+  into every record (`release/index.py`), so no entry a submitter
+  controls can remove one. On 2026-12-01 a Hugo build with these templates from the live
+  `catalog.json` (index serial 148), dated from that index, with the
+  image report of the newest rescan and kadet-hub/recipes at main, had no
+  finding of this rule: 266 sitemap URLs, 198 with `lastmod` and 68
+  without, the start page, `/security/` and its 62 reports,
+  `/popularity/`, `/stats/`, `/wanted/` and `/playground/`.
+
+  - Test: `catalog/test_catalog.py` (`test_seo`,
+    `LastmodRules.test_checker_reports_missing_wrong_and_stale_dates`)
+  - Since: #745
 
 - CAT-11h: A guide, recipe or post that names a listed generator as
   "`<name>` generator" MUST link that generator's page there.
@@ -688,7 +800,7 @@ remembered in the browser's `localStorage`.
   - Since: #228
 
 - CAT-11d: Every HTML page of the built site MUST pass the checks of CAT-8a,
-  CAT-11 to CAT-11c, CAT-11p, CAT-11q to CAT-11w, CAT-11y, CAT-11z and CAT-67k, in
+  CAT-11 to CAT-11c, CAT-11p, CAT-11q to CAT-11w, CAT-11y, CAT-11z, CAT-67k and CAT-83b, in
   `catalog-tests` and `seo-guard` (CI-5) on the fixture build and in the
   release before the site is deployed. A failure MUST stop the deploy, so
   the previous site stays live.
@@ -2155,7 +2267,8 @@ Related: CAT-15, CAT-30, CON-2.
 
   A guide is maintained. It carries `lastmod` (CAT-11g) and no `date`, and
   a change in a tool it covers changes its text. A post stays as it was on
-  its date, and its `lastmod` marks corrections only (CAT-36a). Which one
+  its date, and its `lastmod` marks a later change of its text (CAT-36a,
+  CAT-83a). Which one
   an article is follows from its text, not from its title. A comparison
   measured once is still a comparison: readers come to it from a search
   for the comparison, and a result that no longer holds misleads them for
@@ -2265,11 +2378,12 @@ Related: CAT-15, CAT-30, CON-2.
   copies text, so a "#" in the markup ended up after every imported
   heading (checked 2026-10-17).
 
-  The update date comes from `lastmod` in the front matter, not from git,
-  so a typo fix does not make a post look new. A post dated in the future
-  stays out of the build until the first scheduled release run on or
-  after that date (CAT-36h), which schedules posts without another
-  mechanism. A queued
+  The update date comes from `lastmod` in the front matter. Every change
+  to the text of a published post sets it (CAT-83a), a typo fix too, so
+  the byline, the structured data and the sitemap say the same.
+  A post dated in the future stays out of the build until the first
+  scheduled release run on or after that date (CAT-36h), which schedules
+  posts without another mechanism. A queued
   article post is dated on the first day after the newest post that is
   not a Monday and has no post yet, so the blog gains one post a day;
   Mondays belong to the release posts (CAT-36b).

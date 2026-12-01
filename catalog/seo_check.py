@@ -1,4 +1,4 @@
-"""Check every HTML page of a built catalog site against CAT-8a, CAT-11 to CAT-11c, CAT-11p to CAT-11w, CAT-11y, CAT-11z and CAT-67k (CAT-11d).
+"""Check every HTML page of a built catalog site against CAT-8a, CAT-11 to CAT-11c, CAT-11p to CAT-11w, CAT-11y, CAT-11z, CAT-67k and CAT-83b (CAT-11d).
 
 Usage: seo_check.py <site dir> [--fixture]
 Thresholds and per-page rules come from seo_rules.json next to this file, so a checker always runs with the rules of
@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sys
+from datetime import UTC, datetime, timedelta
 from html import unescape
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, unquote, urljoin, urlsplit
@@ -136,6 +137,54 @@ def csp_sources(csp, directive):
         if name == directive:
             return sources
     return None
+
+
+def when(stamp):
+    """A W3C date or date and time as an aware datetime, None for anything else."""
+    try:
+        found = datetime.fromisoformat(stamp)
+    except (TypeError, ValueError):
+        return None
+    return found if found.tzinfo else found.replace(tzinfo=UTC)
+
+
+def published_floors(site, pages):
+    """CAT-83b: page -> the newest published time the site's catalog.json has for what the page shows."""
+    with open(os.path.join(site, "catalog.json"), encoding="utf-8") as f:
+        catalog = json.load(f)
+    floors = {}
+    for kind in ("generators", "recipes"):
+        for entry in catalog.get(kind) or []:
+            path = f"{kind}/{entry['name']}/index.html"
+            times = [t for t in (when(v.get("published")) for v in entry["versions"]) if t]
+            if path in pages and times:  # a recipe in the index may have no page yet
+                floors[path] = max(times)
+                floors[f"{kind}/index.html"] = max(floors[path], floors.get(f"{kind}/index.html", floors[path]))
+    return floors
+
+
+def lastmod_findings(path, page, lastmod, floor, rules):
+    """CAT-83b: what is wrong with a sitemap entry's lastmod."""
+    found = when(lastmod)
+    if not lastmod:
+        cards = page.card_links and re.fullmatch(rules["required_with_cards"], path)
+        if cards or any(re.fullmatch(p, path) for p in rules["required"]):
+            yield "no lastmod in sitemap.xml"
+    elif any(re.fullmatch(p, path) for p in rules["undated"]):
+        yield f"lastmod {lastmod} on a page that nothing dates"
+    elif found is None:
+        yield f"lastmod {lastmod} is no W3C date"
+    elif found > datetime.now(UTC) + timedelta(days=1):
+        yield f"lastmod {lastmod} is in the future"
+    elif floor and found < floor:
+        yield f"lastmod {lastmod} is older than the version published at {floor.isoformat()}"
+    try:
+        modified = [n.get("dateModified") for n in ld_nodes(page.ld) if n.get("@type") == "TechArticle"]
+    except (ValueError, AttributeError, TypeError):
+        return  # CAT-11t reports it
+    for day in modified:
+        if day != lastmod[:10]:
+            yield f"TechArticle dateModified {day} is not the day of the sitemap's lastmod {lastmod or 'none'}"
 
 
 def check(site, rules=None, fixture=False):
@@ -286,7 +335,15 @@ def check(site, rules=None, fixture=False):
             out.append(f"CAT-67k: index.html: Selected guides does not link {guide}")
     try:
         with open(os.path.join(site, "sitemap.xml"), encoding="utf-8") as f:
-            locs = sorted({unescape(loc) for loc in re.findall(r"<loc>\s*([^<]*?)\s*</loc>", f.read())})
+            xml = f.read()
+        locs = sorted({unescape(loc) for loc in re.findall(r"<loc>\s*([^<]*?)\s*</loc>", xml)})
+        lastmods = {unescape(loc): lastmod for loc, lastmod in
+                    re.findall(r"<loc>\s*([^<]*?)\s*</loc>(?:\s*<lastmod>\s*([^<]*?)\s*</lastmod>)?", xml)}
+        try:
+            floors = published_floors(site, pages)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            floors = {}
+            out.append(f"CAT-83b: catalog.json: not read: {e}")
         for path, page in sorted(pages.items()):
             if re.fullmatch(r"generators/[^/]+/index\.html", path) and page.canonical not in locs:
                 out.append(f"CAT-11: {path}: not in sitemap.xml")
@@ -309,6 +366,8 @@ def check(site, rules=None, fixture=False):
                     found(f"path segment {segment} is not a slug")
             if path != "index.html" and path not in linked:
                 found("no other page links it")
+            for message in lastmod_findings(path, page, lastmods[loc], floors.get(path), rules["lastmod"]):
+                out.append(f"CAT-83b: {path}: {message}")
     except FileNotFoundError:
         out.append("CAT-11: sitemap.xml: missing")
     sitemap = urljoin(home.canonical or "", "sitemap.xml")

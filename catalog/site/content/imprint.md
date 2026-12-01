@@ -2,6 +2,7 @@
 title: Imprint
 layout: prose
 description: Imprint (Impressum) of kadet-hub, a community catalog of Kapitan generators run without payment by a private person in Germany.
+lastmod: 2026-11-28
 ---
 
 ## Angaben gemäß § 5 DDG und § 18 MStV

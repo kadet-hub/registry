@@ -263,7 +263,10 @@ cover none of the changed files.
 - CI-5: The `seo-guard` job MUST run on every pull request, build the
   fixture site of the pull request (CAT-11d) and check it with
   `catalog/seo_check.py` and `catalog/seo_rules.json` as the pull
-  request's base commit has them, then with the pull request's own pair.
+  request's base commit has them, then with the pull request's own pair. It MUST also run the changed-page
+  check of CAT-83a, `catalog/lastmod_check.py` with the rules, in the
+  same order, over the full history it checks out. While the base commit
+  has no `catalog/lastmod_check.py`, only the pull request's own runs.
 
   The rules protect content as well as markup: the answer-first guides
   (CAT-11p), the selected guides of the start page (CAT-67k) and the
@@ -662,7 +665,7 @@ None.
 | `.github/workflows/selftest.yml` | `gate-selftest`, on maintainer pull requests |
 | `.github/workflows/{consumer-selftest,catalog-tests,release-tests}.yml` | CI-1: `consumer-selftest`, `catalog-tests`, `release-tests` |
 | `.github/workflows/code-lint.yml`, `ruff.toml` | CI-3 |
-| `.github/workflows/seo-guard.yml`, `catalog/seo_check.py`, `catalog/seo_rules.json` | CI-5, CAT-11d: the SEO checker and its rules |
+| `.github/workflows/seo-guard.yml`, `catalog/seo_check.py`, `catalog/lastmod_check.py`, `catalog/seo_rules.json` | CI-5, CAT-11d, CAT-83a, CAT-83b: the SEO and lastmod checkers and their rules |
 | `concurrency` of every workflow that runs on pull request commits | CI-4 |
 | `.github/workflows/release.yml` | PUB-1 to PUB-16, GI-8, CAT-1, CAT-7, CAT-14, CAT-27, CAT-33, CAT-39c, index and catalog |
 | `release/` | PUB-1, PUB-4, PUB-5, PUB-9 to PUB-16: `build.py`, `build-all`, `verify-published`, `tree.py`, `index.py`, `output-diff`, `mirror-image`, `publish-sandbox` |
