@@ -1,0 +1,29 @@
+{{- /* CAT-83: when the page's content last changed, as the sitemap writes it; "" where nothing dates it. */ -}}
+{{- $c := site.Data.catalog -}}
+{{- $dates := slice -}}
+{{- $pages := slice -}}
+{{- if not .IsHome -}}{{/* Hugo gives the start page the newest date of any page */}}
+  {{- if not .Lastmod.IsZero }}{{ $dates = $dates | append (.Lastmod.Format "2006-01-02T15:04:05-07:00") }}{{ end -}}
+  {{- $name := .Params.generator -}}
+  {{- if $name }}{{ range where $c.generators "name" $name }}{{ $dates = $dates | append .lastmod }}{{ end }}{{ end -}}
+  {{- if and (eq .Section "recipes") (eq .Kind "page") -}}
+    {{- range where $c.recipes "name" .File.ContentBaseName }}{{ $dates = $dates | append .lastmod }}{{ end -}}
+  {{- end -}}
+  {{- $layout := .Layout -}}
+  {{- if in (slice "generators" "compatibility" "kinds") $layout }}{{ $dates = $dates | append $c.dates.generators -}}
+  {{- else if eq $layout "kind" }}{{ $dates = $dates | append (index $c.dates.kinds .Params.group .Params.kindkey) -}}
+  {{- else if eq $layout "tag" }}{{ $dates = $dates | append (index $c.dates.tags .Params.tag | default $c.dates.tags_file) -}}
+  {{- else if eq $layout "tags" }}{{ $dates = $dates | append $c.dates.tags_file -}}
+  {{- else if in (slice "recipes" "guides" "blog") $layout }}{{ $pages = where site.RegularPages "Section" $layout -}}
+  {{- else if eq $layout "stacks" }}{{ $pages = where (where site.RegularPages "Section" "blog") "Params.stack" "!=" nil -}}
+  {{- end -}}
+{{- end -}}
+{{- range $pages }}{{ $dates = $dates | append (partial "lastmod.html" .) }}{{ end -}}
+{{- $newest := "" -}}
+{{- range $dates -}}
+  {{- if . -}}
+    {{- if or (not $newest) ((time.AsTime .).After (time.AsTime $newest)) }}{{ $newest = . }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- with $newest }}{{ $newest = (time.AsTime .).UTC.Format "2006-01-02T15:04:05-07:00" }}{{ end -}}
+{{- return $newest -}}

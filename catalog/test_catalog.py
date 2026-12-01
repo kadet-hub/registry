@@ -1,6 +1,9 @@
+import contextlib
+import copy
 import glob
 import gzip
 import hashlib
+import io
 import itertools
 import json
 import os
@@ -18,6 +21,7 @@ import unittest.mock
 import urllib.parse
 import xml.etree.ElementTree as ET
 import zlib
+from datetime import UTC, datetime
 from html import unescape as _unescape
 from typing import ClassVar
 
@@ -27,6 +31,7 @@ sys.path.insert(0, HERE)
 import seo_check
 from view import (
     README_MAX,
+    git_dates,
     grade,
     readme,
     registry_page,
@@ -2024,7 +2029,7 @@ class Site(unittest.TestCase):
 
     def test_blog_post_page(self):  # CAT-36a
         post = self.page("blog", "kapitan-generators-as-supply-chain-artifacts")
-        self.assertRegex(post, r'<p class="byline">By <a href="https://github.com/[^"]+">kadet-hub maintainers</a> · Published <time datetime="2026-10-17">17 October 2026</time> · \d+ min read</p>')
+        self.assertRegex(post, r'<p class="byline">By <a href="https://github.com/[^"]+">kadet-hub maintainers</a> · Published <time datetime="2026-10-17">17 October 2026</time> · Updated <time datetime="\d{4}-\d{2}-\d{2}">\d+ \w+ \d{4}</time> · \d+ min read</p>')
         self.assertIn('<meta property="og:type" content="article">', post)
         ld = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', post, re.DOTALL)]
         self.assertEqual([(b["@type"], b["datePublished"], b["author"]["@type"]) for b in ld], [("BlogPosting", "2026-10-17T00:00:00Z", "Organization")])
@@ -2607,6 +2612,30 @@ class Site(unittest.TestCase):
         ld = re.search(r'<script type="application/ld\+json">(.*?)</script>', self.page("generators", "demo"), re.DOTALL).group(1)
         self.assertNotIn("<", ld)
         self.assertEqual(json.loads(ld)["description"], "<script>alert(1)</script>")
+
+    def test_generator_titles_name_the_output(self):  # CAT-11: the output its tags vouch for, shortened to stay within 65
+        long = "long-" + "n" * 34  # the 39 characters REG-2 allows
+        tags = {"cloudnative-pg": ("kubernetes", "operators"), "opentelemetry-operator": ("kubernetes",), long: ("kubernetes",),
+                "terraform-aws": ("terraform",), "ab": (), "kind": ("kubernetes", "clusters"), "kubernetes": ("kubernetes",),
+                "eks": ("kubernetes", "terraform"), "kubernetes-tf": ("kubernetes", "terraform")}
+        with tempfile.TemporaryDirectory() as tmp:
+            # 1.7.0: the test recipes link kubernetes/#v1.7.0 (CAT-11q)
+            out = build({"serial": 1, "generators": {n: {"1.7.0": record("a", tags=t)} for n, t in tags.items()}}, tmp)
+            result = subprocess.run([sys.executable, "-I", SEO_CHECK, out, "--fixture"], capture_output=True, text=True, check=False)
+            found = {}
+            for name in tags:
+                with open(os.path.join(out, "generators", name, "index.html"), encoding="utf-8") as f:
+                    found[name] = _unescape(re.search(r"<title>([^<]*)</title>", f.read()).group(1))
+        self.assertEqual((result.returncode, result.stdout), (0, ""))  # CAT-11d
+        self.assertEqual(found, {"cloudnative-pg": "cloudnative-pg Kubernetes manifests from a Kapitan generator",
+                                 "opentelemetry-operator": "opentelemetry-operator Kubernetes manifests from Kapitan",
+                                 long: f"{long} · Kapitan generator",
+                                 "terraform-aws": "terraform-aws Terraform JSON from a Kapitan generator",
+                                 "ab": "ab · Kapitan generator · kadet-hub",
+                                 "kind": "kind cluster config from a Kapitan generator",  # a cluster, not workloads
+                                 "kubernetes": "kubernetes manifests from a Kapitan generator",  # not "kubernetes Kubernetes"
+                                 "eks": "eks Kubernetes manifests and Terraform JSON from Kapitan",  # both outputs, not the first
+                                 "kubernetes-tf": "kubernetes-tf manifests and Terraform JSON from Kapitan"})
 
     def test_generator_descriptions_padded_and_cut(self):  # CAT-11: any description the manifest schema allows, 1 to 300 characters
         descriptions = {"one": "x", "short": "Renders a ConfigMap for an app with its labels and one key per value of the inventory, in one file.",
@@ -3926,6 +3955,7 @@ def stack_build(tmp, posts, *args):
     index = dict(LISTED_INDEX, generators=dict(LISTED_INDEX["generators"], old=INDEX["generators"]["old"]))
     with open(os.path.join(site, "data", "catalog.json"), "w", encoding="utf-8") as f:
         json.dump(view(index, OWNER, lambda _: None), f)
+    shutil.copy(os.path.join(site, "data", "catalog.json"), os.path.join(site, "static", "catalog.json"))  # as catalog/build does
     out = os.path.join(tmp, "out")
     return out, subprocess.run(["hugo", "--logLevel", "error", "--source", site, "--destination", out, *args], capture_output=True, text=True, check=False)
 
@@ -4383,7 +4413,8 @@ class ReleaseDigest(unittest.TestCase):  # CAT-36b
             with open(os.path.join(out, "blog", "releases-2026-10-26", "index.md"), encoding="utf-8") as f:
                 plain = f.read()
             seo = subprocess.run([sys.executable, "-I", SEO_CHECK, out, "--fixture"], capture_output=True, text=True, check=False)
-        self.assertEqual(seo.returncode, 0, seo.stdout)  # CAT-11b: headings do not skip a level
+        # CAT-11b: headings do not skip a level. CAT-83b reports the fixture's versions of 2099, which only HUGO_BUILDFUTURE shows.
+        self.assertEqual([line for line in seo.stdout.splitlines() if not line.startswith("CAT-83b")], [])
         self.assertIn("| [demo](/generators/demo/) | 1.1.0, 1.2.0 | [CHANGELOG](", md)  # the line stays
         self.assertIn("\n## demo\n\n### demo 1.2.0\n\n#### Fixed\n\n- fix <script>alert(8)</script> one,", md)
         self.assertIn("\n### demo 1.1.0\n\n```yaml\n## not a heading\n```\n- change 0\n", md)
@@ -4465,6 +4496,245 @@ else:
         self.assertEqual((result, created), ({}, []))
         self.assertIn('no "Generators" discussion category', err)
 
+
+
+# CAT-83a: a page that CAT-11g names, before the pull request.
+PAGE = "---\ntitle: A guide\ndescription: What it says.\nlastmod: 2026-01-01\nselected: false\n---\n\nText with a tpyo.\n"
+
+
+class LastmodCheck(unittest.TestCase):  # CAT-83a
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.repo = self.tmp.name
+        self.git("init", "-q", "-b", "main")
+        for path in ("guides/a.md", "guides/moved.md", "guides/gone.md", "generators.md"):
+            self.put(path, PAGE)
+        self.commit("2026-01-01")
+        self.base = self.git("rev-parse", "HEAD").strip()
+        self.git("checkout", "-q", "-b", "change")
+
+    def git(self, *args, day="2026-01-01"):
+        env = dict(os.environ, GIT_AUTHOR_DATE=f"{day}T12:00:00Z", GIT_COMMITTER_DATE=f"{day}T12:00:00Z", GIT_CONFIG_GLOBAL=os.devnull,
+                   GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.org", GIT_COMMITTER_NAME="t",
+                   GIT_COMMITTER_EMAIL="t@example.org")
+        return subprocess.run(["git", *args], cwd=self.repo, env=env, check=True, capture_output=True, text=True).stdout
+
+    def put(self, path, text):
+        full = os.path.join(self.repo, "catalog", "site", "content", path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def commit(self, day):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "change", day=day)
+
+    def findings(self):
+        result = subprocess.run([sys.executable, "-I", os.path.join(HERE, "lastmod_check.py"), self.base], cwd=self.repo,
+                                capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 1 if result.stdout else 0, result.stderr)
+        return [line.split(": ", 2)[1].removeprefix("catalog/site/content/") for line in result.stdout.splitlines()]
+
+    def test_text_changes_need_a_new_date(self):
+        for name, new in (("typo", PAGE.replace("tpyo", "typo")), ("title", PAGE.replace("A guide", "The guide")),
+                          ("description", PAGE.replace("What it says.", "What it now says.")),
+                          ("new front matter", PAGE.replace("lastmod:", "terms:\n- name: x\nlastmod:"))):
+            with self.subTest(name):
+                self.git("reset", "-q", "--hard", self.base)
+                self.put("guides/a.md", new)
+                self.commit("2026-03-05")
+                self.assertEqual(self.findings(), ["guides/a.md"])
+                self.put("guides/a.md", new.replace("lastmod: 2026-01-01", "lastmod: 2026-03-05"))
+                self.commit("2026-03-05")
+                self.assertEqual(self.findings(), [])
+
+    def test_the_date_must_reach_the_newest_commit(self):
+        self.put("guides/a.md", PAGE.replace("tpyo", "typo").replace("2026-01-01", "2026-03-04"))
+        self.commit("2026-03-05")
+        self.assertEqual(self.findings(), ["guides/a.md"])
+
+    def test_changes_that_are_no_text(self):
+        self.put("guides/a.md", PAGE.replace("selected: false", "selected: true\ntopics:\n- ci\ntools: [Helm]\naliases: [/x/]"))
+        self.put("generators.md", PAGE.replace("tpyo", "typo"))  # no page the rules name
+        os.rename(os.path.join(self.repo, "catalog/site/content/guides/moved.md"), os.path.join(self.repo, "catalog/site/content/guides/renamed.md"))
+        os.remove(os.path.join(self.repo, "catalog/site/content/guides/gone.md"))
+        self.commit("2026-03-05")
+        self.assertEqual(self.findings(), [])
+
+    def test_new_pages_renames_with_edits_and_queued_posts(self):
+        self.put("recipes/new.md", PAGE.replace("lastmod: 2026-01-01\n", ""))
+        self.put("blog/queued.md", "---\ntitle: Queued\ndate: 2026-04-01\n---\n\nLater.\n")
+        self.put("blog/old.md", "---\ntitle: Old\ndate: 2026-02-01\n---\n\nBackdated.\n")
+        os.remove(os.path.join(self.repo, "catalog/site/content/guides/moved.md"))
+        self.put("guides/renamed.md", PAGE.replace("tpyo", "typo"))
+        self.commit("2026-03-05")
+        self.assertEqual(sorted(self.findings()), ["blog/old.md", "guides/renamed.md", "recipes/new.md"])
+
+    def test_the_author_date_counts_after_a_rebase(self):
+        self.put("guides/a.md", PAGE.replace("tpyo", "typo").replace("2026-01-01", "2026-03-05"))
+        self.commit("2026-03-05")
+        self.git("commit", "-q", "--amend", "--no-edit", day="2026-06-01")  # a new committer date, the same author date
+        self.assertEqual(self.findings(), [])
+
+
+def tags_file_day():
+    """The sitemap form of the commit of policy/tags.yaml, "" in a shallow clone, as CI's checkout is."""
+    with contextlib.redirect_stdout(io.StringIO()):
+        return (git_dates(os.path.join(HERE, ".."))("policy/tags.yaml") or "").replace("Z", "+00:00")
+
+
+class LastmodRules(unittest.TestCase):  # CAT-83, CAT-83b
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out = site_fixture(cls.tmp.name)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def sitemap(self, out=None):
+        with open(os.path.join(out or self.out, "sitemap.xml"), encoding="utf-8") as f:
+            xml = f.read()
+        return xml, {loc.removeprefix("https://kadet-hub.org/"): day for loc, day in
+                     re.findall(r"<loc>(.*?)</loc>(?:\s*<lastmod>(.*?)</lastmod>)?", xml)}
+
+    def test_view_dates(self):
+        def at(d, day, **kw):
+            return dict(record(d, **{k: v for k, v in kw.items() if k in ("yanked", "tags")}), published=f"2026-{day}T00:00:00Z",
+                        kinds=kw.get("kinds", []))
+        cm = [{"group": "", "version": "v1", "kind": "ConfigMap"}]
+        index = {"generators": {"a": {"1.0.0": at("a", "01-01", tags=("helm", "ci"), kinds=cm), "1.1.0": at("b", "02-01", tags=("helm",))},
+                                "b": {"1.0.0": at("c", "01-15", yanked="broken")},
+                                "c": {"1.0.0": at("d", "01-10")}},
+                 "recipes": {"r": {"1.0.0": dict(at("e", "01-20"), generators=[{"name": "b", "version": "1.0.0"}])},
+                             "s": {"1.0.0": dict(at("f", "01-20"), generators=[{"name": "a", "version": "1.0.0"}])}}}
+        asked = []
+
+        def changed(path):
+            asked.append(path)
+            return {"generators/b.yaml": "2026-05-01T10:00:00Z", "policy/tags.yaml": "2026-01-02T00:00:00Z"}.get(path)
+        v = view(index, OWNER, lambda _: None, changed=changed)
+        self.assertEqual({g["name"]: g["lastmod"] for g in v["generators"]},
+                         {"a": "2026-02-01T00:00:00Z", "b": "2026-05-01T10:00:00Z", "c": "2026-01-10T00:00:00Z"})
+        # a recipe moves when a generator it pins is yanked
+        self.assertEqual({r["name"]: r["lastmod"] for r in v["recipes"]}, {"r": "2026-05-01T10:00:00Z", "s": "2026-01-20T00:00:00Z"})
+        self.assertEqual(v["dates"]["generators"], "2026-05-01T10:00:00Z")
+        self.assertEqual(v["dates"]["tags"]["ci"], "2026-02-01T00:00:00Z")  # the version that dropped the tag moves its page
+        self.assertEqual(v["dates"]["kinds"]["core"]["configmap"], "2026-02-01T00:00:00Z")  # and the one that dropped the kind
+        self.assertEqual(v["dates"]["tags_file"], "2026-01-02T00:00:00Z")
+        # the history dates only what is yanked or has an advisory
+        self.assertEqual(sorted(set(asked)), ["generators/b.yaml", "policy/tags.yaml"])
+
+    def test_git_dates_need_the_full_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="t",
+                       GIT_AUTHOR_EMAIL="t@example.org", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.org")
+
+            def git(*args, day="2026-01-01T00:00:00Z"):
+                subprocess.run(["git", *args], env=dict(env, GIT_COMMITTER_DATE=day), check=True, capture_output=True)
+            git("init", "-q", repo)
+            for name, day in (("entry", "2026-02-03T23:30:00-02:00"), ("other", "2026-03-04T00:00:00Z")):
+                with open(os.path.join(repo, name), "w", encoding="utf-8") as f:
+                    f.write(name)
+                git("-C", repo, "add", name)
+                git("-C", repo, "commit", "-q", "-m", name, day=day)
+            os.remove(os.path.join(repo, "other"))
+            git("-C", repo, "commit", "-q", "-a", "-m", "gone", day="2026-04-05T00:00:00Z")
+            shallow = os.path.join(tmp, "shallow")
+            git("clone", "-q", "--depth", "1", f"file://{repo}", shallow)
+            full = git_dates(repo)
+            self.assertEqual((full("entry"), full("other"), full("never")), ("2026-02-04T01:30:00Z", "2026-04-05T00:00:00Z", None))
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertIsNone(git_dates(shallow)("entry"))
+            self.assertIn("::warning::no full git history", out.getvalue())
+
+    def test_content_pages_carry_their_dates(self):
+        _, found = self.sitemap()
+        for name in ("about", "glossary", "imprint", "privacy", "quickstart"):
+            day = re.search(r"^lastmod: (\d{4}-\d{2}-\d{2})$", read(SITE, "content", name + ".md"), re.MULTILINE)
+            self.assertEqual(found[f"{name}/"], f"{day.group(1)}T00:00:00+00:00", name)
+
+    def test_sitemap_dates(self):
+        xml, found = self.sitemap()
+        self.assertNotIn("changefreq", xml)
+        # demo's versions were published 2026-10-09, plain's 2026-09-30
+        self.assertEqual(found["generators/demo/"], "2026-10-09T05:34:57+00:00")
+        self.assertEqual(found["generators/plain/"], "2026-09-30T23:59:59+00:00")
+        for path in ("generators/", "compatibility/", "kinds/"):
+            self.assertEqual(found[path], "2026-10-09T05:34:57+00:00", path)
+        self.assertEqual(found["tags/helm/"], max("2026-10-09T05:34:57+00:00", tags_file_day()))
+        self.assertEqual(found["tags/"], tags_file_day())
+        for path in ("", "security/", "popularity/", "stats/", "wanted/", "playground/"):
+            self.assertEqual(found[path], "", path)
+        days = [found[p] for p in found if re.fullmatch("guides/[^/]+/", p)]
+        self.assertEqual(found["guides/"], max(days))
+        with tempfile.TemporaryDirectory() as tmp:  # a second build of the same sources
+            self.assertEqual(self.sitemap(site_fixture(tmp))[0], xml)
+
+    def test_checker_reports_missing_wrong_and_stale_dates(self):
+        self.assertEqual(seo_check.check(self.out, fixture=True), [])
+        with tempfile.TemporaryDirectory() as tmp:
+            out = shutil.copytree(self.out, os.path.join(tmp, "out"))
+            xml = self.sitemap(out)[0]
+
+            def entry(path, day):
+                nonlocal xml
+                old = re.search(rf"<loc>https://kadet-hub.org/{re.escape(path)}</loc>(\s*<lastmod>.*?</lastmod>)?", xml)
+                self.assertTrue(old, path)
+                new = f"<loc>https://kadet-hub.org/{path}</loc>" + (f"<lastmod>{day}</lastmod>" if day else "")
+                xml = xml.replace(old.group(), new)
+            for path, day in (("guides/verify-oci/", ""), ("generators/", ""), ("tags/helm/", ""), ("kinds/", ""),
+                              ("stats/", "2026-10-09"), ("about/", "soon"), ("privacy/", "2999-01-01"),
+                              ("generators/demo/", "2026-10-09T05:34:56+00:00"), ("quickstart/", "2026-01-01")):
+                entry(path, day)
+            with open(os.path.join(out, "sitemap.xml"), "w", encoding="utf-8") as f:
+                f.write(xml)
+            lines = [line for line in seo_check.check(out, fixture=True) if line.startswith("CAT-83b")]
+            os.remove(os.path.join(out, "catalog.json"))
+            without = seo_check.check(out, fixture=True)
+        quickstart = re.search(r"^lastmod: (\S+)$", read(SITE, "content", "quickstart.md"), re.MULTILINE).group(1)
+        guide = re.search(r"^lastmod: (\S+)$", read(SITE, "content", "guides", "verify-oci.md"), re.MULTILINE).group(1)
+        self.assertEqual(sorted(lines), sorted([
+            "CAT-83b: about/index.html: lastmod soon is no W3C date",
+            "CAT-83b: generators/index.html: no lastmod in sitemap.xml",
+            "CAT-83b: generators/demo/index.html: lastmod 2026-10-09T05:34:56+00:00 is older than the version published at 2026-10-09T05:34:57+00:00",
+            "CAT-83b: guides/verify-oci/index.html: no lastmod in sitemap.xml",
+            f"CAT-83b: guides/verify-oci/index.html: TechArticle dateModified {guide} is not the day of the sitemap's lastmod none",
+            "CAT-83b: kinds/index.html: no lastmod in sitemap.xml",
+            "CAT-83b: privacy/index.html: lastmod 2999-01-01 is in the future",
+            f"CAT-83b: quickstart/index.html: TechArticle dateModified {quickstart} is not the day of the sitemap's lastmod 2026-01-01",
+            "CAT-83b: stats/index.html: lastmod 2026-10-09 on a page that nothing dates",
+            "CAT-83b: tags/helm/index.html: no lastmod in sitemap.xml",
+        ]))
+        self.assertTrue([line for line in without if line.startswith("CAT-83b: catalog.json: not read:")])
+
+    def test_a_tag_without_generators_and_a_recipe_without_a_page_pass(self):
+        """CAT-83b: what real index data can hold stops no deploy, also in a shallow clone without git dates."""
+        index = {"serial": 1, "generators": {"demo": {"1.0.0": record("a", tags=("helm",))},
+                                             "gone": {"1.0.0": record("b", yanked="entry removed", tags=("ci",))}},
+                 "recipes": {"no-page-yet": {"1.0.0": dict(record("c"), generators=[])}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            out = build(index, tmp)
+            _, found = self.sitemap(out)
+            self.assertEqual([line for line in seo_check.check(out, fixture=True) if line.startswith("CAT-83b")], [])
+        self.assertEqual(found["tags/database/"], tags_file_day())  # no generator has had the tag
+
+    def test_kind_and_recipe_pages_follow_the_published_time(self):
+        now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")  # after every front matter date
+        day = now.replace("Z", "+00:00")
+        index = copy.deepcopy(LISTED_INDEX)
+        index["recipes"]["cert-manager"]["1.1.0"]["published"] = now
+        cm = [{"group": "", "version": "v1", "kind": "ConfigMap"}]
+        index["generators"].update({"one": {"1.0.0": dict(record("a"), kinds=cm)},
+                                    "two": {"1.0.0": dict(record("b"), kinds=cm, published=now)}})
+        with tempfile.TemporaryDirectory() as tmp:
+            out = build(index, tmp, recipe_layers(os.path.join(tmp, "artifacts")))
+            _, found = self.sitemap(out)
+        for path in ("kinds/core/configmap/", "generators/two/", "generators/", "recipes/cert-manager/", "recipes/"):
+            self.assertEqual(found[path], day, path)
 
 
 class Schedule(unittest.TestCase):

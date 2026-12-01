@@ -21,6 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # CAT-83a reads the pull request's commits, CAT-83 the git dates
           persist-credentials: false
 
       - uses: ./.github/actions/setup-hugo # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
@@ -32,7 +33,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git fetch --no-tags origin "$BASE_SHA" # no --depth: it would make the clone shallow
           mkdir -- "$RUNNER_TEMP/base"
           git show "$BASE_SHA:catalog/seo_check.py" >"$RUNNER_TEMP/base/seo_check.py"
           if git cat-file -e "$BASE_SHA:catalog/seo_rules.json"; then
@@ -47,3 +48,16 @@ jobs:
 
       - name: Check with this pull request's checker and rules
         run: python3 -I catalog/seo_check.py "$RUNNER_TEMP/fixture/out" --fixture
+
+      - name: Changed pages raise their lastmod (CAT-83a)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # HEAD is the merge commit of the base branch and the pull request, so HEAD^1..HEAD is the pull request alone.
+          if git cat-file -e "$BASE_SHA:catalog/lastmod_check.py"; then
+            git show "$BASE_SHA:catalog/lastmod_check.py" >"$RUNNER_TEMP/base/lastmod_check.py"
+            python3 -I "$RUNNER_TEMP/base/lastmod_check.py" 'HEAD^1'
+          else
+            echo "::notice::The base commit has no catalog/lastmod_check.py; only this pull request's own runs."
+          fi
+          python3 -I catalog/lastmod_check.py 'HEAD^1'

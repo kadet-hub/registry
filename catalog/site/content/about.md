@@ -2,6 +2,7 @@
 title: How the kadet-hub guides are tested
 layout: prose
 description: Who writes the kadet-hub guides and how their claims are tested, from the CI of the example code to the checks the catalog runs on every guide.
+lastmod: 2026-11-29
 spot: guide
 ---
 
