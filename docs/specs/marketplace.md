@@ -172,8 +172,8 @@ cover none of the changed files.
 
 - CI-1: Each pull request test job MUST run exactly when the change
   touches one of its inputs below, and MUST NOT run otherwise; the
-  required `gate` check runs on every pull request (GI-1), and so does
-  `seo-guard` (CI-5).
+  required `gate` check runs on every pull request (GI-1), and so do
+  `seo-guard` (CI-5) and `seo-gate` (CI-5a).
 
   The inputs are the job's own files plus every file outside them that
   its scripts call or read, taken from the scripts themselves. A script
@@ -206,7 +206,7 @@ cover none of the changed files.
   `README.md`, `CONTRIBUTING.md`, `SECURITY.md` and `TERMS.md` at the
   repository root, `renovate.json`, `ruff.toml`, issue and pull
   request templates, `CODEOWNERS`, the rulesets `.github/ruleset*.json`,
-  the test-only workflows of CI-1 and CI-5, the `scorecard`, `codeql` and `fuzz`
+  the test-only workflows of CI-1, CI-5 and CI-5a, the `scorecard`, `codeql` and `fuzz`
   workflows and `.clusterfuzzlite/` (GI-12 to GI-14).
 
   This list ignores paths instead of listing them, so a new file a release
@@ -215,7 +215,7 @@ cover none of the changed files.
   on the list: the index job reads it for the release notes (CON-10).
 
   - Test: manual: the release run after the merge of the pull request that introduced this
-  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: #689; `seo-guard.yml`: #735; root Markdown files by name: this change
+  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: #689; `seo-guard.yml`: #735; root Markdown files by name: #723; `seo-gate.yml`: this change
 
 - CI-3: The `code-lint` job MUST run ruff with its default rules on every
   Python file and shellcheck on every shell script of the registry, on
@@ -280,17 +280,16 @@ cover none of the changed files.
   content and is checked against the merged rule. The run with the pull
   request's own pair checks the rules it adds.
 
-  The job is meant to become a required check, with the context
-  `seo-guard` and GitHub Actions (integration ID 15368) as its source,
-  next to `gate` and `renders` in the `main` ruleset. Making it required
-  is a ruleset change outside the pull request that adds it. Four limits
+  The job itself does not become a required check, because of the third
+  limit below. `seo-gate` reports its result as one (CI-5a). Four limits
   remain.
 
   - The job runs the workflow file of the pull request, as every
     `pull_request` workflow does. A pull request that edits
-    `.github/workflows/seo-guard.yml` runs its edited version, which only
-    the code owner review of `.github/` covers (REV-1). A non-maintainer
-    pull request that changes it fails `gate` (GI-2).
+    `.github/workflows/seo-guard.yml` runs its edited version. `seo-gate`
+    fails it (CI-5a), and the code owner review of `.github/` covers it
+    (REV-1). A non-maintainer pull request that changes it fails `gate`
+    (GI-2).
     `pull_request_target` would take the workflow from the base branch,
     but it would build the pull request's content with a token that can
     write, which GI-1 rules out.
@@ -317,6 +316,101 @@ cover none of the changed files.
     `answer_first` entry passed with its own pair and failed with the
     base pair
   - Since: #735
+
+- CI-5a: The `seo-gate` job MUST pass a pull request that changes only
+  entries (`generators/*.yaml`, `recipes/*.yaml`). It MUST pass any
+  other pull request only once the newest run of
+  `.github/workflows/seo-guard.yml` for the pull request's head commit
+  has succeeded, and MUST fail one that changes that file.
+
+  `seo-gate` is the check that can make CI-5 required without holding
+  fork registrations. It runs as a `pull_request_target` workflow, so its
+  file and `gate/seo_gate.py` come from `main` and it needs no approval
+  on a fork. It checks out `main`, runs nothing from the pull request,
+  and reads the pull request, its files and the workflow runs through the
+  API with `contents`, `pull-requests` and `actions` read. A
+  `workflow_run` workflow would start only after `seo-guard` ran, which
+  never happens on a fork, and its check run would belong to the head of
+  `main`, not to the pull request.
+
+  Entries pass at once. The fixture build takes its index from
+  `catalog/test_catalog.py` and reads no entry, so `seo-guard` would give
+  a registration the result of its base commit. A renamed file counts
+  with its old and its new path.
+
+  For any other change the job reads the runs of `seo-guard.yml` for the
+  head commit. A run counts only with the event `pull_request`, the path
+  `.github/workflows/seo-guard.yml` and the pull request's branch in
+  `kadet-hub/registry` as its head. A workflow or check run named
+  `seo-guard` that a pull request adds does not count, and neither does
+  a run on another event, of another branch or of a fork. The newest
+  counting run decides with its latest attempt. While it is queued or
+  running, the job reads it again every 30 seconds. After 20 minutes it
+  fails, and is re-run once `seo-guard` has finished. The 43 completed
+  `seo-guard` runs up to 2026-11-30 took 12 to 105 seconds from creation
+  to their end. Every conclusion other than `success` fails, `cancelled`
+  and `action_required` included. A re-run of `seo-guard` does not
+  start `seo-gate`, so `seo-gate` is re-run by hand after it.
+
+  A failed API read never passes the check. A network error or HTTP 408,
+  429 or 5xx is read again after 5 and then 10 seconds, and the third
+  failure in a row fails the check. Any other HTTP error, 401, 403 and
+  404 included, fails it at once; so does GitHub's rate limit, which
+  answers 403. Every failure ends in one `::error::CI-5a:` line that
+  names the read and the HTTP status, without the response body and
+  without a traceback.
+
+  A change to `.github/workflows/seo-guard.yml` fails, a rename or
+  deletion included, because `seo-guard` then ran the pull request's
+  version (CI-5). The maintainer reviews it as code owner of `.github/`
+  (REV-1), reads the `seo-guard` run of the head commit, and merges
+  through the admin bypass after `neat-bot` approved (REV-4). An update
+  of an action that `seo-guard.yml` pins, such as `actions/checkout`,
+  therefore waits for the maintainer instead of Renovate's own merge
+  (REV-5). A change to `seo-gate.yml` or `gate/seo_gate.py` takes effect
+  only after its merge, and code owner review covers it.
+
+  A fork pull request that changes more than entries fails at once,
+  because its `seo-guard` run waits for an approval (CI-5) and GI-2 fails
+  it in the gate anyway. The job reads the file list before the
+  pull request, and fails when the head has moved on from its commit or
+  the list is shorter than the pull request's `changed_files`. The API
+  lists at most 3,000 files. A new push cancels the run for the older
+  commit (CI-4). A change of the base branch starts neither workflow
+  again; a push, or closing and reopening, does.
+
+  To make it required, the `main` ruleset and `.github/ruleset.json`
+  get `{"context": "seo-gate", "integration_id": 15368}` next to `gate`
+  and `renders` (GI-5, REV-1), in a change outside the pull request that
+  adds the job. Three limits remain.
+
+  - `seo-gate` is as strong as the `seo-guard` run it reads. That run
+    executes the pull request's build and `setup-hugo` before the base
+    commit's checker on the same runner, and that code can change what
+    the later steps run, through `$GITHUB_PATH` or the runner's
+    passwordless `sudo`. Only pull requests from branches of
+    `kadet-hub/registry` get a `seo-guard` run, and only the admin role
+    and Renovate push those (REV-3).
+  - A run does not name its base branch. A run of a second pull request
+    from the same branch and commit into a base whose `seo-guard.yml`
+    differs would count. That base branch also takes a push to
+    `kadet-hub/registry`.
+  - A workflow on a branch of `kadet-hub/registry` can report a check
+    run named `seo-gate` from GitHub Actions on the same commit, as it
+    can for `gate` (GI-5; AC-9 tested a fork only). GitHub documents
+    that required checks evaluate the latest check suite of each
+    workflow. Whether a passing check of another workflow satisfies the
+    requirement while `seo-gate` fails is not documented and not tested.
+    A fork cannot report one: its `pull_request` runs wait for approval,
+    and `pull_request_target` takes the workflow from the base branch. A
+    check from a GitHub App of the registry's own, whose key only a job
+    on `main` holds, would close this. The registry has no such App.
+
+  - Test: `gate/test_seo_gate.py`, run by workflow job `gate-selftest`;
+    manual: `gate/seo_gate.py` run locally against #743 (an entry:
+    passed), #729 (a blog post: passed on its `seo-guard` run) and #735
+    (adds `seo-guard.yml`: failed)
+  - Since: this change; the ruleset entry: not implemented
 
 - AC-1 (SEC-1 to SEC-6): planted samples, one per rule, fail the gate:
   hardcoded token, also with `# gitleaks:allow`, base64-decoded `exec`,
@@ -666,6 +760,7 @@ None.
 | `.github/workflows/{consumer-selftest,catalog-tests,release-tests}.yml` | CI-1: `consumer-selftest`, `catalog-tests`, `release-tests` |
 | `.github/workflows/code-lint.yml`, `ruff.toml` | CI-3 |
 | `.github/workflows/seo-guard.yml`, `catalog/seo_check.py`, `catalog/lastmod_check.py`, `catalog/seo_rules.json` | CI-5, CAT-11d, CAT-83a, CAT-83b: the SEO and lastmod checkers and their rules |
+| `.github/workflows/seo-gate.yml`, `gate/seo_gate.py` | CI-5a: the result of `seo-guard` as a check that fork registrations pass |
 | `concurrency` of every workflow that runs on pull request commits | CI-4 |
 | `.github/workflows/release.yml` | PUB-1 to PUB-16, GI-8, CAT-1, CAT-7, CAT-14, CAT-27, CAT-33, CAT-39c, index and catalog |
 | `release/` | PUB-1, PUB-4, PUB-5, PUB-9 to PUB-16: `build.py`, `build-all`, `verify-published`, `tree.py`, `index.py`, `output-diff`, `mirror-image`, `publish-sandbox` |
