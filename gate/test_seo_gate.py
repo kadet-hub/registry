@@ -1,4 +1,5 @@
 import io
+import subprocess
 import unittest
 import unittest.mock
 from contextlib import redirect_stdout
@@ -29,13 +30,17 @@ def run(n=1, status="completed", conclusion="success", **fields):
 class Api:
     """The API paths seo_gate may read; the runs answer with one snapshot per read, the last one repeated."""
 
-    def __init__(self, files, snapshots=((),), head_repo=REPO, head_sha=SHA, changed=None):
+    def __init__(self, files, snapshots=((),), head_repo=REPO, head_sha=SHA, changed=None, fail=None):
         self.files, self.snapshots, self.paths = files, list(snapshots), []
+        self.fail = {k: list(v) for k, v in (fail or {}).items()}  # "files" | "pr" | "runs": HTTP statuses (None: network) raised first
         self.pr = {"head": {"sha": head_sha, "ref": BRANCH, "repo": head_repo and {"full_name": head_repo}},
                    "changed_files": len(files) if changed is None else changed}
 
     def __call__(self, path, paginate=False):
         self.paths.append(path)
+        what = "files" if "/files" in path else "runs" if "/actions/" in path else "pr"
+        if self.fail.get(what):
+            raise seo_gate.ApiError(self.fail[what].pop(0))
         if path == f"repos/{REPO}/pulls/{PR}/files?per_page=100" and paginate:
             return self.files
         if path == f"repos/{REPO}/pulls/{PR}":
@@ -51,7 +56,7 @@ class Api:
 
 class Clock:
     def __init__(self):
-        self.now, self.sleeps = 0.0, 0
+        self.now, self.sleeps, self.slept = 0.0, 0, []
 
     def __call__(self):
         return self.now
@@ -59,10 +64,11 @@ class Clock:
     def sleep(self, seconds):
         self.now += seconds
         self.sleeps += 1
+        self.slept.append(seconds)
 
 
-def decide(api, env=ENV):
-    clock = Clock()
+def decide(api, env=ENV, clock=None):
+    clock = clock or Clock()
     with redirect_stdout(io.StringIO()):
         state, message = seo_gate.decide(env, api=api, sleep=clock.sleep, clock=clock)
     return state, message, clock.sleeps
@@ -184,6 +190,66 @@ class Decide(unittest.TestCase):
             with unittest.mock.patch.object(seo_gate, "decide", return_value=(state, "m")), redirect_stdout(out):
                 self.assertEqual(seo_gate.main(), code)
             self.assertEqual(out.getvalue(), prefix + "m\n")
+
+
+class Gh(unittest.TestCase):
+    def gh(self, returncode, stdout, stderr=""):
+        done = subprocess.CompletedProcess([], returncode, stdout, stderr)
+        with unittest.mock.patch.object(seo_gate.subprocess, "run", return_value=done):
+            return seo_gate.gh("repos/x/y/pulls/7")
+
+    def test_http_error_carries_the_status_not_the_body(self):
+        with self.assertRaises(seo_gate.ApiError) as e:
+            self.gh(1, '{"message": "Not Found", "token": "ghs_secret"}', "gh: Not Found (HTTP 404)\n")
+        self.assertEqual(e.exception.status, 404)
+        self.assertNotIn("ghs_secret", str(e.exception))
+
+    def test_network_error_has_no_status(self):
+        with self.assertRaises(seo_gate.ApiError) as e:
+            self.gh(1, "", "error connecting to api.github.com\n")
+        self.assertIsNone(e.exception.status)
+
+    def test_unreadable_answer_is_an_api_error(self):
+        with self.assertRaises(seo_gate.ApiError):
+            self.gh(0, "<html>unicorn</html>")
+
+
+class ApiFailures(unittest.TestCase):
+    SITE = (change("catalog/x.py"),)
+
+    def test_transient_then_success_passes(self):
+        for status in (None, 408, 429, 500, 502, 503):
+            for where in ("files", "pr", "runs"):
+                clock = Clock()
+                api = Api(self.SITE, snapshots=([run()],), fail={where: [status, status]})
+                self.assertEqual(decide(api, clock=clock)[0], "pass", (status, where))
+                self.assertEqual(clock.slept, [5, 10], (status, where))
+
+    def test_three_failures_in_a_row_fail(self):
+        for where in ("files", "pr", "runs"):
+            api = Api(self.SITE, snapshots=([run()],), fail={where: [502, None, 503]})
+            state, message, sleeps = decide(api)
+            self.assertEqual(state, "fail", where)
+            self.assertIn("3 times", message)
+            self.assertEqual(sleeps, 2, where)
+
+    def test_non_transient_fails_at_once(self):
+        for status in (400, 401, 403, 404, 422):
+            api = Api(self.SITE, snapshots=([run()],), fail={"files": [status]})
+            state, message, sleeps = decide(api)
+            self.assertEqual((state, sleeps, len(api.paths)), ("fail", 0, 1), status)
+            self.assertIn(f"HTTP {status}", message)
+
+    def test_failures_in_a_row_count_per_read(self):
+        api = Api(self.SITE, snapshots=([], [run()]), fail={"runs": [502, 502]})
+        self.assertEqual(decide(api)[0], "pass")
+
+    def test_main_prints_one_error_line_without_traceback(self):
+        out = io.StringIO()
+        with unittest.mock.patch.object(seo_gate, "decide", side_effect=KeyError("ghs_secret body")), redirect_stdout(out):
+            self.assertEqual(seo_gate.main(), 1)
+        self.assertRegex(out.getvalue(), r"^::error::CI-5a: [^\n]*\n$")
+        self.assertNotIn("ghs_secret", out.getvalue())
 
 
 if __name__ == "__main__":

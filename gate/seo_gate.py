@@ -18,13 +18,46 @@ SEO_GUARD = ".github/workflows/seo-guard.yml"
 ENTRY = re.compile(r"(?:generators|recipes)/[^/]+\.yaml")
 POLL = 30  # seconds between two reads of the runs
 DEADLINE = 20 * 60  # seo-guard stops itself after 10 minutes
+BACKOFF = (5, 10)  # seconds before the second and third try of a read
+TRANSIENT = {None, 408, 429}  # None: no HTTP status, such as a network error; 5xx as well
+
+
+class ApiError(Exception):
+    """A failed API read; carries the HTTP status only, never the response body."""
+
+    def __init__(self, status):
+        super().__init__(f"HTTP {status}" if status else "no HTTP response")
+        self.status = status
 
 
 def gh(path, paginate=False):
     """The JSON of one API path; with paginate, the items of every page."""
     cmd = ["gh", "api", *(["--paginate", "--jq", ".[]"] if paginate else []), path]
-    out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
-    return [json.loads(line) for line in out.splitlines() if line.strip()] if paginate else json.loads(out)
+    done = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if done.returncode:
+        status = re.search(r"\(HTTP (\d{3})\)", done.stderr)
+        raise ApiError(int(status.group(1)) if status else None)
+    try:
+        return [json.loads(line) for line in done.stdout.splitlines() if line.strip()] if paginate else json.loads(done.stdout)
+    except ValueError:
+        raise ApiError(None) from None
+
+
+class Failed(Exception):
+    """A read that ends the check; its text names the read and the HTTP status."""
+
+
+def read(api, sleep, what, path, paginate=False):
+    """api(path), read again after BACKOFF on a transient failure; the third failure in a row ends the check."""
+    for tries, wait in enumerate((*BACKOFF, None), 1):
+        try:
+            return api(path, paginate=True) if paginate else api(path)
+        except ApiError as e:
+            if not (e.status in TRANSIENT or e.status >= 500):
+                raise Failed(f"reading {what} failed with {e}") from None
+            if wait is None:
+                raise Failed(f"reading {what} failed {tries} times, last with {e}") from None
+            sleep(wait)
 
 
 def kind(files):
@@ -51,12 +84,19 @@ def verdict(runs, sha, repo, branch):
 
 
 def decide(env, api=gh, sleep=time.sleep, clock=time.monotonic):
-    """("pass" | "fail", message) for the pull request env names."""
+    """("pass" | "fail", message) for the pull request env names; a failed API read fails."""
+    try:
+        return judge(env, api, sleep, clock)
+    except Failed as e:
+        return "fail", str(e)
+
+
+def judge(env, api, sleep, clock):
     repo, pr, sha = env["REPO"], env["PR"], env["HEAD_SHA"]
     if not (re.fullmatch(r"[0-9a-f]{40}", sha) and pr.isdigit() and re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", repo)):
         return "fail", "REPO, PR or HEAD_SHA is malformed"
-    files = api(f"repos/{repo}/pulls/{pr}/files?per_page=100", paginate=True)
-    info = api(f"repos/{repo}/pulls/{pr}")  # after the files, so a push in between shows as a moved head
+    files = read(api, sleep, "the changed files", f"repos/{repo}/pulls/{pr}/files?per_page=100", paginate=True)
+    info = read(api, sleep, "the pull request", f"repos/{repo}/pulls/{pr}")  # after the files, so a push in between shows as a moved head
     if info["head"]["sha"] != sha:
         return "fail", f"the head moved on from {sha}; the run for the new head decides"
     if len(files) != info["changed_files"]:
@@ -72,7 +112,7 @@ def decide(env, api=gh, sleep=time.sleep, clock=time.monotonic):
     runs = f"repos/{repo}/actions/workflows/seo-guard.yml/runs?head_sha={sha}&event=pull_request&per_page=100"
     end = clock() + DEADLINE
     while True:
-        state, message = verdict(api(runs)["workflow_runs"], sha, repo, info["head"]["ref"])
+        state, message = verdict(read(api, sleep, "the seo-guard runs", runs)["workflow_runs"], sha, repo, info["head"]["ref"])
         if state != "wait":
             return state, message
         if clock() >= end:
@@ -82,7 +122,10 @@ def decide(env, api=gh, sleep=time.sleep, clock=time.monotonic):
 
 
 def main():
-    state, message = decide(os.environ)
+    try:
+        state, message = decide(os.environ)
+    except Exception as e:  # noqa: BLE001 one error line, no traceback that could carry a response body
+        state, message = "fail", f"stopped on {type(e).__name__}"
     print(f"CI-5a: {message}" if state == "pass" else f"::error::CI-5a: {message}")
     return 0 if state == "pass" else 1
 
