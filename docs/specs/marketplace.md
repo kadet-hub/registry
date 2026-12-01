@@ -352,6 +352,14 @@ cover none of the changed files.
   and `action_required` included. A re-run of `seo-guard` does not
   start `seo-gate`, so `seo-gate` is re-run by hand after it.
 
+  A failed API read never passes the check. A network error or HTTP 408,
+  429 or 5xx is read again after 5 and then 10 seconds, and the third
+  failure in a row fails the check. Any other HTTP error, 401, 403 and
+  404 included, fails it at once; so does GitHub's rate limit, which
+  answers 403. Every failure ends in one `::error::CI-5a:` line that
+  names the read and the HTTP status, without the response body and
+  without a traceback.
+
   A change to `.github/workflows/seo-guard.yml` fails, a rename or
   deletion included, because `seo-guard` then ran the pull request's
   version (CI-5). The maintainer reviews it as code owner of `.github/`
