@@ -1,7 +1,8 @@
 ---
 title: "Two generator releases: argocd 1.2.0 and talos 1.5.0"
 date: 2026-12-04
-description: "kadet-hub released two of its Kapitan generators in November: argocd-v1.2.0 on 2026-11-14 [1] and talos-v1.5.0 on 2026-11-22 [2]. The generators are Python modules for Kapitan that render Kubernetes..."
+tools: [ArgoCD, Talos]
+description: "kadet-hub's argocd generator 1.2.0 renders Argo CD 3.6.1, and talos 1.5.0 keeps service account tokens valid after the control plane endpoint moves."
 ---
 
 kadet-hub released two of its Kapitan generators in November:

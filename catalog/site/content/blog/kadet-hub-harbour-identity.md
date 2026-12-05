@@ -1,7 +1,8 @@
 ---
 title: "The kadet-hub catalog is in a harbour now"
 date: 2026-12-01
-description: "kadet-hub.org has a new look. If you visited a few weeks ago and come back today, the catalog you remember has moved and everything around it is redrawn. This is what changed and where to find it."
+tools: [Kubernetes, Terraform]
+description: "kadet-hub.org has a new look. The catalog moved to /generators/, and the start page walks one Kapitan compile across a harbour in five stations."
 ---
 
 kadet-hub.org has a new look. If you visited a few weeks ago and come back
