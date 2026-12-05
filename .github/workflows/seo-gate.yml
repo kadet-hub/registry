@@ -1,11 +1,11 @@
 name: seo-gate
 
 # CI-5a: the result of seo-guard for the pull request's head commit, as a check
-# that fork registrations pass. pull_request_target takes this file and
-# gate/seo_gate.py from main; nothing below checks out or runs pull request
+# that fork registrations pass. The job checks out the base commit and runs its
+# gate/seo_gate.py (DEC-53); nothing below checks out or runs pull request
 # content, and the job reads the pull request through the API only.
-on: # zizmor: ignore[dangerous-triggers] the job reads the pull request through the API only (CI-5a)
-  pull_request_target:
+on:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions: {}
@@ -26,6 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
       - name: seo-gate

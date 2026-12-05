@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The result of seo-guard for one pull request, as a check fork registrations pass (CI-5a).
 
-Runs from the main checkout in a pull_request_target job and reads the pull
+Runs from the base commit's checkout in a pull_request job and reads the pull
 request only through the API. Needs gh with GH_TOKEN (pull-requests and
 actions read), REPO, PR and HEAD_SHA. Exits 0 when the pull request passes.
 Prints no text the pull request controls, such as file or branch names.
