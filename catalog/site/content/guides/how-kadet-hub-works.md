@@ -2,7 +2,7 @@
 title: How kadet-hub works
 layout: prose
 description: How a Kapitan generator is gate-checked, published as an attested OCI artifact, verified by consumers, kept current and withdrawn when needed.
-lastmod: 2026-11-13
+lastmod: 2026-12-05
 ---
 
 A [generator](/glossary/#generator) lives in its author's repository. kadet-hub lists it through a
@@ -31,8 +31,9 @@ withdraws a version.
    `argocd-v1.4.0`, and opens a pull request that adds only
    `generators/<name>.yaml` with repository, path, tag, commit SHA and
    owners. The author must be one of the owners the manifest names.
-3. The gate runs as `pull_request_target`, so its definition comes from
-   `main`, with a read-only token and no secrets. It never checks out the
+3. The gate runs on `pull_request` with a read-only token and no secrets
+   and checks out the base commit, so its scripts come from `main`. A
+   fork's run starts once a maintainer approves it. It never checks out the
    pull request: it reads the entry file through the API and fetches the
    pinned commit as data.
 4. Each stage in the table below can fail the required `gate` check.

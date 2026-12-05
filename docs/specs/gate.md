@@ -1,7 +1,7 @@
 # Kapitan generator marketplace: Gate
 
 Status: Approved
-Code: `gate/`, `scan/`, `sandbox/`, `policy/`, `tests/samples/`, `tests/selftest`, `tests/fuzz/`, `.clusterfuzzlite/`, `.github/workflows/{gate,selftest,scheduled,scorecard,codeql,fuzz,request-review}.yml`, `.github/actions/{setup-gate,setup-check,setup-kind}/`, `.github/CODEOWNERS`, `.github/ruleset*.json`
+Code: `gate/`, `scan/`, `sandbox/`, `policy/`, `tests/samples/`, `tests/selftest`, `tests/fuzz/`, `.clusterfuzzlite/`, `.github/workflows/{gate,gate-comment,selftest,scheduled,scorecard,codeql,fuzz,request-review}.yml`, `.github/actions/{setup-gate,setup-check,setup-kind}/`, `.github/CODEOWNERS`, `.github/ruleset*.json`
 Verified against: main @ 970a5d4
 
 Related: [marketplace.md](marketplace.md) holds the problem, threat model, decisions,
@@ -9,20 +9,39 @@ acceptance criteria, residual risks, open questions and the implementation inven
 
 ## Gate integrity
 
-The gate runs as a `pull_request_target` workflow, so its definition comes
-from `main`. That event carries a write token; the requirements below keep it
-away from anything the pull request controls. It runs without approval,
-unlike `pull_request` workflows from forks such as the selftest, which
-require maintainer approval that a maintainer never gives.
+The gate runs as a `pull_request` workflow (DEC-53). GitHub takes the
+workflow file from the pull request's merge commit. Every job checks out
+`pull_request.base.sha`, so the scripts, policy files and local actions it
+runs are those of the base commit. A run for a fork gets a read-only token
+and no secrets, whatever the workflow asks for. The comment job needs
+`pull-requests: write` and therefore runs in `gate-comment.yml` on
+`workflow_run`, which GitHub takes from `main` (GI-4).
+
+The workflow file is the one part of the gate a pull request controls. An
+edited `gate.yml`, or an added workflow with a job named `gate`, reports
+a `gate` check from GitHub Actions in this repository, and that satisfies
+the required check (GI-5). Both edits change `.github/`, so the pull
+request still needs the code owner's approval (REV-1).
+
+The repository requires approval for workflow runs of all outside
+contributors. A fork's gate therefore starts only after a maintainer
+approves its runs. The approval exposes nothing, because the run has a
+read-only token and no secrets.
 
 Maintainers are the GitHub numeric user IDs in `policy/maintainers.txt`,
 which only a maintainer pull request changes (GI-2, REV-1).
 
-- GI-1: The gate workflow MUST NOT check out or execute pull request content.
-  It reads the changed entry file through the API, parses it with a safe YAML
-  loader and validates it against `policy/entry.schema.json`.
-  - Test: manual: AC-9 run on #9 (2026-10-08)
-  - Since: #8
+- GI-1: Every job of the gate workflow MUST check out
+  `pull_request.base.sha` and MUST NOT check out or execute pull request
+  content. It reads the changed entry file through the API, parses it with a
+  safe YAML loader and validates it against `policy/entry.schema.json`.
+
+  The workflow file itself comes from the merge commit, as for every
+  `pull_request` workflow. Gate integrity says what covers it.
+
+  - Test: manual: AC-9 run on #9 (2026-10-08, `pull_request_target`);
+    workflow job `gate` on the pull request that moved it to `pull_request`
+  - Since: #8; `pull_request` and the base checkout: this change
 
 - GI-2: A pull request from a non-maintainer MUST add or modify exactly one
   file, `generators/<name>.yaml` with `<name>` equal to the entry's `name`.
@@ -51,23 +70,41 @@ which only a maintainer pull request changes (GI-2, REV-1).
   - Test: none (partial: `gate.yml` permissions, which zizmor audits in `workflow-lint`)
   - Since: #8
 
-- GI-4: The job that posts the review comment (REV-2) MUST run separately with
-  `pull-requests: write` only and consume nothing but the result files of
-  the `gate` and `renders` jobs, rendered as escaped text.
-  - Test: none (partial: `gate.yml` job permissions)
-  - Since: #12; `renders`: #389
+- GI-4: The job that posts the review comment (REV-2) MUST run in
+  `gate-comment.yml` on `workflow_run` of `gate`, with
+  `pull-requests: write` and `actions: read` only. It MUST check out
+  nothing, MUST take the pull request from the API as the one open pull
+  request whose head is the run's head commit, and MUST consume nothing but
+  the result files and job results of the `gate` and `renders` jobs,
+  rendered as escaped text.
 
-- GI-5: The required status checks MUST be the `pull_request_target` jobs
-  `gate` and `renders` (REC-9) with GitHub Actions as expected source, and
-  a fork workflow reporting a check of either name MUST NOT satisfy them
-  (AC-9).
+  `actions: read` lets the job read the artifacts and jobs of the gate
+  run. A fork's gate run cannot comment itself, because its token is
+  read-only. `workflow_run` lists no pull request for a run from a fork,
+  so the job finds it as `compile-diff-comment` does (CD-6). The job
+  starts only once `gate-comment.yml` is on `main`.
+
+  - Test: none (partial: `gate-comment.yml` job permissions)
+  - Since: #12; `renders`: #389; `workflow_run`: this change
+
+- GI-5: The required status checks MUST be the `gate.yml` jobs `gate`
+  and `renders` (REC-9) with GitHub Actions as expected source. A fork
+  workflow reporting a check of either name MUST NOT make a pull request
+  mergeable without the code owner's approval (AC-9).
+
+  Under `pull_request_target` a fork could not report such a check in this
+  repository at all, and a maintainer's approval left the pull request
+  `BLOCKED` (AC-9 on #9). Under `pull_request`, a run a maintainer
+  approved can report one from an edited workflow, and only the code owner
+  review of `.github/` holds the pull request (REV-1).
 
   `renders` runs only when the gate job hands over a recipe's compile.
   Otherwise it is skipped, which counts as passed, and the gate job
   decides alone.
 
-  - Test: manual: AC-9 run on #9 (2026-10-08) (partial: not repeated for `renders`)
-  - Since: #8; `renders`: #389
+  - Test: manual: AC-9 run on #9 (2026-10-08) (partial: not repeated for
+    `renders`, not repeated for `pull_request`)
+  - Since: #8; `renders`: #389; `pull_request`: this change
 
 - GI-6: Every third-party action MUST be pinned by full commit SHA and every
   downloaded tool binary by sha256 or by the digest of the image it is
@@ -642,9 +679,9 @@ review go into the review comment and do not fail the gate.
   reworded statement can fail it while the binary is unchanged.
 
   The job is not a required check and runs only when its inputs change
-  (CI-1). A required check has to report on every pull request. As a
-  `pull_request` workflow it would wait for an approval that fork pull
-  requests never get (Gate integrity), which blocks every registration. As
+  (CI-1). A required check has to report on every pull request. Before
+  DEC-53 a `pull_request` workflow waited for an approval that fork pull
+  requests never got, which would have blocked every registration. As
   a `pull_request_target` workflow it would build the pull request's
   `sandbox/` with the gate's token, which GI-1 forbids.
 

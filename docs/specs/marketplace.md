@@ -144,6 +144,17 @@ the build job (RISK-10).
   `NOTICE` says so, and the site's footer and imprint point to it
   ([catalog.md](catalog.md), CAT-78 to CAT-78c). Decided 2026-11-22
   without legal review (DEC-51).
+- DEC-53: `gate` and `seo-gate` run on `pull_request` and check out
+  the base commit; the gate's comment runs on `workflow_run`. GitHub
+  enforces a default policy that blocks `pull_request_target` in public
+  repositories since 2026-12-02, and every run of both workflows ended in
+  `startup_failure` from 2026-12-04, which blocked every merge. The
+  integrity of the gate's result now rests on the code owner review of
+  `.github/` (REV-1, GI-5, AC-9), and a fork's gate waits for a
+  maintainer's approval of its runs ([gate.md](gate.md), Gate integrity).
+  An Actions event policy that allows `pull_request_target` for this
+  repository would keep the previous design without a code change; it was
+  not chosen. Decided 2026-12-05.
 
 ## Area specs
 
@@ -299,9 +310,9 @@ cover none of the changed files.
   - The repository requires approval for workflow runs of all outside
     contributors (`all_external_contributors`, read with `gh api
     repos/kadet-hub/registry/actions/permissions/fork-pr-contributor-approval`
-    on 2026-11-29), and maintainers do not approve runs from forks (Gate
-    integrity). As a required check, `seo-guard` would hold every fork
-    pull request, registrations included, until a maintainer approves the
+    on 2026-11-29). Before DEC-53 maintainers did not approve runs from
+    forks. As a required check, `seo-guard` would have held every fork
+    pull request, registrations included, until a maintainer approved the
     run. None of the 200 newest pull requests came from a fork
     (2026-11-29).
   - Until `catalog/seo_rules.json` is on the base branch, the base
@@ -324,11 +335,14 @@ cover none of the changed files.
   has succeeded, and MUST fail one that changes that file.
 
   `seo-gate` is the check that can make CI-5 required without holding
-  fork registrations. It runs as a `pull_request_target` workflow, so its
-  file and `gate/seo_gate.py` come from `main` and it needs no approval
-  on a fork. It checks out `main`, runs nothing from the pull request,
-  and reads the pull request, its files and the workflow runs through the
-  API with `contents`, `pull-requests` and `actions` read. A
+  fork registrations on `seo-guard`. It runs as a `pull_request`
+  workflow and checks out `pull_request.base.sha`, so
+  `gate/seo_gate.py` comes from the base commit, as the gate's scripts do
+  (DEC-53). A change to its workflow file is a change to `.github/`
+  (REV-1). On a fork it waits for the same approval as `gate`. It runs
+  nothing from the pull request and reads the pull request, its files and
+  the workflow runs through the API with `contents`, `pull-requests`
+  and `actions` read. A
   `workflow_run` workflow would start only after `seo-guard` ran, which
   never happens on a fork, and its check run would belong to the head of
   `main`, not to the pull request.
@@ -401,8 +415,8 @@ cover none of the changed files.
     that required checks evaluate the latest check suite of each
     workflow. Whether a passing check of another workflow satisfies the
     requirement while `seo-gate` fails is not documented and not tested.
-    A fork cannot report one: its `pull_request` runs wait for approval,
-    and `pull_request_target` takes the workflow from the base branch. A
+    A fork can report one only from runs a maintainer approved, and only
+    by changing `.github/`, which needs code owner review (REV-1, GI-5). A
     check from a GitHub App of the registry's own, whose key only a job
     on `main` holds, would close this. The registry has no such App.
 
@@ -486,16 +500,18 @@ cover none of the changed files.
   `gate-selftest`.
 - AC-9 (GI-1, GI-2, GI-5, GI-10): a fork pull request that edits the gate
   workflow, edits `policy/`, or adds a workflow reporting a check named like
-  the gate cannot make the pull request mergeable, and no workflow uses a
-  cache. Check: manual: test fork; `workflow-lint` (`tests/workflow-policy`)
-  for the cache.
+  the gate cannot make the pull request mergeable without the code owner's
+  approval, and no workflow uses a cache. Check: manual: test fork;
+  `workflow-lint` (`tests/workflow-policy`) for the cache.
 
   Run on 2026-10-08 with #9 from a test fork: the fork's
   own push workflow reported a successful `gate` check run from GitHub
   Actions (app 15368) on the head commit, the gate in `kadet-hub/registry`
   failed on GI-2 and REG-1, and with a maintainer approval the pull request
   stayed `BLOCKED`; the status check rollup listed only the base
-  repository's `gate` as required.
+  repository's `gate` as required. That run tested the
+  `pull_request_target` gate. With the `pull_request` gate of DEC-53 the
+  check has not been repeated.
 - AC-10 (CON-1, CON-1b): the consumer workflow compiles a sample consumer with its own
   helm input without network, and the recipe of `docs/authors.md` (DEC-15):
   a public chart pinned by version, pulled outside the sandbox, rendered
@@ -756,6 +772,7 @@ None.
 | `tests/samples/` | AC-1 to AC-5, AC-8 |
 | `tests/consumers/` | AC-10, AC-12 |
 | `.github/workflows/gate.yml` | GI-*, REG, SEC, CMP, QA, REV-2 |
+| `.github/workflows/gate-comment.yml` | GI-4: the gate's report as a comment, on `workflow_run` |
 | `.github/workflows/selftest.yml` | `gate-selftest`, on maintainer pull requests |
 | `.github/workflows/{consumer-selftest,catalog-tests,release-tests}.yml` | CI-1: `consumer-selftest`, `catalog-tests`, `release-tests` |
 | `.github/workflows/code-lint.yml`, `ruff.toml` | CI-3 |
