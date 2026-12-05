@@ -1,6 +1,7 @@
 ---
 title: "The kadet-hub catalog is in a harbour now"
 date: 2026-12-01
+lastmod: 2026-12-05
 tools: [Kubernetes, Terraform]
 description: "kadet-hub.org has a new look. The catalog moved to /generators/, and the start page walks one Kapitan compile across a harbour in five stations."
 ---

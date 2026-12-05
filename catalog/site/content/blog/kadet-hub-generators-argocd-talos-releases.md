@@ -1,6 +1,7 @@
 ---
 title: "Two generator releases: argocd 1.2.0 and talos 1.5.0"
 date: 2026-12-04
+lastmod: 2026-12-05
 tools: [ArgoCD, Talos]
 description: "kadet-hub's argocd generator 1.2.0 renders Argo CD 3.6.1, and talos 1.5.0 keeps service account tokens valid after the control plane endpoint moves."
 ---
