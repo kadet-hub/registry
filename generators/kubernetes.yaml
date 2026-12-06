@@ -1,6 +1,6 @@
 source:
   repo: https://github.com/kadet-hub/generators.git
   path: kubernetes
-  tag: kubernetes-v1.17.0
-  sha: 7e007b466e67e8fcaddb8f23df1269690fb033aa
+  tag: kubernetes-v1.18.0
+  sha: 0d73f635d6f64973df62d0b4709d4078004dc637
 owners: [3042152]
