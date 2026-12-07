@@ -2152,6 +2152,9 @@ class Site(unittest.TestCase):
     def test_guides_and_recipes_dated(self):  # CAT-11g
         with open(os.path.join(self.out, "sitemap.xml"), encoding="utf-8") as f:
             sitemap = f.read()
+        added = added_dates(os.path.join(HERE, ".."))  # CAT-84: {} in a shallow clone, as CI's checkout is
+        if added:
+            self.assertEqual(added["guides/apiserver-dry-run.md"], "2026-10-20")  # the post's date, not its move
         for section in ("guides", "recipes"):
             names = sorted(f[:-3] for f in os.listdir(os.path.join(HERE, "site", "content", section)))
             for name in names:
@@ -2161,27 +2164,26 @@ class Site(unittest.TestCase):
                 ld = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.page(section, name), re.DOTALL)]
                 self.assertIn(("TechArticle", day.group(1)), [(b["@type"], b.get("dateModified")) for b in ld], name)
                 self.assertRegex(sitemap, rf"/{section}/{name}/</loc>\s*<lastmod>{day.group(1)}")
-                self.assert_dated(self.page(section, name), name)
+                self.assert_dated(self.page(section, name), name, added.get(f"{section}/{name}.md"))
         with open(os.path.join(HERE, "site", "content", "quickstart.md"), encoding="utf-8") as f:  # the quickstart as a guide
             day = re.search(r"^lastmod: (\d{4}-\d{2}-\d{2})$", f.read(), re.MULTILINE).group(1)
         ld = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.page("quickstart"), re.DOTALL)]
         self.assertIn(("TechArticle", day), [(b["@type"], b.get("dateModified")) for b in ld])
-        self.assert_dated(self.page("quickstart"), "quickstart")
-        self.assertEqual(self.assert_dated(self.page("guides", "apiserver-dry-run"), "moved post"), "2026-10-20")  # the post's date, not its move
+        self.assert_dated(self.page("quickstart"), "quickstart", added.get("quickstart.md"))
         titles = re.findall(r'<li><a href="[^"]*">([^<]*)</a>', self.page("guides"))
         self.assertEqual(titles, sorted(titles, key=str.lower))  # lastmod does not reorder the list
 
-    def assert_dated(self, html, name):
-        """CAT-84: both dates in JSON-LD, Open Graph and the byline; returns datePublished."""
+    def assert_dated(self, html, name, added):
+        """CAT-84: the dates in JSON-LD, Open Graph and the byline; datePublished is the day the file was added, None without history."""
         art = next(json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.DOTALL) if '"TechArticle"' in b)
-        published, modified = art.get("datePublished", ""), art["dateModified"]
-        self.assertRegex(published, r"^\d{4}-\d{2}-\d{2}$", name)
-        self.assertLessEqual(published, modified, name)
+        modified = art["dateModified"]
+        published = min(added, modified) if added else None
+        self.assertEqual(art.get("datePublished"), published, name)
         self.assertIn('<meta property="og:type" content="article">', html, name)
-        self.assertIn(f'<meta property="article:published_time" content="{published}">\n<meta property="article:modified_time" content="{modified}">', html, name)
+        meta = "".join(f'<meta property="article:{k}_time" content="{v}">\n' for k, v in (("published", published), ("modified", modified)) if v)
+        self.assertIn(meta, html, name)
         byline = re.search(r'<p class="byline">(.*?)</p>', html).group(1)
-        self.assertEqual(re.findall(r'<time datetime="([^"]+)">', byline), [published] + ([modified] if modified != published else []), name)
-        return published
+        self.assertEqual(re.findall(r'<time datetime="([^"]+)">', byline), [d for d in dict.fromkeys((published, modified)) if d], name)
 
     def test_generator_dates(self):  # CAT-84
         with open(os.path.join(self.out, "sitemap.xml"), encoding="utf-8") as f:
