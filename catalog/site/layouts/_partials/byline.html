@@ -1,0 +1,5 @@
+{{- /* CAT-84: the dates of a guide, a recipe and the quickstart, as their JSON-LD carries them. */ -}}
+{{- with partial "dates.html" . }}{{ if or .published .modified }}
+<p class="byline">{{ with .published }}Published <time datetime="{{ . }}">{{ (time.AsTime .).Format "2 January 2006" }}</time>{{ end }}
+{{- if and .modified (ne .modified .published) }}{{ if .published }} · {{ end }}Updated <time datetime="{{ .modified }}">{{ (time.AsTime .modified).Format "2 January 2006" }}</time>{{ end }}</p>
+{{- end }}{{ end -}}

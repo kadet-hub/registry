@@ -493,7 +493,7 @@ details.version h3 { font-size: 1rem; margin: 1rem 1.25rem .25rem; }
 /* CAT-36a: blog posts. 18px body across the column (CAT-76), code scrolls instead of wrapping. */
 .post { font-size: 1.125rem; line-height: 1.6; }
 .post pre { white-space: pre; overflow-x: auto; overflow-wrap: normal; word-break: normal; font-size: .85rem; }
-.post .byline { color: var(--text-muted); font-size: .95rem; margin: 0 0 1rem; }
+.byline { color: var(--text-muted); font-size: .95rem; margin: 0 0 1rem; }
 .post .toc h2 { font-size: .75rem; margin: 0; }
 .post .toc ul { margin: .6rem 0 0; padding: 0; list-style: none; border-left: 2px solid var(--border); }
 .post .toc ul ul { border-left: 0; padding-left: .9rem; }

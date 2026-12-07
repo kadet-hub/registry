@@ -619,6 +619,47 @@ remembered in the browser's `localStorage`.
     `LastmodRules.test_checker_reports_missing_wrong_and_stale_dates`)
   - Since: #745
 
+- CAT-84: A guide, a recipe, the quickstart, a post and a generator page
+  MUST carry `datePublished` and `dateModified` in their JSON-LD as
+  ISO 8601 dates wherever the table below has a source. A guide, a
+  recipe, the quickstart and a post MUST also carry them as Open Graph
+  `article:published_time` and `article:modified_time`, with `og:type`
+  `article`, and show them in a byline as `<time datetime>` with the
+  same values. A build MUST NOT take either date from its own time.
+
+  | Page | `datePublished` | `dateModified` |
+  |---|---|---|
+  | post | its `date`, with its time | its `lastmod`, else `date`, with its time (CAT-36a) |
+  | guide, recipe, quickstart | the author date of the commit that added its file, through renames; for a post that moved to `/guides/` (CAT-36e), the post's `date` | the day of the sitemap's `lastmod` (CAT-83) |
+  | generator page | the earliest `published` of its versions in the index, yanked ones included | the day of the sitemap's `lastmod` (CAT-83) |
+
+  A `datePublished` later than `dateModified` takes the day of
+  `dateModified`, so the two never contradict each other. `view.py`
+  reads the commit dates from the history of
+  `catalog/site/content/` into `dates.added` of `catalog.json`, like
+  the yank dates of CAT-83. A shallow clone has no such date, and its
+  guides, recipes and quickstart carry `dateModified` alone. A post that
+  moved keeps the date its readers first saw: the moved posts were
+  committed up to four days before their `date` (CAT-36e). This needs
+  git to pair the move as a rename, which holds for all 17 moves so far.
+  A move that rewrites most of the file comes out as a new file, and the
+  guide takes the day of the move.
+
+  Ahrefs' Site Audit of the crawl of 2026-12-06 reported 60 article pages
+  without machine-readable dates and 17 pages whose date modified was
+  missing or did not change with their content. Until this change the 29
+  guides, 58 recipes and the quickstart carried `dateModified` without
+  `datePublished`, no `article:` meta and no visible date, and the
+  generator pages carried neither date. The audit's list of pages was not
+  available, so which pages it meant is not known. A change of the
+  templates, such as the generator titles of #725, does not move
+  `dateModified` (CAT-83), so a page whose text changed that way can
+  still be reported as changed without a new date.
+
+  - Test: `catalog/test_catalog.py` (`test_guides_and_recipes_dated`,
+    `test_generator_dates`, `LastmodCheck.test_added_dates`)
+  - Since: #757
+
 - CAT-11h: A guide, recipe or post that names a listed generator as
   "`<name>` generator" MUST link that generator's page there.
 
