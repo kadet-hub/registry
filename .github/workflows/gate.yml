@@ -1,9 +1,10 @@
 name: gate
 
-# pull_request_target takes this file from main, never from the pull request
-# (GI-1). Nothing below checks out or runs pull request content.
-on: # zizmor: ignore[dangerous-triggers] the gate reads the entry through the API only (GI-1)
-  pull_request_target:
+# Every job checks out the base commit and runs its scripts; nothing below
+# checks out or runs pull request content (GI-1, DEC-53). gate-comment.yml
+# posts the report (GI-4).
+on:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions: {}
@@ -26,11 +27,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-gate # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
+      - uses: ./.github/actions/setup-gate # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the base checkout
 
-      - uses: ./.github/actions/setup-oras # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
+      - uses: ./.github/actions/setup-oras # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the base checkout
 
       - name: Gate
         env:
@@ -76,6 +78,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -83,9 +86,9 @@ jobs:
           name: recipe-proof
           path: ${{ runner.temp }}
 
-      - uses: ./.github/actions/setup-check # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
+      - uses: ./.github/actions/setup-check # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the base checkout
 
-      - uses: ./.github/actions/setup-kind # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
+      - uses: ./.github/actions/setup-kind # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the base checkout
 
       - name: Renders
         run: |
@@ -104,72 +107,3 @@ jobs:
           path: ${{ runner.temp }}/report
           retention-days: 7
           if-no-files-found: ignore
-
-  # GI-4: posts the reports as escaped text; no checkout, no other permission.
-  comment:
-    needs: [gate, renders]
-    if: always() && needs.gate.result != 'cancelled' && needs.gate.result != 'skipped'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      pull-requests: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        continue-on-error: true
-        with:
-          name: gate-report
-          path: report
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.renders.result != 'skipped'
-        continue-on-error: true
-        with:
-          name: renders-report
-          path: renders
-
-      - name: Post or update the gate comment
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          RESULT: ${{ needs.gate.result }}
-          RENDERS: ${{ needs.renders.result }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          python3 - <<'PY' >body.md
-          import json, os, re
-          marker = "<!-- kadet-hub-gate -->"
-          report = ""
-          for path in ("report/report.txt", "renders/report.txt"):
-              try:
-                  report += open(path, encoding="utf-8", errors="replace").read()
-              except OSError:
-                  pass
-          report = re.sub(r"[^\x09\x0a\x20-\x7e]", "?", report or "no report written")[-60000:]
-          fence = "`" * max(3, 1 + max((len(m) for m in re.findall(r"`+", report)), default=0))
-          passed = os.environ["RESULT"] == "success" and os.environ["RENDERS"] in ("success", "skipped")
-          lines = [marker, f"**gate: {'passed' if passed else 'failed'}** ([run]({os.environ['RUN_URL']}))", ""]
-          try:
-              e = json.load(open("report/entry.json"))
-              m = re.fullmatch(r"https://(github|gitlab)\.com/([A-Za-z0-9._-]+/[A-Za-z0-9._-]+)\.git", e["repo"])
-              old, new = e.get("previous_sha") or "", e["sha"]
-              if m and re.fullmatch(r"[0-9a-f]{40}", new):
-                  base = f"https://{m.group(1)}.com/{m.group(2)}"
-                  sep = "/-/compare/" if m.group(1) == "gitlab" else "/compare/"
-                  if re.fullmatch(r"[0-9a-f]{40}", old):
-                      lines.append(f"Code diff since the approved version: {base}{sep}{old}...{new}")
-                  else:
-                      lines.append(f"New entry; source tree: {base}/tree/{new}")
-                  lines.append("")
-          except (OSError, ValueError, KeyError, TypeError):
-              pass
-          lines += [fence, report.rstrip(), fence]
-          print("\n".join(lines))
-          PY
-          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- kadet-hub-gate -->"))) | .id' | head -n 1)
-          if [[ -n $id ]]; then
-            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@body.md >/dev/null
-          else
-            gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@body.md >/dev/null
-          fi
