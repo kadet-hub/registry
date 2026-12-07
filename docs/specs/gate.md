@@ -1733,9 +1733,10 @@ code diff and the output diff, not only the verdict.
   for it.
 
   `neat-bot` has write access, so its approval counts toward the approval
-  REV-1 requires. On a path without a code owner its approval alone
-  satisfies the ruleset; a path in CODEOWNERS still needs the
-  maintainer's review or the admin bypass. Write access also lets it
+  REV-1 requires. `.github/CODEOWNERS` names `neat-bot` next to the
+  maintainer on every path, so its approval also counts as the code owner
+  review, and a pull request by the maintainer no longer needs the admin
+  bypass. Write access also lets it
   merge, approve workflow runs from forks and create tags and releases,
   and it reads untrusted pull request text. No ruleset enforces REV-4. The maintainer, and agents working
   under the maintainer's account, keep the admin bypass of REV-1 and use
@@ -1748,8 +1749,8 @@ code diff and the output diff, not only the verdict.
     `request review` run succeeds and `gh pr view <n> --json reviewRequests`
     lists `neat-bot`;
     `gh api repos/kadet-hub/registry/collaborators/neat-bot/permission`
-    reports `write`
-  - Since: #353; approval before the merge: #555
+    reports `write`; `.github/CODEOWNERS` names `@neat-bot` on every line
+  - Since: #353; approval before the merge: #555; code owner: tbd
 
 - REV-5: Renovate MUST merge its own pull request once every check on it
   passed, unless the update is a major update, an entry bump (REG-7), or a
