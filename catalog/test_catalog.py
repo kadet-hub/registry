@@ -31,6 +31,7 @@ sys.path.insert(0, HERE)
 import seo_check
 from view import (
     README_MAX,
+    added_dates,
     git_dates,
     grade,
     readme,
@@ -2160,12 +2161,36 @@ class Site(unittest.TestCase):
                 ld = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.page(section, name), re.DOTALL)]
                 self.assertIn(("TechArticle", day.group(1)), [(b["@type"], b.get("dateModified")) for b in ld], name)
                 self.assertRegex(sitemap, rf"/{section}/{name}/</loc>\s*<lastmod>{day.group(1)}")
+                self.assert_dated(self.page(section, name), name)
         with open(os.path.join(HERE, "site", "content", "quickstart.md"), encoding="utf-8") as f:  # the quickstart as a guide
             day = re.search(r"^lastmod: (\d{4}-\d{2}-\d{2})$", f.read(), re.MULTILINE).group(1)
         ld = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.page("quickstart"), re.DOTALL)]
         self.assertIn(("TechArticle", day), [(b["@type"], b.get("dateModified")) for b in ld])
+        self.assert_dated(self.page("quickstart"), "quickstart")
+        self.assertEqual(self.assert_dated(self.page("guides", "apiserver-dry-run"), "moved post"), "2026-10-20")  # the post's date, not its move
         titles = re.findall(r'<li><a href="[^"]*">([^<]*)</a>', self.page("guides"))
         self.assertEqual(titles, sorted(titles, key=str.lower))  # lastmod does not reorder the list
+
+    def assert_dated(self, html, name):
+        """CAT-84: both dates in JSON-LD, Open Graph and the byline; returns datePublished."""
+        art = next(json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.DOTALL) if '"TechArticle"' in b)
+        published, modified = art.get("datePublished", ""), art["dateModified"]
+        self.assertRegex(published, r"^\d{4}-\d{2}-\d{2}$", name)
+        self.assertLessEqual(published, modified, name)
+        self.assertIn('<meta property="og:type" content="article">', html, name)
+        self.assertIn(f'<meta property="article:published_time" content="{published}">\n<meta property="article:modified_time" content="{modified}">', html, name)
+        byline = re.search(r'<p class="byline">(.*?)</p>', html).group(1)
+        self.assertEqual(re.findall(r'<time datetime="([^"]+)">', byline), [published] + ([modified] if modified != published else []), name)
+        return published
+
+    def test_generator_dates(self):  # CAT-84
+        with open(os.path.join(self.out, "sitemap.xml"), encoding="utf-8") as f:
+            sitemap = f.read()
+        for name, versions in SITE_INDEX["generators"].items():
+            code = next(json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.page("generators", name), re.DOTALL)
+                        if '"SoftwareSourceCode"' in b)
+            lastmod = re.search(rf"/generators/{name}/</loc>\s*<lastmod>(\d{{4}}-\d{{2}}-\d{{2}})", sitemap).group(1)
+            self.assertEqual((code["datePublished"], code["dateModified"]), (min(r["published"] for r in versions.values())[:10], lastmod), name)
 
     def test_titles(self):  # CAT-11j to CAT-11m
         pages, descriptions, queries, found = titles(), titles("description"), title_queries(), []
@@ -4535,6 +4560,20 @@ class LastmodCheck(unittest.TestCase):  # CAT-83a
                                 capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 1 if result.stdout else 0, result.stderr)
         return [line.split(": ", 2)[1].removeprefix("catalog/site/content/") for line in result.stdout.splitlines()]
+
+    def test_added_dates(self):  # CAT-84
+        self.put("blog/post.md", "---\ntitle: Post\ndate: 2026-02-10\n---\n\nQueued.\n")
+        self.commit("2026-02-01")
+        os.rename(os.path.join(self.repo, "catalog/site/content/guides/a.md"), os.path.join(self.repo, "catalog/site/content/recipes.md"))
+        os.rename(os.path.join(self.repo, "catalog/site/content/blog/post.md"), os.path.join(self.repo, "catalog/site/content/guides/post.md"))
+        self.put("guides/new.md", "---\ntitle: New\n---\n\nNew.\n")
+        self.commit("2026-03-05")
+        added = added_dates(self.repo)
+        self.assertEqual({k: added.get(k) for k in ("recipes.md", "guides/post.md", "guides/moved.md", "guides/new.md")},
+                         {"recipes.md": "2026-01-01", "guides/post.md": "2026-02-10", "guides/moved.md": "2026-01-01", "guides/new.md": "2026-03-05"})
+        with tempfile.TemporaryDirectory() as tmp:
+            self.git("clone", "-q", "--depth", "1", f"file://{self.repo}", tmp)
+            self.assertEqual(added_dates(tmp), {})  # every file would have the date of the one commit
 
     def test_text_changes_need_a_new_date(self):
         for name, new in (("typo", PAGE.replace("tpyo", "typo")), ("title", PAGE.replace("A guide", "The guide")),

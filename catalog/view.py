@@ -214,6 +214,28 @@ def git_dates(repo):
     return lambda path: git("log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%dT%H:%M:%SZ", "--", path) or None
 
 
+def added_dates(repo):
+    """CAT-84: file below catalog/site/content/ -> the day it was first published, YYYY-MM-DD: the author date of the
+    commit that added it, through renames, or for a post that moved the post's date. {} in a shallow clone."""
+    def git(*args):
+        return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, check=False).stdout
+    if git("rev-parse", "--is-shallow-repository").strip() != "false":
+        return {}
+    root = "catalog/site/content/"
+    added = {}
+    for commit in git("log", "--reverse", "-M", "--diff-filter=AR", "--name-status", "--format=%x00%H %as", "--", root).split("\0")[1:]:
+        head, *changes = commit.strip().splitlines()
+        sha, day = head.split()
+        for status, *paths in (line.split("\t") for line in changes if line):
+            new, old = paths[-1].removeprefix(root), paths[0].removeprefix(root)
+            if status.startswith("R"):
+                front = re.match(r"---\n(.*?\n)---\n", git("show", f"{sha}^:{paths[0]}"), re.DOTALL) if old.startswith("blog/") else None
+                post = re.search(r"(?m)^date: *[\"']?(\d{4}-\d{2}-\d{2})", front[1]) if front else None
+                added.setdefault(new, post[1] if post else added.get(old, day))
+            added.setdefault(new, day)
+    return added
+
+
 def section_of(group, version):
     """CAT-29: the /kinds/ section of a kind; Talos's v1alpha1 is no core kind."""
     return version if group == "core" and version != "v1" else group
@@ -615,6 +637,7 @@ def main():
     result = view(index, a.owner, (lambda _: None) if a.offline else api, a.artifacts, a.sboms, load_rekor(a.rekor),
                   load_discussions(a.discussions, a.owner), a.pages, load_previous(a.previous), a.diffs,
                   git_dates(a.repo) if a.repo else lambda _: None)
+    result["dates"]["added"] = added_dates(a.repo) if a.repo else {}
     result["wanted"] = load_wanted(a.wanted)
     result["wanted_recipes"] = load_wanted(a.wanted_recipes)
     result["stats"] = stats(result["generators"], load_gate(a.gate))

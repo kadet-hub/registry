@@ -1,0 +1,18 @@
+{{- /* CAT-84: when the page's content was first published and last changed; "" where nothing dates it. */ -}}
+{{- $stamp := "2006-01-02T15:04:05Z07:00" -}}
+{{- $pub := "" -}}
+{{- $mod := "" -}}
+{{- if and (eq .Section "blog") (eq .Kind "page") -}}{{/* CAT-36a: a post's own date and lastmod, with their time */}}
+  {{- $pub = .Date.Format $stamp -}}
+  {{- $mod = .Lastmod.Format $stamp -}}
+{{- else -}}
+  {{- $mod = substr (partial "lastmod.html" .) 0 10 -}}
+  {{- with .Params.generator -}}
+    {{- range where site.Data.catalog.generators "name" . }}{{ range .versions }}{{ with .published }}{{ if or (not $pub) (lt . $pub) }}{{ $pub = . }}{{ end }}{{ end }}{{ end }}{{ end -}}
+  {{- else with .File -}}
+    {{- with site.Data.catalog.dates.added }}{{ $pub = index . $.File.Path | default "" }}{{ end -}}
+  {{- end -}}
+  {{- $pub = substr $pub 0 10 -}}
+  {{- if and $pub $mod (gt $pub $mod) }}{{ $pub = $mod }}{{ end -}}
+{{- end -}}
+{{- return dict "published" $pub "modified" $mod -}}

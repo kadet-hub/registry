@@ -7,7 +7,7 @@
     {{ if $guide }}<p class="crumbs"><a href="{{ "/guides/" | relURL }}">Guides</a></p>{{ end }}
     <h1>{{ .Title }}</h1>
     {{ if eq .Section "blog" }}<p class="lead"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time></p>{{ end }}
-    {{ if $guide }}{{ with .Description }}<p class="lead">{{ . }}</p>{{ end }}{{ end }}
+    {{ if $guide }}{{ with .Description }}<p class="lead">{{ . }}</p>{{ end }}{{ partial "byline.html" . }}{{ end }}
   </div>
   {{ if $guide }}{{ partial "spot.html" "guide" }}{{ end }}
   {{ with .Params.spot }}{{ partial "spot.html" . }}{{ end }}{{/* CAT-73a: a page outside /guides/ that takes a row's drawing, such as /about/ */}}
