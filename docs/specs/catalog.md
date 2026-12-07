@@ -655,7 +655,7 @@ remembered in the browser's `localStorage`.
 
   - Test: `catalog/test_catalog.py` (`test_guides_and_recipes_dated`,
     `test_generator_dates`, `LastmodCheck.test_added_dates`)
-  - Since: this change
+  - Since: #757
 
 - CAT-11h: A guide, recipe or post that names a listed generator as
   "`<name>` generator" MUST link that generator's page there.
