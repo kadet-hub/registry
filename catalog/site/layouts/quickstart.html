@@ -5,6 +5,7 @@
   <div class="page-head-text">
     <h1>{{ .Title }}</h1>
     <p class="lead">From an empty directory to Uptime Kuma, a self-hosted monitoring tool, on a kind cluster on your machine: install Kapitan, fetch the <a href="{{ "/recipes/uptime-kuma/" | relURL }}">uptime-kuma recipe</a> pinned by version and digest, verify it, compile it and apply the manifests. The steps take about five minutes, most of it waiting for the image and the first readiness probe.</p>
+    {{ partial "byline.html" . }}
   </div>
   {{ partial "spot.html" "pilot" }}
 </header>

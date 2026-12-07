@@ -16,6 +16,7 @@
     <p class="term-line">A recipe is packed cargo for one app: inventory classes, ready to load.</p>
     <p class="lead">{{ $r.lead | replaceRE `\{\{([<%])` `{{\$1` | markdownify }}</p>
     <p class="tags">{{ with $r.latest }}<span class="ver">{{ .version }}</span>{{ end }}<span class="who kapitan">proof level {{ $r.level }}</span></p>
+    {{ partial "byline.html" . }}
   </div>
   {{ partial "spot.html" "recipe" }}
 </header>
