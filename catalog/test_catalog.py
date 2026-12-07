@@ -2153,8 +2153,11 @@ class Site(unittest.TestCase):
         with open(os.path.join(self.out, "sitemap.xml"), encoding="utf-8") as f:
             sitemap = f.read()
         added = added_dates(os.path.join(HERE, ".."))  # CAT-84: {} in a shallow clone, as CI's checkout is
-        if added:
-            self.assertEqual(added["guides/apiserver-dry-run.md"], "2026-10-20")  # the post's date, not its move
+        for name in sorted(MOVED_POSTS) if added else ():  # the post's date, not its move: git paired each move as a rename
+            old = f"catalog/site/content/blog/{name}.md"
+            gone = subprocess.run(["git", "-C", os.path.join(HERE, ".."), "log", "-1", "--diff-filter=D", "--format=%H", "--", old], capture_output=True, text=True, check=True).stdout.strip()
+            post = subprocess.run(["git", "-C", os.path.join(HERE, ".."), "show", f"{gone}^:{old}"], capture_output=True, text=True, check=True).stdout
+            self.assertEqual(added[f"guides/{name}.md"], re.search(r"(?m)^date: (\d{4}-\d{2}-\d{2})", post).group(1), name)
         for section in ("guides", "recipes"):
             names = sorted(f[:-3] for f in os.listdir(os.path.join(HERE, "site", "content", section)))
             for name in names:

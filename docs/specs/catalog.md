@@ -640,7 +640,10 @@ remembered in the browser's `localStorage`.
   the yank dates of CAT-83. A shallow clone has no such date, and its
   guides, recipes and quickstart carry `dateModified` alone. A post that
   moved keeps the date its readers first saw: the moved posts were
-  committed up to four days before their `date` (CAT-36e).
+  committed up to four days before their `date` (CAT-36e). This needs
+  git to pair the move as a rename, which holds for all 17 moves so far.
+  A move that rewrites most of the file comes out as a new file, and the
+  guide takes the day of the move.
 
   Ahrefs' Site Audit of the crawl of 2026-12-06 reported 60 article pages
   without machine-readable dates and 17 pages whose date modified was
