@@ -1,7 +1,7 @@
 # Code owner review for everything that defines the gate (REV-1).
-/.github/ @Moep90
-/policy/ @Moep90
-/gate/ @Moep90
-/scan/ @Moep90
-/sandbox/ @Moep90
-/.clusterfuzzlite/ @Moep90
+/.github/ @Moep90 @neat-bot
+/policy/ @Moep90 @neat-bot
+/gate/ @Moep90 @neat-bot
+/scan/ @Moep90 @neat-bot
+/sandbox/ @Moep90 @neat-bot
+/.clusterfuzzlite/ @Moep90 @neat-bot
