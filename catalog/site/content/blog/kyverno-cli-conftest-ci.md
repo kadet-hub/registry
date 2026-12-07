@@ -164,9 +164,11 @@ are prohibited." On `release-1.19` the ValidatingPolicy
 `restrict-seccomp-strict` read a missing profile as `RuntimeDefault`
 (`seccompProfile.?type.orValue('RuntimeDefault')`) and passed the pod, so
 the 18 files were not quite the restricted profile. On `release-1.20` it
-reports the pod. With Kyverno 1.20 the CLI applies 21 rules to
-`noncompliant` and reports `pass: 14, fail: 7`, and `check` now expects
-the seccomp finding.
+reports the pod. The run this post describes is the 1.19 one. With Kyverno
+1.20, in
+[kadet-hub/examples#246](https://github.com/kadet-hub/examples/pull/246),
+the CLI applies 21 rules to `noncompliant` and reports
+`pass: 14, fail: 7`, and `check` expects the seccomp finding.
 
 ## conftest with your own rules
 
