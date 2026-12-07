@@ -2,6 +2,10 @@
 {{- $title := "Kapitan generators, a Helm alternative for Kubernetes" -}}
 {{- $desc := "A Helm and Kustomize alternative: Kapitan generators render Kubernetes manifests and Terraform from your inventory, scanned, sandboxed and signed." -}}
 {{- $g := dict -}}
+{{- $post := and (eq .Section "blog") (eq .Kind "page") -}}
+{{- $article := or (and (in (slice "guides" "recipes") .Section) (eq .Kind "page")) (eq .Layout "quickstart") -}}{{/* CAT-11g */}}
+{{- $dates := dict -}}
+{{- if or $post $article .Params.generator }}{{ $dates = partial "dates.html" . }}{{ end -}}
 {{- with .Params.generator }}{{ $g = index (where site.Data.catalog.generators "name" .) 0 }}{{ end -}}
 {{- if and (not .IsHome) (not .Params.generator) -}}
   {{- $title = printf "%s · kadet-hub, a catalog of Kapitan generators" .Title -}}
@@ -37,11 +41,19 @@
 <title>{{ $title }}</title>
 <meta name="description" content="{{ $desc }}">
 <link rel="canonical" href="{{ .Permalink }}">
-<meta property="og:type" content="{{ if and (eq .Section "blog") (eq .Kind "page") }}article{{ else }}website{{ end }}">
+<meta property="og:type" content="{{ if or $post $article }}article{{ else }}website{{ end }}">
 <meta property="og:site_name" content="{{ site.Title }}">
 <meta property="og:title" content="{{ $title }}">
 <meta property="og:description" content="{{ $desc }}">
 <meta property="og:url" content="{{ .Permalink }}">
+{{- if or $post $article }}{{/* CAT-84 */}}
+{{- with $dates.published }}
+<meta property="article:published_time" content="{{ . }}">
+{{- end }}
+{{- with $dates.modified }}
+<meta property="article:modified_time" content="{{ . }}">
+{{- end }}
+{{- end }}
 {{- $card := false }}{{ if and (eq .Section "blog") (eq .Kind "page") }}{{ $card = partial "og-card.html" . }}{{ end -}}
 {{- with $card }}{{/* CAT-58 */}}
 <meta property="og:image" content="{{ .Permalink }}">
@@ -76,8 +88,10 @@
 {{- $org := dict "@type" "Organization" "name" "kadet-hub maintainers" "url" (printf "https://github.com/%s" site.Data.catalog.owner) -}}
 <script type="application/ld+json">{{ dict "@context" "https://schema.org" "@type" "BlogPosting" "headline" .Title "description" .Description "url" .Permalink "mainEntityOfPage" .Permalink "image" $card.Permalink "datePublished" (.Date.Format "2006-01-02T15:04:05Z07:00") "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00") "author" $org "publisher" (dict "@type" "Organization" "name" site.Title "url" site.BaseURL "logo" ("favicon.svg" | absURL)) }}</script>
 {{- end }}
-{{- if or (and (in (slice "guides" "recipes") .Section) (eq .Kind "page")) (eq .Layout "quickstart") }}{{/* CAT-11g */}}
-<script type="application/ld+json">{{ dict "@context" "https://schema.org" "@type" "TechArticle" "headline" .Title "description" .Description "url" .Permalink "mainEntityOfPage" .Permalink "image" ("og.png" | absURL) "dateModified" (substr (partial "lastmod.html" .) 0 10) "author" (dict "@type" "Organization" "name" "kadet-hub maintainers" "url" (printf "https://github.com/%s" site.Data.catalog.owner)) "publisher" (dict "@type" "Organization" "name" site.Title "url" site.BaseURL "logo" ("favicon.svg" | absURL)) }}</script>
+{{- if $article }}{{/* CAT-11g, CAT-84 */}}
+{{- $ld := dict "@context" "https://schema.org" "@type" "TechArticle" "headline" .Title "description" .Description "url" .Permalink "mainEntityOfPage" .Permalink "image" ("og.png" | absURL) "dateModified" $dates.modified "author" (dict "@type" "Organization" "name" "kadet-hub maintainers" "url" (printf "https://github.com/%s" site.Data.catalog.owner)) "publisher" (dict "@type" "Organization" "name" site.Title "url" site.BaseURL "logo" ("favicon.svg" | absURL)) -}}
+{{- with $dates.published }}{{ $ld = merge $ld (dict "datePublished" .) }}{{ end }}
+<script type="application/ld+json">{{ $ld }}</script>
 {{- end }}
 {{- with .Params.terms }}{{/* CAT-13a */}}
 {{- $terms := slice -}}
@@ -88,5 +102,7 @@
 {{- $ld := dict "@context" "https://schema.org" "@type" "SoftwareSourceCode" "name" .name "description" .description "codeRepository" .source_url "url" $.Permalink "programmingLanguage" "Python" "license" (printf "https://spdx.org/licenses/%s.html" .license) -}}
 {{- with .latest }}{{ $ld = merge $ld (dict "version" .version) }}{{ end }}
 {{- with .tags }}{{ $ld = merge $ld (dict "keywords" (delimit . ", ")) }}{{ end }}
+{{- with $dates.published }}{{ $ld = merge $ld (dict "datePublished" .) }}{{ end }}{{/* CAT-84 */}}
+{{- with $dates.modified }}{{ $ld = merge $ld (dict "dateModified" .) }}{{ end }}
 <script type="application/ld+json">{{ $ld }}</script>
 {{- end }}
