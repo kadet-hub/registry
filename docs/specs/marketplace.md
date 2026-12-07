@@ -708,7 +708,7 @@ cover none of the changed files.
   `sandbox/apiserver_check.py` does not do, and conftest links no SDK
   tracer. The code in otel/trace runs only when eBPF auto-instrumentation
   attaches, which the image has none of. The ignore entries name the three
-  binaries and expire with the others.
+  binaries and expire on 2027-03-04, later than the binaries' older entries.
 
 - RISK-15 (accepted, DEC-51): no lawyer has reviewed the legal texts.
   Whether listing reviewed code counts as adopting it, whether the DSA
