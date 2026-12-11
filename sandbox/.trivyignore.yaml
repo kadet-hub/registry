@@ -83,6 +83,10 @@ vulnerabilities:
     paths: [usr/local/bin/conftest]
     expired_at: 2027-02-06
     statement: conftest v0.71.1, the newest release, links github.com/go-jose/go-jose/v4 v4.1.4. Its .gopclntab holds rawJSONWebKey.rsaPrivateKey of github.com/go-jose/go-jose/v4, which the fix changes. go-jose reads JOSE documents such as SPIFFE trust bundles. conftest test reads none in its container without network, and the policies in policy/output/ call no JWT builtin.
+  - id: CVE-2026-128085
+    paths: [usr/local/bin/conftest]
+    expired_at: 2027-03-04
+    statement: conftest v0.71.1, the newest release, links go.opentelemetry.io/otel/sdk v1.46.0 and go.opentelemetry.io/otel/trace v1.46.0. Its .gopclntab holds autoTracer.Start and truncate of otel/trace's auto.go, and KeyValues and Value of sdk/internal/attrnorm, which has no truncate function there. The functions of auto.go run only when eBPF auto-instrumentation sets autoInstEnabled, which the image has none of, and conftest links no sdk/trace.
   - id: GO-2026-5932
     paths: [usr/local/bin/conftest]
     expired_at: 2027-02-06
@@ -99,6 +103,10 @@ vulnerabilities:
     paths: [usr/local/bin/etcd]
     expired_at: 2027-02-13
     statement: etcd v3.7.3, the newest release, is built with Go 1.26.10. Its .gopclntab holds net/http.(*maxBytesReader).Read and (*response).requestTooLarge, the HTTP/1 server code of GO-2026-6859. Its only client is kube-apiserver on loopback, in a container without network, and it speaks gRPC, which is HTTP/2.
+  - id: CVE-2026-128085
+    paths: [usr/local/bin/etcd]
+    expired_at: 2027-03-04
+    statement: etcd v3.7.3 and v3.7.4, the newest release, link go.opentelemetry.io/otel/sdk v1.45.0 and go.opentelemetry.io/otel/trace v1.45.0. Its .gopclntab holds Truncate, TruncateValue and truncate of sdk/internal/attrnorm, which sdk/trace's recordingSpan.SetAttributes calls, and autoTracer.Start and truncate of otel/trace's auto.go. etcd creates the SDK tracer provider only with --enable-distributed-tracing, which apiserver_check.py does not set. The functions of auto.go run only when eBPF auto-instrumentation sets autoInstEnabled, which the image has none of.
   - id: GO-2026-5932
     paths: [usr/local/bin/etcd]
     expired_at: 2027-02-06
@@ -171,6 +179,10 @@ vulnerabilities:
     paths: [usr/local/bin/kube-apiserver]
     expired_at: 2027-02-13
     statement: kube-apiserver v1.37.2, the newest release, is built with Go 1.26.10. Its .gopclntab holds net/http.(*maxBytesReader).Read and (*response).requestTooLarge, the HTTP/1 server code of GO-2026-6859. apiserver_check.py sends it the compiled output over HTTP/1.1, but the race needs a handler that reads the body through MaxBytesReader while another goroutine sets a header. Kubernetes v1.37.2 calls neither MaxBytesReader nor MaxBytesHandler. net/http calls MaxBytesReader only for a request to OPTIONS *, in the goroutine that sets the header, and apiserver_check.py sends only GET and POST.
+  - id: CVE-2026-128085
+    paths: [usr/local/bin/kube-apiserver]
+    expired_at: 2027-03-04
+    statement: kube-apiserver v1.37.2 and v1.37.3, the newest release, link go.opentelemetry.io/otel/sdk v1.44.0 and go.opentelemetry.io/otel/trace v1.44.0. Its .gopclntab holds truncate, truncateAttr and truncateValue of sdk/trace, which v1.44.0 has not yet moved to sdk/internal/attrnorm, and autoTracer.Start and truncate of otel/trace's auto.go. kube-apiserver creates the SDK tracer provider only with --tracing-config-file, which apiserver_check.py does not set. The functions of auto.go run only when eBPF auto-instrumentation sets autoInstEnabled, which the image has none of.
   - id: GO-2026-5932
     paths: [usr/local/bin/kube-apiserver]
     expired_at: 2027-02-06
