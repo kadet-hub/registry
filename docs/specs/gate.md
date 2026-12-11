@@ -608,7 +608,8 @@ review go into the review comment and do not fail the gate.
   the advisory's packages: none of their code, the package without the
   vulnerable functions, or the vulnerable functions. For the vulnerable
   functions it also says why the sandbox gives them no attacker-controlled
-  input. An entry is removed once its advisory no longer shows in the step
+  input, or what the advisory does where the compiled output reaches them
+  (RISK-14). An entry is removed once its advisory no longer shows in the step
   summary.
 
   `.gopclntab` is the function and source file table that stripping keeps,
@@ -700,7 +701,8 @@ review go into the review comment and do not fail the gate.
     `gate-selftest`
   - Since: #416; `expired_at`: #574; `.gopclntab` statements and expiry on
     every entry: #576; `sandbox/gopclntab/check`: #581; in the weekly
-    run: #636
+    run: #636; entries for advisories the compiled output reaches: this
+    change
 
 - SEC-10: The gate MUST fail when the gVisor syscall trace of a fixture
   compile shows any of:
