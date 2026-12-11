@@ -556,6 +556,67 @@ review go into the review comment and do not fail the gate.
   - Test: workflow job `gate-selftest` (partial: AC-4 samples only)
   - Since: #3
 
+- SEC-20: Every container the gate starts from the sandbox image MUST run
+  with `--memory` and the same value for `--memory-swap`. The `kapitan` and
+  `krab` containers of `sandbox/run` and the `apiserver_check.py` containers
+  MUST get 2 GiB. Every other container, `helm` and `conftest` included,
+  MUST get 512 MiB.
+
+  The limit keeps one container from taking the memory of the runner. It
+  also caps what conftest and helm can spend on the error values of
+  GO-2026-7038 (RISK-14). Equal values leave the container no swap.
+
+  The values come from `memory.peak` of each container's cgroup, which
+  counts page cache and tmpfs. It was read every 4 ms while the step ran
+  in the sandbox image on runc, on 2026-12-11. The runs were the compile
+  gate of all 38 generators and the recipe checks of all 58 recipes as
+  pinned in `generators/` and `recipes/`, once each, plus eight runs each
+  of the generators argocd and kserve and four each of the recipes zulip
+  and strimzi. The same entry varied by 9 MiB (argocd, `kapitan compile`)
+  and 51 MiB (kserve, `apiserver_check.py`) between runs.
+
+  | Step | Peak | Entry | Limit | Limit / peak |
+  |---|---|---|---|---|
+  | `kapitan compile`, both backends, with and without `--cache` | 554 MiB | zulip recipe | 2 GiB | 3.7 |
+  | `krab compile` | 102 MiB | argocd | 2 GiB | 20 |
+  | `apiserver_check.py` | 970 MiB | kserve | 2 GiB | 2.1 |
+  | `output_check.py` (conftest) | 83 MiB | argocd | 512 MiB | 6.2 |
+  | `schema_check.py` | 60 MiB | argocd | 512 MiB | 8.5 |
+  | `tag_check.py` | 48 MiB | argocd | 512 MiB | 11 |
+  | `helm template` | 36 MiB | cert-manager recipe | 512 MiB | 14 |
+  | every other step | 39 MiB | nextcloud recipe | 512 MiB | 13 |
+
+  Each limit is a power of two and at least twice the peak of its class.
+  The 512 MiB class has a second reason. `output_check.py` peaked at
+  327 MiB on the output of argocd repeated ten times, 46 MiB of YAML, which
+  nearly fills the 50 MiB of `/out` (GI-7). JSON needs more per byte: a
+  10.4 MB file of small objects peaked at 297 MiB, and 48.9 MB needed
+  1175 MiB, so the limit kills conftest on it. The largest output in the
+  catalog is 4.7 MB of YAML.
+
+  At the limit the kernel kills the largest process of the container.
+  conftest then ends with `exit -9`, which `output_check.py` prints as a
+  SEC-12 finding, and helm ends with exit 137, which `sandbox/run`
+  reports. Both fail the gate. A recipe's SEC-12 run is recorded and not
+  judged (DEC-23), so there the line only shows in the report. Kapitan's
+  worker pool does not notice a killed worker. A kadet generator that
+  allocated 3 GiB left `kapitan compile` running with one worker killed
+  until it was stopped by hand after 3 minutes, so a compile above 2 GiB
+  ends only with the job timeout (GI-7).
+
+  The measurements are from runc. This host has no gVisor, and under
+  `runsc` the limit also counts the memory of the sandbox itself, which no
+  number here includes.
+
+  - Test: workflow job `gate-selftest` (every sample compiles under the
+    limits); manual: run each step with `docker run --cidfile` and read
+    `memory.peak` in `/sys/fs/cgroup/system.slice/docker-<id>.scope` while it
+    runs, over `generators/*.yaml` and `recipes/*.yaml`; manual: in the
+    512 MiB container, `output_check.py` on a 48 MB `.json` file with 8
+    million `1e999` numbers ends with `SEC-12: conftest --parser json: exit -9`
+    and `oom_kill 1` in `memory.events`
+  - Since: this change
+
 - SEC-17: The sandbox image MUST NOT contain a shell, pip or a package
   manager, and MUST keep the interpreter and program paths that
   `sandbox/check.py` and `policy/binaries.txt` name.

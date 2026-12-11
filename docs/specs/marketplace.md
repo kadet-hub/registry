@@ -709,11 +709,22 @@ cover none of the changed files.
   Go 1.27 builds. `conftest test --parser json` decodes each compiled `.json`
   file with it, and helm decodes the argument of `fromJson` in a chart
   template. A document with many numbers beyond float64 makes the decoder
-  build an error for each, which costs CPU time and memory until the gate job
-  times out after 30 minutes. Go 1.27.5 fixes it, and no conftest or helm
-  release is built with it yet. The ignore entries of CVE-2026-97050 give the
-  measurements. etcd and kube-apiserver are built with Go 1.26, where only
+  build an error for each, which costs CPU time and memory in proportion to
+  the count. Go 1.27.5 fixes it, and no conftest or helm release is built
+  with it yet. etcd and kube-apiserver are built with Go 1.26, where only
   `encoding/json/v2` is affected and their binaries hold none of it.
+
+  The containers of conftest and helm have a memory limit of 512 MiB
+  without swap (SEC-20). It does not touch a 2.4 MB file with 400000 such
+  numbers, which peaks at 58 MiB in conftest, or a 1.2 MB chart template
+  with 200000 numbers, which peaks at 41 MiB in helm. It kills conftest on
+  a 48 MB file with 8 million numbers after 2.9 s, and helm on a template
+  with 6 million after 1.9 s. Nested in 9000 arrays, the same 8 million
+  numbers run 466 s in conftest without the limit and 179 s before the
+  limit kills it. Just below the limit, 4 million nested numbers ran 228 s.
+  The limit bounds memory and not CPU time, so the job timeout of 30
+  minutes (GI-7) still ends a gate that these inputs slow down. The ignore
+  entries of CVE-2026-97050 give the measurements.
 
   conftest, etcd and kube-apiserver also link OpenTelemetry-Go modules
   that GO-2026-6974 fixes in v1.47.0, and no release of the three carries
@@ -792,7 +803,7 @@ None.
 | `sandbox/schema_check.py`, `sandbox/tf_schema.py` | QA-7, QA-8 |
 | `sandbox/apiserver_check.py` | QA-10 to QA-12 |
 | `.github/workflows/tf-schema-verify.yml`, `gate/tf-schema-verify` | QA-9 |
-| `sandbox/` | SEC-9 to SEC-12, SEC-17, PUB-14a: image, `gate-compile` runner, `check.py`, `output_check.py`; reused by CON-1 |
+| `sandbox/` | SEC-9 to SEC-12, SEC-17, SEC-20, PUB-14a: image, `gate-compile` runner, `check.py`, `output_check.py`; reused by CON-1 |
 | `sandbox/github_fetch.py` | GI-6: the image build's downloads from GitHub, with the build secret `GH_TOKEN` |
 | `tests/samples/` | AC-1 to AC-5, AC-8 |
 | `tests/consumers/` | AC-10, AC-12 |
