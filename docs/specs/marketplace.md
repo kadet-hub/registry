@@ -700,6 +700,16 @@ cover none of the changed files.
   crashed, `apiserver_check.py` would end with an error and the check
   would fail.
 
+  conftest, etcd and kube-apiserver also link OpenTelemetry-Go modules
+  that GO-2026-6974 fixes in v1.47.0, and no release of the three carries
+  it yet. The advisory's code runs in two places. The SDK's attribute
+  length limit only applies to a tracer provider that etcd and
+  kube-apiserver create when tracing is configured, which
+  `sandbox/apiserver_check.py` does not do, and conftest links no SDK
+  tracer. The code in otel/trace runs only when eBPF auto-instrumentation
+  attaches, which the image has none of. The ignore entries name the three
+  binaries and expire on 2027-03-04, later than the binaries' older entries.
+
 - RISK-15 (accepted, DEC-51): no lawyer has reviewed the legal texts.
   Whether listing reviewed code counts as adopting it, whether the DSA
   applies to an unpaid service, whether the operator controls GitHub
