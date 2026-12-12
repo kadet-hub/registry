@@ -598,11 +598,14 @@ review go into the review comment and do not fail the gate.
   conftest then ends with `exit -9`, which `output_check.py` prints as a
   SEC-12 finding, and helm ends with exit 137, which `sandbox/run`
   reports. Both fail the gate. A recipe's SEC-12 run is recorded and not
-  judged (DEC-23), so there the line only shows in the report. Kapitan's
-  worker pool does not notice a killed worker. A kadet generator that
-  allocated 3 GiB left `kapitan compile` running with one worker killed
-  until it was stopped by hand after 3 minutes, so a compile above 2 GiB
-  ends only with the job timeout (GI-7).
+  judged (DEC-23), so there the line only shows in the report. When the
+  kernel kills `output_check.py` itself, its container ends with exit 137
+  and `gate/recipe-compile` prints that code in place of the findings.
+
+  Kapitan's worker pool does not notice a killed worker. A kadet generator
+  that allocated 3 GiB left `kapitan compile` running with one worker
+  killed until it was stopped by hand after 3 minutes, so a compile above
+  2 GiB ends only with the job timeout (GI-7).
 
   The measurements are from runc. This host has no gVisor, and under
   `runsc` the limit also counts the memory of the sandbox itself, which no
