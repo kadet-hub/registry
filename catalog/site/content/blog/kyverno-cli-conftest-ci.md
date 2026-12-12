@@ -1,6 +1,7 @@
 ---
 title: "Kyverno CLI and conftest in CI vs Kyverno at admission"
 date: 2026-11-18
+lastmod: 2026-12-07
 topics: [kapitan, ci, security, validation]
 tools: [Kyverno, conftest, GitHubActions]
 description: "Kyverno CLI and conftest on Kapitan's compiled output in a pull request, next to the compile diff, and the same Kyverno policies at admission on kind."
@@ -155,15 +156,19 @@ violation as a failure anyway, unless `--audit-warn` turns it into a
 warning. The same file
 blocks a pull request and nothing in a cluster.
 
-One finding is missing. `noncompliant`'s pod sets no seccomp profile, and
+One finding was missing at first. `noncompliant`'s pod sets no seccomp profile, and
 the restricted profile of the
 [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted)
 forbids that: "Both the Unconfined profile and the absence of a profile
-are prohibited." The ValidatingPolicy `restrict-seccomp-strict` at the
-pinned commit reads a missing profile as `RuntimeDefault`
-(`seccompProfile.?type.orValue('RuntimeDefault')`) and passes the pod. The
-18 files are therefore not quite the restricted profile. `check` fails
-once that policy reports the pod, so this paragraph gets updated.
+are prohibited." On `release-1.19` the ValidatingPolicy
+`restrict-seccomp-strict` read a missing profile as `RuntimeDefault`
+(`seccompProfile.?type.orValue('RuntimeDefault')`) and passed the pod, so
+the 18 files were not quite the restricted profile. On `release-1.20` it
+reports the pod. The run this post describes is the 1.19 one. With Kyverno
+1.20, in
+[kadet-hub/examples#246](https://github.com/kadet-hub/examples/pull/246),
+the CLI applies 21 rules to `noncompliant` and reports
+`pass: 14, fail: 7`, and `check` expects the seccomp finding.
 
 ## conftest with your own rules
 
@@ -431,8 +436,10 @@ and `check` downloads Kyverno's `install.yaml` the same way. `check`
 compares the CLI's version with `install.yaml`'s and fails when they
 differ. The policies are pinned by the commit of their branch. Renovate
 moves that commit along the branch with its `github-digest` datasource, and
-never to another branch. When Renovate moves Kyverno to 1.20, `check` fails
-until someone moves the pin to `release-1.20`.
+never to another branch. When Renovate moves Kyverno to a new minor
+version, `check` fails until someone moves the pin to that version's
+branch. For 1.20 that happened in
+[kadet-hub/examples#246](https://github.com/kadet-hub/examples/pull/246).
 
 ## What is not tested
 
