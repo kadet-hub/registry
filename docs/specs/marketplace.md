@@ -711,8 +711,8 @@ cover none of the changed files.
   template. A document with many numbers beyond float64 makes the decoder
   build an error for each, which costs CPU time and memory in proportion to
   the count. Go 1.27.5 fixes it, and no conftest or helm release is built
-  with it yet. etcd and kube-apiserver are built with Go 1.26, where only
-  `encoding/json/v2` is affected and their binaries hold none of it.
+  with it yet. etcd and kube-apiserver are built with Go 1.26, which the
+  advisory does not name.
 
   The containers of conftest and helm have a memory limit of 512 MiB
   without swap (SEC-20). It does not touch a 2.4 MB file with 400000 such

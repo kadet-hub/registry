@@ -143,10 +143,6 @@ vulnerabilities:
     paths: [usr/local/bin/etcd]
     expired_at: 2027-03-11
     statement: etcd v3.7.3 is built with Go 1.26.10, and v3.7.4, the newest release, uses Go 1.26.11. Its .gopclntab holds mime/multipart.(*Reader).ReadForm and Part.FileName, FormName and parseContentDisposition of GO-2026-7039, which read the Content-Disposition header of a multipart body. govulncheck finds its caller only in the pprof pages, which need --enable-pprof or --log-level debug, and apiserver_check.py sets neither flag. Its only client is kube-apiserver on loopback, which speaks gRPC.
-  - id: CVE-2026-97050
-    paths: [usr/local/bin/etcd]
-    expired_at: 2027-03-11
-    statement: etcd v3.7.3 is built with Go 1.26.10, and v3.7.4, the newest release, uses Go 1.26.11. Only encoding/json/v2 is affected there, and its .gopclntab holds no function or source file of it.
   - id: CVE-2026-97053
     paths: [usr/local/bin/etcd]
     expired_at: 2027-03-11
@@ -267,10 +263,6 @@ vulnerabilities:
     paths: [usr/local/bin/kube-apiserver]
     expired_at: 2027-03-11
     statement: kube-apiserver v1.37.2 is built with Go 1.26.10, and v1.37.4, the newest release, uses Go 1.26.11. Its .gopclntab holds mime/multipart.(*Reader).ReadForm and Part.FileName, FormName and parseContentDisposition of GO-2026-7039, which read the Content-Disposition header of a multipart body. apiserver_check.py sends it the compiled output over HTTP/1.1 as application/json, never as a multipart body.
-  - id: CVE-2026-97050
-    paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-03-11
-    statement: kube-apiserver v1.37.2 is built with Go 1.26.10, and v1.37.4, the newest release, uses Go 1.26.11. Only encoding/json/v2 is affected there, and its .gopclntab holds no function or source file of it.
   - id: CVE-2026-97053
     paths: [usr/local/bin/kube-apiserver]
     expired_at: 2027-03-11
