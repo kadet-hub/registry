@@ -19,7 +19,7 @@ cp -- "$GITHUB_EVENT_PATH" "$work/event.json"
 # Parse and judge in the sandbox image without network; the checkout of main
 # is the only policy source.
 check() {
-  docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
+  docker run --rm --network none --read-only --user "$(id -u):$(id -g)" --memory 512m --memory-swap 512m \
     --mount "type=bind,src=$root,dst=/base,readonly" \
     --mount "type=bind,src=$work,dst=/work" \
     "$image" python -I /base/gate/check_entry.py "$@" --event /work/event.json --policy /base/policy
@@ -161,7 +161,7 @@ else
     head -n 20 -- "$work/previous.txt"
   fi
   # QA-7: did the bump move its schemas along with the code?
-  docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
+  docker run --rm --network none --read-only --user "$(id -u):$(id -g)" --memory 512m --memory-swap 512m \
     --mount "type=bind,src=$root,dst=/base,readonly" \
     --mount "type=bind,src=$work/previous,dst=/old,readonly" \
     --mount "type=bind,src=$gen,dst=/new,readonly" \

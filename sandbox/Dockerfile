@@ -1,7 +1,7 @@
 # SEC-17: the image is distroless, without shell, pip or package manager.
 # The build stage is the same image plus busybox and uv, so the venvs link
 # and the bytecode matches the interpreter that runs them.
-FROM gcr.io/distroless/python3-debian13:latest@sha256:60f43344eca65b633376f99f3113aed332f18d2413c86338c0e5c05ae24a852b AS build
+FROM gcr.io/distroless/python3-debian13:latest@sha256:d8a7b1a5a8bacc87574b8e37fafaa834f87acfca20ee2cbeddda6f4c8fa4764d AS build
 COPY --from=gcr.io/distroless/python3-debian13:debug@sha256:9e30fa6c022c31f12617025954c329137dba28f45bc36e70f847f34cbb9d58ef /busybox /busybox
 COPY --from=ghcr.io/astral-sh/uv:0.13.5@sha256:32a7bb39b496babbd997b0a39a4d66c126bdaf5661b302bf6f06abda8deca6ff /uv /busybox/uv
 ENV PATH=/busybox:/usr/bin
@@ -60,7 +60,7 @@ RUN mkdir -p /usr/local/bin /home/gate \
  && echo 'gate:x:10001:' >>/etc/group \
  && chown 10001:10001 /home/gate
 
-FROM gcr.io/distroless/python3-debian13:latest@sha256:60f43344eca65b633376f99f3113aed332f18d2413c86338c0e5c05ae24a852b
+FROM gcr.io/distroless/python3-debian13:latest@sha256:d8a7b1a5a8bacc87574b8e37fafaa834f87acfca20ee2cbeddda6f4c8fa4764d
 COPY --from=build /usr/lib/python3.13 /usr/lib/python3.13
 COPY --from=build /usr/local /usr/local
 COPY --from=build /opt/krab-python /opt/krab-python

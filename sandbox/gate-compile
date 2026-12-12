@@ -62,7 +62,7 @@ if [[ " ${targets[*]} " != *" minimal "* ]]; then
 fi
 # SEC-12 in the sandbox image without network; the output is data only.
 sec12() {
-  docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
+  docker run --rm --network none --read-only --user "$(id -u):$(id -g)" --memory 512m --memory-swap 512m \
     --mount "type=bind,src=$root,dst=/base,readonly" \
     --mount "type=bind,src=$1,dst=/out,readonly" \
     "${SANDBOX_IMAGE:-kadet-hub/sandbox}" \
@@ -71,7 +71,7 @@ sec12() {
 # QA-6: the manifest's tags against the manifest and the output, same isolation; PUB-10: its kinds.
 mkdir -- "$work/kinds-result"
 tags() {
-  docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
+  docker run --rm --network none --read-only --user "$(id -u):$(id -g)" --memory 512m --memory-swap 512m \
     --mount "type=bind,src=$root,dst=/base,readonly" \
     --mount "type=bind,src=$(realpath -- "$manifest"),dst=/manifest.yaml,readonly" \
     --mount "type=bind,src=$1,dst=/out,readonly" \
@@ -89,7 +89,7 @@ mkdir -- "$work/schema-result"
 echo '[]' >"$work/schema-result/result.json"
 schema_check() {
   [[ -n $schemas ]] || return 0
-  docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
+  docker run --rm --network none --read-only --user "$(id -u):$(id -g)" --memory 512m --memory-swap 512m \
     --mount "type=bind,src=$root,dst=/base,readonly" \
     --mount "type=bind,src=$(realpath -- "$gen/$schemas"),dst=/schemas,readonly" \
     --mount "type=bind,src=$1,dst=/out,readonly" \
@@ -102,7 +102,7 @@ schema_check() {
 apiserver_check() {
   local crds=()
   if [[ -n $schemas ]]; then crds=(--mount "type=bind,src=$(realpath -- "$gen/$schemas"),dst=/schemas,readonly"); fi
-  docker run --rm --network none --read-only --user "$(id -u):$(id -g)" --tmpfs /tmp:size=512m \
+  docker run --rm --network none --read-only --user "$(id -u):$(id -g)" --memory 2g --memory-swap 2g --tmpfs /tmp:size=512m \
     --mount "type=bind,src=$root,dst=/base,readonly" \
     --mount "type=bind,src=$1,dst=/out,readonly" "${crds[@]}" \
     "${SANDBOX_IMAGE:-kadet-hub/sandbox}" \
