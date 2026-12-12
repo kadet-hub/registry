@@ -1,6 +1,6 @@
 source:
   repo: https://github.com/kadet-hub/generators.git
   path: linkerd
-  tag: linkerd-v1.0.4
-  sha: 841ade9c3f8f8b5d2129c5266de12a395fb04a64
+  tag: linkerd-v1.0.5
+  sha: 5e2b79d20d48952f8abb1831780a0080512fd0f5
 owners: [3042152]
