@@ -566,6 +566,12 @@ review go into the review comment and do not fail the gate.
   also caps what conftest and helm can spend on the error values of
   GO-2026-7038 (RISK-14). Equal values leave the container no swap.
 
+  Three other callers of the image run without a limit. `consumer/run`
+  checks a consumer's project, whose output can be larger than any in the
+  catalog. `catalog/playground/check` compiles this repository's own
+  examples. The two Python containers of `release/build-all` read sources
+  and output that passed the gate.
+
   The values come from `memory.peak` of each container's cgroup, which
   counts page cache and tmpfs. It was read every 4 ms while the step ran
   in the sandbox image on runc, on 2026-12-11. The runs were the compile
