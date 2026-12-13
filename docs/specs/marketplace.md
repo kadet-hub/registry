@@ -151,7 +151,7 @@ the build job (RISK-10).
   `startup_failure` from 2026-12-04, which blocked every merge. The
   integrity of the gate's result now rests on the code owner review of
   `.github/` (REV-1, GI-5, AC-9), and a fork's gate waits for a
-  maintainer's approval of its runs ([gate.md](gate.md), Gate integrity).
+  maintainer's approval of its runs ([gate-integrity.md](gate-integrity.md), Gate integrity).
   An Actions event policy that allows `pull_request_target` for this
   repository would keep the previous design without a code change; it was
   not chosen. Decided 2026-12-05.
@@ -163,7 +163,10 @@ Requirements live in the spec of their area; IDs are unchanged by the split.
 | Spec | Sections | IDs |
 |---|---|---|
 | [registration.md](registration.md) | Registration | REG |
-| [gate.md](gate.md) | Gate integrity; Static checks; Dependencies, binaries and charts; Sandbox and runtime detection; Rescans; Compile gate; Quality gate; Review | CMP, GI, QA, REV, SEC |
+| [gate-integrity.md](gate-integrity.md) | Gate, gate integrity and review: which code and permissions the gate runs with, who may change what, and how a pull request is reviewed and merged | GI, REV |
+| [gate-scans.md](gate-scans.md) | Gate, static checks, dependencies and rescans: the scanners that read a generator tree without running it, its binaries and charts, and the daily rescan of published versions | SEC |
+| [gate-sandbox.md](gate-sandbox.md) | Gate, sandbox and compile: the gVisor sandbox and its image, what its trace and output may show, and the compiles with Kapitan and krab | CMP, SEC |
+| [gate-quality.md](gate-quality.md) | Gate, quality: what a generator must bring (license, tests, README, tags) and the checks of its output against schemas and a kube-apiserver | QA |
 | [publishing.md](publishing.md) | Publishing; Incident response | INC, PUB |
 | [consumers.md](consumers.md) | Consumers | CON |
 | [catalog-site.md](catalog-site.md) | Catalog, site, build and data: how the site is built from the index and deployed, its URLs, its CSP, the page counter, tags and glossary, `llms.txt` and the Markdown variants, and the links of the footer | CAT |
@@ -184,6 +187,15 @@ Requirements live in the spec of their area; IDs are unchanged by the split.
 | [krab-next.md](krab-next.md) | The kadet-hub/krab `next` build and its image | KNX |
 | [compile-diff.md](compile-diff.md) | Compile diff of consumer pull requests | CD |
 | [playground.md](playground.md) | The Kapitan playground in the browser | PG |
+
+An area that is split by topic keeps its old file, which names the parts. An ID
+is defined once, so a search finds its file:
+
+    grep -n '^- SEC-12:' docs/specs/*.md
+
+Plain `git blame` stops at the split, this one does not:
+
+    git blame -C --minimal docs/specs/<file>
 
 ## Verification
 
@@ -208,13 +220,14 @@ cover none of the changed files.
   |---|---|---|
   | `gate-selftest` | `selftest.yml` | `sandbox/`, `scan/`, `gate/`, `policy/`, `consumer/unpack.py`, `tests/selftest`, `tests/samples/`, actions `setup-gate`, `setup-check`, `setup-gvisor`, `setup-kind` |
   | `consumer-selftest` | `consumer-selftest.yml` | `consumer/`, `sandbox/`, `gate/fetch_tree.py`, `policy/output/`, `policy/binaries.txt`, `tests/consumer-selftest`, `tests/consumers/`, actions `setup-gvisor`, `compile-diff` (CD-2) |
-  | `catalog-tests` | `catalog-tests.yml` | `catalog/`, `policy/tags.yaml`, `docs/consumers.md` (CAT-34d), `README.md` (LEG-4, CAT-56), `NOTICE` (CAT-78), `docs/specs/harbour/` (CAT-69g), action `setup-hugo` |
+  | `catalog-tests` | `catalog-tests.yml` | `catalog/`, `policy/tags.yaml`, `docs/consumers.md` (CAT-34d), `README.md` (LEG-4, CAT-56), `NOTICE` (CAT-78), `docs/specs/harbour/` (CAT-69g), `docs/specs/catalog-titles.md` (CAT-11f), action `setup-hugo` |
   | `release-tests` | `release-tests.yml` | `release/` |
   | `workflow-lint` | `workflows.yml` | `.github/`, `sandbox/Dockerfile`, `tests/workflow-policy` |
   | `checksum-pins` | `checksum-pins.yml` | `sandbox/Dockerfile`, `sandbox/gitlab-ci.yml`, `tests/checksum-pins`, actions `setup-gvisor`, `setup-kind`; pull requests from `renovate/` branches only (REG-7) |
   | `sandbox-advisories` | `sandbox-advisories.yml` | `sandbox/`, action `setup-trivy`; also weekly (SEC-18) |
   | `fuzz` | `fuzz.yml` | `.clusterfuzzlite/`, `tests/fuzz/`, `gate/check_entry.py`, `gate/schema_diff.py`, `consumer/plan.py`, `sandbox/schema_check.py`, `sandbox/tag_check.py`, `sandbox/tf_schema.py`, `policy/` (GI-14) |
   | `playground` | `playground.yml` | `catalog/playground/`, `catalog/site/static/playground/`, the page in Chrome: `catalog/site/content/playground.md`, layouts `playground.html` and `baseof.html` with its partials `seo.html` and `icons.html`, `catalog/site/static/style.css`, `site.js` and `theme.js`, `catalog/site/hugo.toml`; `catalog/test_catalog.py` (the `Playground` tests and the site build they run), `catalog/build`, `sandbox/Dockerfile`, `sandbox/requirements.in`, `sandbox/requirements.txt`, actions `setup-hugo`, `setup-oras`; also daily (PG-14) |
+  | `specs` | `specs.yml` | the Markdown files directly in `docs/specs/` (CI-7) |
   | `code-lint` | `code-lint.yml` | every pull request that changes a file other than Markdown and the entries `generators/*.yaml` and `recipes/*.yaml`, because the Python files and shell scripts it checks share no directory (CI-3) |
 
   Every workflow also lists its own file. `workflow_dispatch` runs a job
@@ -578,6 +591,19 @@ cover none of the changed files.
   the record), `consumer/test_consumer.py` (`Includes` for the consumer
   checks), `consumer-selftest` (not written).
 
+- CI-7: The `specs` job MUST fail when the specs define an ID more than
+  once.
+
+  Two branches can add the same ID in two files and merge without a
+  conflict. The job reads the merge commit. It skips the example in
+  `docs/specs/README.md` and the list "Test gaps", which names IDs defined
+  elsewhere. DEC-45 and PUB-16 were defined twice before the job existed,
+  so for these two it fails on a third definition.
+
+  - Test: workflow job `specs`; manual: it fails and names both lines when
+    QA-2 is also defined in `gate-scans.md`
+  - Since: this change
+
 ## Residual risk
 
 - RISK-1 (accepted, DEC-13): one maintainer account controls rulesets, policy
@@ -823,6 +849,7 @@ None.
 | `.github/workflows/selftest.yml` | `gate-selftest`, on maintainer pull requests |
 | `.github/workflows/{consumer-selftest,catalog-tests,release-tests}.yml` | CI-1: `consumer-selftest`, `catalog-tests`, `release-tests` |
 | `.github/workflows/code-lint.yml`, `ruff.toml` | CI-3 |
+| `.github/workflows/specs.yml` | CI-7 |
 | `.github/workflows/seo-guard.yml`, `catalog/seo_check.py`, `catalog/lastmod_check.py`, `catalog/seo_rules.json` | CI-5, CAT-11d, CAT-83a, CAT-83b: the SEO and lastmod checkers and their rules |
 | `.github/workflows/seo-gate.yml`, `gate/seo_gate.py` | CI-5a: the result of `seo-guard` as a check that fork registrations pass |
 | `concurrency` of every workflow that runs on pull request commits | CI-4 |

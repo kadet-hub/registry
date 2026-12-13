@@ -1,0 +1,42 @@
+name: specs
+
+# CI-7: every ID of the specs is defined once.
+on:
+  pull_request:
+    paths:
+      - docs/specs/*.md
+      - .github/workflows/specs.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: # CI-4
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  specs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Every ID is defined once
+        # README.md holds an example, "Test gaps" a list of IDs defined elsewhere.
+        run: |
+          # shellcheck disable=SC2016 # awk's $0, not the shell's
+          find docs/specs -maxdepth 1 -name '*.md' ! -name README.md -print0 | sort -z | xargs -0 awk '
+            FNR == 1 || /^## / { gaps = ($0 == "## Test gaps") }
+            !gaps && match($0, /^- [A-Z]+-[0-9]+[a-z]*:/) {
+              id = substr($0, 3, RLENGTH - 3)
+              if (++count[id] > (id == "DEC-45" || id == "PUB-16" ? 2 : 1)) {
+                print "::error::" id " is defined in " first[id] " and in " FILENAME ":" FNR
+                twice = 1
+              }
+              first[id] = FILENAME ":" FNR
+              n++
+            }
+            END { print n + 0 " definitions"; exit twice || !n }'

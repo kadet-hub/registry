@@ -33,6 +33,7 @@ on:
       - .github/workflows/playground.yml
       - .github/workflows/seo-guard.yml
       - .github/workflows/seo-gate.yml
+      - .github/workflows/specs.yml
       - .clusterfuzzlite/**
   schedule:
     - cron: "17 4 * * *" # CAT-20: refresh the 👍 counts and stars daily

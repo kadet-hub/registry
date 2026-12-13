@@ -73,7 +73,7 @@ apart, because exceptions are scoped and owned separately.
 The marketplace lists no generic `helm` generator that renders a chart
 named in your inventory ([DEC-15](specs/marketplace.md#decisions)): the
 gate pins and scans only the charts a manifest declares
-([SEC-8](specs/gate.md#dependencies-binaries-and-charts)), so it cannot
+([SEC-8](specs/gate-scans.md#dependencies-binaries-and-charts)), so it cannot
 vouch for yours. Kapitan renders a pinned chart itself, and a short kadet
 step in your own project patches what the chart's values do not expose.
 That is the overlay stage asked for in
@@ -351,7 +351,7 @@ python3 sandbox/tf_schema.py extract --full full.json --out compiled/ \
 
 and add an entry keyed `terraform/hashicorp/aws` to `schemas/sources.yaml`.
 The gate then checks every provider block, resource and data source
-against it ([QA-8](specs/gate.md#quality-gate)); regenerate the file
+against it ([QA-8](specs/gate-quality.md#quality-gate)); regenerate the file
 whenever you raise the pinned version.
 
 A generator that renders custom resources can also ship the CRDs of
@@ -361,7 +361,7 @@ upstream file byte for byte when it holds only that CRD and is at most
 group's `sources.yaml` entry covers them. The gate installs them in a
 throwaway kube-apiserver and creates every custom resource of their kinds
 with a server-side dry run, which also evaluates the CEL rules the JSON
-Schemas cannot ([QA-11, QA-12](specs/gate.md#quality-gate)). Kinds
+Schemas cannot ([QA-11, QA-12](specs/gate-quality.md#quality-gate)). Kinds
 without a CRD get a review line.
 
 To withdraw a version, add it under `yanked` with a reason. The catalog
