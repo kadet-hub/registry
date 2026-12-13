@@ -142,7 +142,7 @@ the build job (RISK-10).
   scene and the inner pages' drawings, are excluded from it: all
   rights reserved, their use allowed only to refer to kadet-hub. A file
   `NOTICE` says so, and the site's footer and imprint point to it
-  ([catalog-visual-identity.md](catalog-visual-identity.md), CAT-78 to CAT-78c). Decided 2026-11-22
+  ([catalog.md](catalog.md), CAT-78 to CAT-78c). Decided 2026-11-22
   without legal review (DEC-51).
 - DEC-53: `gate` and `seo-gate` run on `pull_request` and check out
   the base commit; the gate's comment runs on `workflow_run`. GitHub
@@ -169,18 +169,7 @@ Requirements live in the spec of their area; IDs are unchanged by the split.
 | [gate-quality.md](gate-quality.md) | Gate, quality: what a generator must bring (license, tests, README, tags) and the checks of its output against schemas and a kube-apiserver | QA |
 | [publishing.md](publishing.md) | Publishing; Incident response | INC, PUB |
 | [consumers.md](consumers.md) | Consumers | CON |
-| [catalog-site.md](catalog-site.md) | Catalog, site, build and data: how the site is built from the index and deployed, its URLs, its CSP, the page counter, tags and glossary, `llms.txt` and the Markdown variants, and the links of the footer | CAT |
-| [catalog-titles.md](catalog-titles.md) | Catalog, titles and search queries: titles, descriptions and headings, the search queries a page is written for, and IndexNow | CAT |
-| [catalog-checks.md](catalog-checks.md) | Catalog, dates and checks of the built site: the dates of a page, and what every built page must pass: links, sitemap, structured data, headings, loaded files | CAT |
-| [catalog-generators.md](catalog-generators.md) | Catalog, generators and compatibility: the card and the page of a generator, its versions, and which version fits which upstream release | CAT |
-| [catalog-overviews.md](catalog-overviews.md) | Catalog, kinds, tags, requests, statistics and image reports: the pages that list something over all generators and recipes: `/kinds/`, `/tags/`, `/wanted/`, `/stats/`, `/security/` | CAT, DEC-30 |
-| [catalog-guides.md](catalog-guides.md) | Catalog, guides and quickstart: the quickstart, the guides and their diagrams | CAT |
-| [catalog-blog.md](catalog-blog.md) | Catalog, blog and stacks: blog posts, their dates, sharing and cards, and the posts that put several recipes together | CAT |
-| [catalog-recipes.md](catalog-recipes.md) | Catalog, recipe pages: `/recipes/`, the page of a recipe and its source, and the fields of `catalog.json` for recipes | CAT, AC-47 |
-| [catalog-visual-identity.md](catalog-visual-identity.md) | Catalog, visual identity: colours, fonts, the mark, the licence of the name, navigation and code panels | CAT |
-| [catalog-page-types.md](catalog-page-types.md) | Catalog, page types and layout: the head band and spot drawings per page type, and width, wrapping, contrast and target size on every page | CAT, AC-50 |
-| [catalog-start-page.md](catalog-start-page.md) | Catalog, start page: the order of the start page, its search, and the live edit | CAT |
-| [catalog-harbour-figure.md](catalog-harbour-figure.md) | Catalog, harbour figure: the five stations of the start page, their play-through and the drawn scene | CAT |
+| [catalog.md](catalog.md) | Catalog | CAT |
 | [legal.md](legal.md) | Legal | LEG |
 | [recipes.md](recipes.md) | Recipes: registration, gate, artifact and index | REC |
 | [kapitan-next.md](kapitan-next.md) | The kadet-hub/kapitan `next` build and its image | NXT |
@@ -188,10 +177,10 @@ Requirements live in the spec of their area; IDs are unchanged by the split.
 | [compile-diff.md](compile-diff.md) | Compile diff of consumer pull requests | CD |
 | [playground.md](playground.md) | The Kapitan playground in the browser | PG |
 
-`gate.md` and `catalog.md` only point to their parts. An ID is defined once, so
-a search finds its file:
+An area that is split by topic keeps its old file, which names the parts. An ID
+is defined once, so a search finds its file:
 
-    grep -n '^- CAT-36a:' docs/specs/*.md
+    grep -n '^- SEC-12:' docs/specs/*.md
 
 Plain `git blame` stops at the split, this one does not:
 

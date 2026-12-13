@@ -95,7 +95,7 @@ def spot(name):
 
 
 
-# CAT-59: the token tables of "Visual identity" in docs/specs/catalog-visual-identity.md, light and dark.
+# CAT-59: the token tables of "Visual identity" in docs/specs/catalog.md, light and dark.
 TOKENS = {
     "bg": ("#f4f5fb", "#1c1b3a"), "bg-subtle": ("#e9ebfa", "#232249"), "surface": ("#ffffff", "#2a2952"), "text": ("#1c1b3a", "#e3e4fd"),
     "text-muted": ("#48476b", "#b9bdf6"), "accent": ("#3b3fc4", "#a5a8fa"), "accent-strong": ("#1c1b3a", "#e3e4fd"), "accent-bg": ("#e3e4fd", "#2e2f6b"),
@@ -719,7 +719,7 @@ def compares(title):
 
 def title_queries():
     """CAT-11f: every title the table names, with the queries of the rows that name it; "same guide" or "same post" is the row above."""
-    with open(os.path.join(HERE, "..", "docs", "specs", "catalog-titles.md"), encoding="utf-8") as f:
+    with open(os.path.join(HERE, "..", "docs", "specs", "catalog.md"), encoding="utf-8") as f:
         table = f.read().split("\n- CAT-11f:", 1)[1].split("\n- CAT-", 1)[0]
     found, above = {}, []
     for query, pages in re.findall(r"^ *\| (.+) \| (.+) \|$", table, re.MULTILINE):
@@ -736,7 +736,7 @@ def title_queries():
 
 def query_rows():
     """CAT-11o: per row of the CAT-11f table its queries and the pages it names, guides and posts by title, recipes by path."""
-    with open(os.path.join(HERE, "..", "docs", "specs", "catalog-titles.md"), encoding="utf-8") as f:
+    with open(os.path.join(HERE, "..", "docs", "specs", "catalog.md"), encoding="utf-8") as f:
         table = f.read().split("\n- CAT-11f:", 1)[1].split("\n- CAT-", 1)[0]
     rows, above = [], ([], [])
     for query, pages in re.findall(r"^ *\| (.+) \| (.+) \|$", table, re.MULTILINE):

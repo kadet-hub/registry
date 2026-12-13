@@ -237,5 +237,5 @@ a Terraform generator ships a reduced provider schema instead
 [how](https://github.com/kadet-hub/registry/blob/main/docs/authors.md#new-versions-and-yanking)).
 The catalog's "Built for" lists the software and version of each schema
 group the output was validated against
-([CAT-15](https://github.com/kadet-hub/registry/blob/main/docs/specs/catalog-generators.md#cards-and-search)),
+([CAT-15](https://github.com/kadet-hub/registry/blob/main/docs/specs/catalog.md#catalog)),
 so it follows the schemas, not the README.
