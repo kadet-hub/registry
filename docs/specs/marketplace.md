@@ -586,8 +586,8 @@ cover none of the changed files.
   Two branches can add the same ID in two files and merge without a
   conflict. The job reads the merge commit. It skips the example in
   `docs/specs/README.md` and the list "Test gaps", which names IDs defined
-  elsewhere. DEC-45 and PUB-16 were defined twice before the job existed
-  and are exempt by name.
+  elsewhere. DEC-45 and PUB-16 were defined twice before the job existed,
+  so for these two it fails on a third definition.
 
   - Test: workflow job `specs`; manual: it fails and names both lines when
     QA-2 is also defined in `gate-scans.md`

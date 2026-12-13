@@ -32,7 +32,7 @@ jobs:
             FNR == 1 || /^## / { gaps = ($0 == "## Test gaps") }
             !gaps && match($0, /^- [A-Z]+-[0-9]+[a-z]*:/) {
               id = substr($0, 3, RLENGTH - 3)
-              if (id in first && id != "DEC-45" && id != "PUB-16") {
+              if (++count[id] > (id == "DEC-45" || id == "PUB-16" ? 2 : 1)) {
                 print "::error::" id " is defined in " first[id] " and in " FILENAME ":" FNR
                 twice = 1
               }
