@@ -130,4 +130,4 @@ agents make for the maintainer. They merge through the maintainer's admin
 bypass once `neat-bot` approved. Pull requests from anyone else also need
 the maintainer's approval. Renovate merges most of its own dependency
 updates once every check passed, without `neat-bot`. The rules are in
-[docs/specs/gate.md](docs/specs/gate.md#review).
+[docs/specs/gate-integrity.md](docs/specs/gate-integrity.md#review).

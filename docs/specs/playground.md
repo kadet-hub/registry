@@ -4,7 +4,7 @@ Status: Draft
 Code: `catalog/playground/`, `catalog/site/static/playground/`, `catalog/site/layouts/playground.html`, `catalog/site/content/playground.md`, `catalog/build` (PG-13), `.github/workflows/playground.yml`
 Verified against: main @ a82f7e2
 
-Related: [catalog.md](catalog.md) CAT-3, CAT-7, CAT-25, CAT-38; [marketplace.md](marketplace.md) DEC-5, DEC-7
+Related: [catalog-site.md](catalog-site.md) CAT-3, CAT-25; [catalog-generators.md](catalog-generators.md) CAT-7; [catalog-recipes.md](catalog-recipes.md) CAT-38; [marketplace.md](marketplace.md) DEC-5, DEC-7
 
 ## Problem
 

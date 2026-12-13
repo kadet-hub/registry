@@ -6,7 +6,7 @@ Verified against: main @ b79c5c4
 
 Related: [marketplace.md](marketplace.md) holds the threat model, acceptance
 criteria and open questions; [consumers.md](consumers.md) (CON-4, CON-5) and
-[catalog.md](catalog.md) (CAT-38 to CAT-38b) hold the recipe requirements of
+[catalog-recipes.md](catalog-recipes.md) (CAT-38 to CAT-38b) hold the recipe requirements of
 their areas; kadet-hub/recipes
 [`docs/specs/recipes.md`](https://github.com/kadet-hub/recipes/blob/main/docs/specs/recipes.md)
 defines a recipe and its proof (`RCP-`).

@@ -2,7 +2,7 @@
 title: Writing a Kapitan generator
 layout: prose
 description: How to write a reusable Kapitan kadet generator, test it in a sandbox like the kadet-hub gate does, and publish it as an attested OCI artifact.
-lastmod: 2026-10-19
+lastmod: 2026-12-13
 ---
 
 A [Kapitan](/glossary/#kapitan) [generator](/glossary/#generator) is a [kadet](/glossary/#kadet) module: Python that reads a block of
@@ -157,7 +157,7 @@ takes string values and appends nothing; `auto` keeps a `.yaml`, `.yml`,
 YAML with `.yaml` appended. With YAML output a list value becomes a
 multi-document file, one document per item; JSON writes it as an array.
 A fixture target that writes no file fails the gate
-([CMP-1](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate.md#compile-gate)).
+([CMP-1](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate-sandbox.md#compile-gate)).
 
 ### Inventory key and file names
 
@@ -198,29 +198,29 @@ replaces a whole `spec` field instead of merging into it.
   [import allowlist](https://github.com/kadet-hub/registry/blob/main/policy/imports.txt),
   checked on the syntax tree, with `subprocess` only for a declared
   program, and no `eval`, `exec` or process functions of `os`
-  ([SEC-3](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate.md#static-checks)).
+  ([SEC-3](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate-scans.md#static-checks)).
 - Programs: only those declared in `binaries` and allowed with their
   subcommand in
   [`policy/binaries.txt`](https://github.com/kadet-hub/registry/blob/main/policy/binaries.txt),
   such as `helm template`, enforced on the syscall trace
-  ([SEC-7](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate.md#dependencies-binaries-and-charts),
-  [SEC-10](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate.md#sandbox-and-runtime-detection)).
+  ([SEC-7](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate-scans.md#dependencies-binaries-and-charts),
+  [SEC-10](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate-sandbox.md#sandbox-and-runtime-detection)).
   A chart the generator renders is declared in `charts` with its sha256
   and scanned like the code
-  ([SEC-8](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate.md#dependencies-binaries-and-charts)).
+  ([SEC-8](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate-scans.md#dependencies-binaries-and-charts)).
 - Network and secrets: the fixture compile runs without network and with
   decoy credentials; a connection attempt, a read of a decoy or a decoy
   value in the output fails it
-  ([SEC-9 to SEC-11](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate.md#sandbox-and-runtime-detection)).
+  ([SEC-9 to SEC-11](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate-sandbox.md#sandbox-and-runtime-detection)).
   Secrets reach the output as [Kapitan refs](/glossary/#ref) (`?{...}`) from the inventory.
 - Determinism: a second compile with `CI`, `GITHUB_ACTIONS` and `GITLAB_CI`
   set must write identical output
-  ([CMP-2](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate.md#compile-gate)),
+  ([CMP-2](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate-sandbox.md#compile-gate)),
   so no timestamps, random values or environment lookups.
 - Output: every file is parsed by its extension and policy-checked.
   Privileged pods, host paths, cluster-admin RBAC and the other
   capabilities of
-  [SEC-12](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate.md#sandbox-and-runtime-detection)
+  [SEC-12](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate-sandbox.md#sandbox-and-runtime-detection)
   are declared in `output_capabilities`, files without a parser, such as
   `*.md`, in `unparsed_outputs`.
 
@@ -231,11 +231,11 @@ replaces a whole `spec` field instead of merging into it.
 the core group, and `schemas/sources.yaml` names each group's software,
 version and pinned upstream source. The gate validates every compiled
 document of a group it has schemas for
-([QA-7](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate.md#quality-gate));
+([QA-7](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate-quality.md#quality-gate));
 a Terraform generator ships a reduced provider schema instead
-([QA-8](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate.md#quality-gate),
+([QA-8](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate-quality.md#quality-gate),
 [how](https://github.com/kadet-hub/registry/blob/main/docs/authors.md#new-versions-and-yanking)).
 The catalog's "Built for" lists the software and version of each schema
 group the output was validated against
-([CAT-15](https://github.com/kadet-hub/registry/blob/main/docs/specs/catalog.md#catalog)),
+([CAT-15](https://github.com/kadet-hub/registry/blob/main/docs/specs/catalog-generators.md#cards-and-search)),
 so it follows the schemas, not the README.

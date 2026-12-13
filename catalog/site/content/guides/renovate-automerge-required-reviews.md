@@ -2,7 +2,7 @@
 title: Renovate automerge with required reviews on GitHub
 layout: prose
 description: "Renovate automerge on GitHub with a required code-owner review: a pull_request ruleset bypass for the Renovate app, and Renovate waits for every check."
-lastmod: 2026-11-07
+lastmod: 2026-12-13
 aliases: [/blog/renovate-automerge-required-reviews/]
 selected: true
 ---
@@ -193,7 +193,7 @@ merge:
 ```
 
 The descriptions cite kadet-hub's specs. REV-5 is the automerge requirement
-in [gate.md](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate.md),
+in [gate-integrity.md](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate-integrity.md),
 and DEC-3 is the decision in
 [marketplace.md](https://github.com/kadet-hub/registry/blob/main/docs/specs/marketplace.md)
 that every new version needs a maintainer's approval.
