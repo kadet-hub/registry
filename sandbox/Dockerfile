@@ -2,7 +2,7 @@
 # The build stage is the same image plus busybox and uv, so the venvs link
 # and the bytecode matches the interpreter that runs them.
 FROM gcr.io/distroless/python3-debian13:latest@sha256:d8a7b1a5a8bacc87574b8e37fafaa834f87acfca20ee2cbeddda6f4c8fa4764d AS build
-COPY --from=gcr.io/distroless/python3-debian13:debug@sha256:9e30fa6c022c31f12617025954c329137dba28f45bc36e70f847f34cbb9d58ef /busybox /busybox
+COPY --from=gcr.io/distroless/python3-debian13:debug@sha256:b567dd80edd69a5c9e9e14782efc5c170bdf775d8507baab290e0b2f5cfd4296 /busybox /busybox
 COPY --from=ghcr.io/astral-sh/uv:0.13.5@sha256:32a7bb39b496babbd997b0a39a4d66c126bdaf5661b302bf6f06abda8deca6ff /uv /busybox/uv
 ENV PATH=/busybox:/usr/bin
 SHELL ["/busybox/sh", "-eu", "-c"]
