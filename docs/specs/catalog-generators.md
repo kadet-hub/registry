@@ -11,7 +11,7 @@ Covers: the card and the page of a generator, its versions, and which version fi
 
 Rules from other files that apply:
 - [catalog-checks.md](catalog-checks.md) CAT-11d (what every built page must pass)
-- [catalog.md](catalog.md) CAT-9 and CAT-9f (wrapping)
+- [catalog-page-types.md](catalog-page-types.md) CAT-9 and CAT-9f (wrapping)
 - [catalog-overviews.md](catalog-overviews.md) CAT-39 (the image report on the page)
 
 ## Cards and search

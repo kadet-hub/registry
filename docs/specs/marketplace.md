@@ -142,7 +142,7 @@ the build job (RISK-10).
   scene and the inner pages' drawings, are excluded from it: all
   rights reserved, their use allowed only to refer to kadet-hub. A file
   `NOTICE` says so, and the site's footer and imprint point to it
-  ([catalog.md](catalog.md), CAT-78 to CAT-78c). Decided 2026-11-22
+  ([catalog-visual-identity.md](catalog-visual-identity.md), CAT-78 to CAT-78c). Decided 2026-11-22
   without legal review (DEC-51).
 - DEC-53: `gate` and `seo-gate` run on `pull_request` and check out
   the base commit; the gate's comment runs on `workflow_run`. GitHub
@@ -172,7 +172,12 @@ Requirements live in the spec of their area; IDs are unchanged by the split.
 | [catalog-generators.md](catalog-generators.md) | Catalog, generators and compatibility: the card and the page of a generator, its versions, and which version fits which upstream release | CAT |
 | [catalog-overviews.md](catalog-overviews.md) | Catalog, kinds, tags, requests, statistics and image reports: the pages that list something over all generators and recipes: `/kinds/`, `/tags/`, `/wanted/`, `/stats/`, `/security/` | CAT, DEC-30 |
 | [catalog-recipes.md](catalog-recipes.md) | Catalog, recipe pages: `/recipes/`, the page of a recipe and its source, and the fields of `catalog.json` for recipes | CAT, AC-47 |
-| [catalog.md](catalog.md) | Catalog, the rest: guides and quickstart, blog and stacks, visual identity, page types and layout, start page, harbour figure | CAT, AC-50 |
+| [catalog-guides.md](catalog-guides.md) | Catalog, guides and quickstart: the quickstart, the guides and their diagrams | CAT |
+| [catalog-blog.md](catalog-blog.md) | Catalog, blog and stacks: blog posts, their dates, sharing and cards, and the posts that put several recipes together | CAT |
+| [catalog-visual-identity.md](catalog-visual-identity.md) | Catalog, visual identity: colours, fonts, the mark, the licence of the name, navigation and code panels | CAT |
+| [catalog-page-types.md](catalog-page-types.md) | Catalog, page types and layout: the head band and spot drawings per page type, and width, wrapping, contrast and target size on every page | CAT, AC-50 |
+| [catalog-start-page.md](catalog-start-page.md) | Catalog, start page: the order of the start page, its search, and the live edit | CAT |
+| [catalog-harbour-figure.md](catalog-harbour-figure.md) | Catalog, harbour figure: the five stations of the start page, their play-through and the drawn scene | CAT |
 | [legal.md](legal.md) | Legal | LEG |
 | [recipes.md](recipes.md) | Recipes: registration, gate, artifact and index | REC |
 | [kapitan-next.md](kapitan-next.md) | The kadet-hub/kapitan `next` build and its image | NXT |

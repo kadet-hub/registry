@@ -1,7 +1,8 @@
 # Recorded run of helm-vs-terraform
 
-The consumer flow that the harbour figure (CAT-66) and the live edit
-(CAT-68) of `docs/specs/catalog.md` show. `catalog/harbour_figure.py`
+The consumer flow that the harbour figure (CAT-66) of
+`docs/specs/catalog-harbour-figure.md` and the live edit (CAT-68) of
+`docs/specs/catalog-start-page.md` show. `catalog/harbour_figure.py`
 writes their commands, output and file excerpts from these files.
 
 - Recorded on 2026-11-21.

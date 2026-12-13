@@ -1,4 +1,4 @@
-/* kadet-hub catalog, "Harbour" (docs/specs/catalog.md, "Visual identity"). Tokens follow the system colour scheme; data-theme on <html> overrides it.
+/* kadet-hub catalog, "Harbour" (docs/specs/catalog-visual-identity.md, "Visual identity"). Tokens follow the system colour scheme; data-theme on <html> overrides it.
    Every colour is a token here. */
 :root {
   color-scheme: light dark;

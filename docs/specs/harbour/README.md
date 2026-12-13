@@ -1,7 +1,7 @@
 # Harbour reference drawings
 
 Reference drawings for the visual identity "Harbour" of
-[catalog.md](../catalog.md). The site does not ship these files.
+[catalog-visual-identity.md](../catalog-visual-identity.md). The site does not ship these files.
 
 The operator approved the look on a rendered preview on 2026-11-22. The
 drawings here are generated from that build: the generator that will
@@ -24,7 +24,7 @@ approved (CAT-69g).
   and `recipe`.
 
 A scene or spot reference holds only the light values of the token
-tables of `catalog.md`, as literal colours: where the site binds a class
+tables of `catalog-visual-identity.md`, as literal colours: where the site binds a class
 to a token, the file names the token's light value. A shadow in
 `--sc-shade` carries `style="mix-blend-mode:multiply"`, the one style it
 holds, because the site multiplies it over what lies below. It holds no
