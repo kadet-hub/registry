@@ -23,6 +23,27 @@ and no secrets, whatever the workflow asks for. The comment job needs
 `pull-requests: write` and therefore runs in `gate-comment.yml` on
 `workflow_run`, which GitHub takes from `main` (GI-4).
 
+The diagram shows how a pull request gets from its push to the merge.
+
+```mermaid
+flowchart TD
+  accTitle: From a pull request to its merge
+  accDescr: The gate workflow runs the gate job and, for a recipe whose checks passed, the renders job. When the run is complete a second workflow posts the report. Both jobs are the required checks. The ruleset enforces the approval of REV-1 and not the one of REV-4. Cancelled runs, Renovate's own merges and the admin bypass are left out.
+  pr["Pull request opened, reopened or pushed to"] --> outside{"Outside contributor?"}
+  outside -->|yes| allow["A maintainer approves the workflow run"]
+  outside -->|no| gate["Job gate: scripts of the base commit judge the entry (GI-1)"]
+  allow --> gate
+  gate --> recipe{"Recipe whose checks passed?"}
+  recipe -->|yes| renders["Job renders (REC-9)"]
+  recipe -->|no| skipped["renders is skipped"]
+  renders --> done["Run completed"]
+  skipped --> done
+  done --> comment["gate-comment posts the report (GI-4, REV-2)"]
+  done --> passed{"gate passed, renders passed or skipped? (GI-5)"}
+  passed -->|no| fix["No merge"]
+  passed -->|yes| merge["Merge once approved (REV-1, REV-4)"]
+```
+
 The workflow file is the one part of the gate a pull request controls. An
 edited `gate.yml`, or an added workflow with a job named `gate`, reports
 a `gate` check from GitHub Actions in this repository, and that satisfies

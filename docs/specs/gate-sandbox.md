@@ -387,6 +387,25 @@ Rules from other files that apply:
 
 ## Compile gate
 
+The diagram shows the compiles of one fixture project and what decides the result.
+
+```mermaid
+flowchart TD
+  accTitle: Compiles of a fixture project and their verdict
+  accDescr: Four groups of compiles run one after another in the sandbox, also when an earlier one failed. A finding, a failed Kapitan compile or a difference between Kapitan runs fails the gate. Whether krab renders the same output is only recorded. The checks of the Quality gate on the output are left out.
+  every["Kapitan on every backend (CMP-1)"] --> ci["Kapitan on the first backend with CI set (CMP-2)"]
+  ci --> cache["Kapitan on every backend with --cache (CMP-5)"]
+  cache --> krab["krab (CMP-4)"]
+  krab --> finding{"Failed Kapitan compile, target without output, or a finding? (CMP-1, SEC-10 to SEC-12)"}
+  finding -->|yes| fail["The gate fails"]
+  finding -->|no| same{"Same Kapitan output with CI set and with --cache as without?"}
+  same -->|no| fail
+  same -->|yes| pass["The compile gate passes"]
+  krab --> equal{"krab compiled, and to the first backend's output?"}
+  equal -->|yes| compatible["Recorded as compatible"]
+  equal -->|no| incompatible["Recorded as incompatible"]
+```
+
 - CMP-1: Every target of the fixture project MUST compile with the pinned
   Kapitan version on every backend in `inventory_backends`, exit 0 and produce
   at least one file per target.
