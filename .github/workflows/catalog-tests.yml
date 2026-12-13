@@ -10,6 +10,7 @@ on:
       - README.md # LEG-4, CAT-56: the tests read it
       - NOTICE # CAT-78: the tests read it
       - docs/specs/harbour/** # CAT-69g: the tests read the reference drawings
+      - docs/specs/catalog-titles.md # CAT-11f: the tests read its query table
       - .github/actions/setup-hugo/**
       - .github/workflows/catalog-tests.yml
   workflow_dispatch:

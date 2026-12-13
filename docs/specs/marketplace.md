@@ -215,7 +215,7 @@ cover none of the changed files.
   |---|---|---|
   | `gate-selftest` | `selftest.yml` | `sandbox/`, `scan/`, `gate/`, `policy/`, `consumer/unpack.py`, `tests/selftest`, `tests/samples/`, actions `setup-gate`, `setup-check`, `setup-gvisor`, `setup-kind` |
   | `consumer-selftest` | `consumer-selftest.yml` | `consumer/`, `sandbox/`, `gate/fetch_tree.py`, `policy/output/`, `policy/binaries.txt`, `tests/consumer-selftest`, `tests/consumers/`, actions `setup-gvisor`, `compile-diff` (CD-2) |
-  | `catalog-tests` | `catalog-tests.yml` | `catalog/`, `policy/tags.yaml`, `docs/consumers.md` (CAT-34d), `README.md` (LEG-4, CAT-56), `NOTICE` (CAT-78), `docs/specs/harbour/` (CAT-69g), action `setup-hugo` |
+  | `catalog-tests` | `catalog-tests.yml` | `catalog/`, `policy/tags.yaml`, `docs/consumers.md` (CAT-34d), `README.md` (LEG-4, CAT-56), `NOTICE` (CAT-78), `docs/specs/harbour/` (CAT-69g), `docs/specs/catalog-titles.md` (CAT-11f), action `setup-hugo` |
   | `release-tests` | `release-tests.yml` | `release/` |
   | `workflow-lint` | `workflows.yml` | `.github/`, `sandbox/Dockerfile`, `tests/workflow-policy` |
   | `checksum-pins` | `checksum-pins.yml` | `sandbox/Dockerfile`, `sandbox/gitlab-ci.yml`, `tests/checksum-pins`, actions `setup-gvisor`, `setup-kind`; pull requests from `renovate/` branches only (REG-7) |
