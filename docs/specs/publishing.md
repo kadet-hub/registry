@@ -35,6 +35,28 @@ manifest itself, pushes config and layer to `ghcr.io/kadet-hub/<name>` by
 digest, attests the digest, and then sets the `<version>` tag. The krab
 result is the build job's (CMP-4).
 
+The diagram shows which job of a release run waits for which, and what holds the index back.
+
+```mermaid
+flowchart TD
+  accTitle: Jobs of a release run from the build to the site
+  accDescr: The build job builds every entry. Versions without a tag go to one sign job each, all others to the verify job. The index job runs when build and verify succeeded and no sign job was cancelled. A version whose sign job failed has no tag and is left out of the index. A failed index job, the jobs for the sandbox image and the mirror, and the check for a re-run of an old commit are left out.
+  start["Push to main, schedule or manual run on main"] --> build["build: check and build every entry (PUB-1)"]
+  build --> built{"build succeeded?"}
+  built -->|no| none["No new index, release or site"]
+  built -->|"yes, versions without a tag"| sign["sign: one job per version (PUB-2)"]
+  built -->|"yes, all other versions"| verify["verify: one job for all (PUB-16)"]
+  sign --> ready{"verify succeeded and no sign job cancelled?"}
+  verify --> ready
+  ready -->|no| none
+  ready -->|yes| index["index: check the attestation of every tagged version and list it (PUB-4)"]
+  index --> changed{"Content differs from latest?"}
+  changed -->|yes| serial["Attest the index, tag it with the serial and latest"]
+  changed -->|no| site["catalog and pages: build and deploy the site"]
+  serial --> release["github-release: index.json and its bundles (PUB-12)"]
+  serial --> site
+```
+
 The artifact is an OCI image manifest with artifact type
 `application/vnd.kadet-hub.generator.v1`, the metadata as config blob
 (`application/vnd.kadet-hub.generator.config.v1+json`) and one layer
@@ -143,6 +165,32 @@ since the documented package API has no visibility call.
   The last ordering rule replaces REG-6 at release time: the gate compares
   against the previous entry, the sign job against what consumers can
   already pull.
+
+  The diagram shows what the sign job does with one version.
+
+  ```mermaid
+  sequenceDiagram
+    accTitle: Signing and tagging one version
+    accDescr: The sign job compares the built tar with its own fetch of the source, then looks up the version tag. A new version is pushed by digest, attested and tagged last. A failed comparison or a failed lookup also fails the job and is left out.
+    participant J as sign job
+    participant S as Source repository
+    participant R as ghcr.io
+    participant A as GitHub attestations
+    J->>S: fetch source.sha
+    J->>J: compare the tar with that tree (PUB-1, PUB-15)
+    J->>R: look up the version tag
+    alt tag exists
+      J->>A: verify the attestation of its digest
+      Note over J: pushes nothing, fails without one
+    else no tag, older than the newest tagged version
+      Note over J: fails
+    else no tag, newer than every tagged version
+      J->>R: push the artifact by digest
+      J->>A: provenance, SBOM, output diff if there is one (PUB-3, PUB-8, PUB-9)
+      J->>R: the same attestations as referrers (PUB-3a)
+      J->>R: set the version tag
+    end
+  ```
 
   - Test: manual: AC-6
   - Since: #13

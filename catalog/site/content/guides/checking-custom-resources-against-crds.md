@@ -2,7 +2,7 @@
 title: "kubectl validate CRD with a throwaway API server"
 layout: prose
 description: Why JSON Schema checks miss rejected custom resources, how a throwaway kube-apiserver dry run catches them, and what to do when upstream ships no CRD YAML.
-lastmod: 2026-11-07
+lastmod: 2026-12-13
 ---
 
 A rendered manifest can be valid YAML, match the JSON Schema of its [kind](/glossary/#kind)
@@ -57,7 +57,7 @@ answer with `kubectl apply --dry-run=server -f compiled/`.
 
 ## How kadet-hub runs it
 
-The [gate](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate.md#quality-gate)
+The [gate](https://github.com/kadet-hub/registry/blob/main/docs/specs/gate-quality.md#quality-gate)
 validates every listed version in three layers: the JSON Schemas the
 [generator](/glossary/#generator) ships (QA-7), a dry run of built-in kinds (QA-10), and a dry run
 of every custom resource whose CRD the generator ships (QA-11). The CRDs
