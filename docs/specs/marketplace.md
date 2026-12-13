@@ -166,7 +166,13 @@ Requirements live in the spec of their area; IDs are unchanged by the split.
 | [gate.md](gate.md) | Gate integrity; Static checks; Dependencies, binaries and charts; Sandbox and runtime detection; Rescans; Compile gate; Quality gate; Review | CMP, GI, QA, REV, SEC |
 | [publishing.md](publishing.md) | Publishing; Incident response | INC, PUB |
 | [consumers.md](consumers.md) | Consumers | CON |
-| [catalog.md](catalog.md) | Catalog | CAT |
+| [catalog-site.md](catalog-site.md) | Catalog, site, build and data: how the site is built from the index and deployed, its URLs, its CSP, the page counter, tags and glossary, `llms.txt` and the Markdown variants, and the links of the footer | CAT |
+| [catalog-titles.md](catalog-titles.md) | Catalog, titles and search queries: titles, descriptions and headings, the search queries a page is written for, and IndexNow | CAT |
+| [catalog-checks.md](catalog-checks.md) | Catalog, dates and checks of the built site: the dates of a page, and what every built page must pass: links, sitemap, structured data, headings, loaded files | CAT |
+| [catalog-generators.md](catalog-generators.md) | Catalog, generators and compatibility: the card and the page of a generator, its versions, and which version fits which upstream release | CAT |
+| [catalog-overviews.md](catalog-overviews.md) | Catalog, kinds, tags, requests, statistics and image reports: the pages that list something over all generators and recipes: `/kinds/`, `/tags/`, `/wanted/`, `/stats/`, `/security/` | CAT, DEC-30 |
+| [catalog-recipes.md](catalog-recipes.md) | Catalog, recipe pages: `/recipes/`, the page of a recipe and its source, and the fields of `catalog.json` for recipes | CAT, AC-47 |
+| [catalog.md](catalog.md) | Catalog, the rest: guides and quickstart, blog and stacks, visual identity, page types and layout, start page, harbour figure | CAT, AC-50 |
 | [legal.md](legal.md) | Legal | LEG |
 | [recipes.md](recipes.md) | Recipes: registration, gate, artifact and index | REC |
 | [kapitan-next.md](kapitan-next.md) | The kadet-hub/kapitan `next` build and its image | NXT |

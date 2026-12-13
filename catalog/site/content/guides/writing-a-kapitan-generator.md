@@ -2,7 +2,7 @@
 title: Writing a Kapitan generator
 layout: prose
 description: How to write a reusable Kapitan kadet generator, test it in a sandbox like the kadet-hub gate does, and publish it as an attested OCI artifact.
-lastmod: 2026-10-19
+lastmod: 2026-12-13
 ---
 
 A [Kapitan](/glossary/#kapitan) [generator](/glossary/#generator) is a [kadet](/glossary/#kadet) module: Python that reads a block of
@@ -237,5 +237,5 @@ a Terraform generator ships a reduced provider schema instead
 [how](https://github.com/kadet-hub/registry/blob/main/docs/authors.md#new-versions-and-yanking)).
 The catalog's "Built for" lists the software and version of each schema
 group the output was validated against
-([CAT-15](https://github.com/kadet-hub/registry/blob/main/docs/specs/catalog.md#catalog)),
+([CAT-15](https://github.com/kadet-hub/registry/blob/main/docs/specs/catalog-generators.md#cards-and-search)),
 so it follows the schemas, not the README.
