@@ -265,9 +265,9 @@ Rules from other files that apply:
   Service without ports, Secret `data` that was not base64.
 
   The sandbox image carries kube-apiserver and etcd, pinned in
-  `sandbox/Dockerfile`: kube-apiserver v1.37.1 copied from the
+  `sandbox/Dockerfile`: kube-apiserver v1.37.2 copied from the
   registry.k8s.io image pinned by digest, etcd v3.7.4 from the etcd GitHub
-  release pinned by sha256. Kubernetes 1.37.1 names etcd 3.7.0 in
+  release pinned by sha256. Kubernetes 1.37.2 names etcd 3.7.0 in
   `build/dependencies.yaml`; 3.7.4 is the newest patch of that minor.
   Renovate proposes both versions independently, with their digests
   (REG-7), and the reviewer of a bump keeps etcd on the minor the
@@ -317,7 +317,7 @@ Rules from other files that apply:
 
   A finding reads `QA-10: <file>: <kind> <name>: <message>` with the
   server's message cut at 1000 characters. The result line reads `QA-10:
-  validated against kube-apiserver v1.37.1: <n> built-in documents, <m>
+  validated against kube-apiserver v1.37.2: <n> built-in documents, <m>
   skipped`. A server that is not ready within 90 seconds fails the gate
   with the last ten lines of its log (GI-7).
 
