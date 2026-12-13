@@ -59,10 +59,34 @@ vulnerabilities:
     paths: [usr/local/bin/conftest]
     expired_at: 2027-02-06
     statement: conftest v0.71.1, the newest release, is built with Go 1.27.1 and links golang.org/x/net v0.58.0. Its .gopclntab holds net/http/internal/http2.(*serverConn).processSetting and startFrameWrite, the HTTP/2 server code of GO-2026-6617. conftest test runs on the compiled files in a container without network and serves no HTTP.
+  - id: CVE-2026-97044
+    paths: [usr/local/bin/conftest]
+    expired_at: 2027-03-11
+    statement: conftest v0.71.1, the newest release, is built with Go 1.27.1 and links golang.org/x/net v0.58.0. Its .gopclntab holds net/http.idnaASCII, net/http.(*Request).write and golang.org/x/net/idna.encode, the hostname conversion of GO-2026-7051. conftest test sends a request only for --update, which output_check.py does not pass, and the policies in policy/output/ call no http.send builtin.
   - id: CVE-2026-97045
     paths: [usr/local/bin/conftest]
     expired_at: 2027-02-06
     statement: conftest v0.71.1, the newest release, links golang.org/x/net v0.58.0. Its .gopclntab holds only the package initializer of golang.org/x/net/html, not childTextNodesAreLiteral of GO-2026-6866.
+  - id: CVE-2026-97047
+    paths: [usr/local/bin/conftest]
+    expired_at: 2027-03-11
+    statement: conftest v0.71.1, the newest release, is built with Go 1.27.1 and links golang.org/x/net v0.58.0. Its .gopclntab holds net/http/internal/http2.(*responseWriterState).declareTrailer, promoteUndeclaredTrailers and writeChunk, the HTTP/2 server code of GO-2026-7052. conftest test runs on the compiled files in a container without network and serves no HTTP.
+  - id: CVE-2026-97048
+    paths: [usr/local/bin/conftest]
+    expired_at: 2027-03-11
+    statement: conftest v0.71.1, the newest release, is built with Go 1.27.1. Its .gopclntab holds net/http.(*Request).ParseForm and ParseMultipartForm and mime/multipart.(*Reader).ReadForm, the form parsing of GO-2026-7037. conftest test runs on the compiled files in a container without network and serves no HTTP, and govulncheck finds no call to them in its source.
+  - id: CVE-2026-97049
+    paths: [usr/local/bin/conftest]
+    expired_at: 2027-03-11
+    statement: conftest v0.71.1, the newest release, is built with Go 1.27.1. Its .gopclntab holds mime/multipart.(*Reader).ReadForm and Part.FileName, FormName and parseContentDisposition of GO-2026-7039, which read the Content-Disposition header of a multipart body. conftest test reads no multipart body, and govulncheck finds no call to them in its source.
+  - id: CVE-2026-97050
+    paths: [usr/local/bin/conftest]
+    expired_at: 2027-03-11
+    statement: conftest v0.71.1, the newest release, is built with Go 1.27.1. Its .gopclntab holds encoding/json.(*Decoder).Decode and Unmarshal and encoding/json/v2.Unmarshal, newUnmarshalErrorAfter and newUnmarshalErrorBefore of GO-2026-7038. The compiled output reaches them, since conftest test --parser json passes each compiled .json file to encoding/json.Unmarshal, and the decoder builds an error value for each number beyond float64. The container of output_check.py has a memory limit of 512 MiB without swap (SEC-20). A 2.4 MB file with 400000 such numbers ran 1.1 s on one CPU and peaked at 58 MiB, or 35 s and 110 MiB with the numbers in 9000 nested arrays, so the limit does not touch it. A 48 MB file with 8 million of them peaks at 690 MiB, and the limit kills conftest after 2.9 s. The same numbers in 9000 nested arrays took 466 s and 867 MiB without the limit, and the limit kills conftest after 179 s. output_check.py reports the kill as exit -9 and the gate fails, except for a recipe, whose SEC-12 run is recorded and not judged (DEC-23). The limit bounds memory and not CPU time, which the job timeout of 30 minutes bounds. Go 1.27.5 fixes it, and no conftest release is built with it.
+  - id: CVE-2026-97053
+    paths: [usr/local/bin/conftest]
+    expired_at: 2027-03-11
+    statement: conftest v0.71.1, the newest release, is built with Go 1.27.1. Its .gopclntab holds net/http.(*Transport).dialConn and (*persistConn).addTLS, the client code of GO-2026-7049. The advisory needs a client that uses an https:// proxy. conftest test sends a request only for --update, which output_check.py does not pass, and the image sets no proxy variable.
   - id: CVE-2026-97054
     paths: [usr/local/bin/conftest]
     expired_at: 2027-02-13
@@ -83,6 +107,10 @@ vulnerabilities:
     paths: [usr/local/bin/conftest]
     expired_at: 2027-02-06
     statement: conftest v0.71.1, the newest release, links github.com/go-jose/go-jose/v4 v4.1.4. Its .gopclntab holds rawJSONWebKey.rsaPrivateKey of github.com/go-jose/go-jose/v4, which the fix changes. go-jose reads JOSE documents such as SPIFFE trust bundles. conftest test reads none in its container without network, and the policies in policy/output/ call no JWT builtin.
+  - id: CVE-2026-116591
+    paths: [usr/local/bin/conftest]
+    expired_at: 2027-03-11
+    statement: conftest v0.71.1, the newest release, links github.com/klauspost/compress v1.20.0, and v1.20.2 has the fix. Its .gopclntab holds Compress and Decompress of github.com/klauspost/compress/fse and ReadTable and Scratch.AppendTable of github.com/klauspost/compress/huff0, the zstd decoder code of GO-2026-6865. govulncheck finds only go-getter's zstd decompressor calling it. conftest test runs go-getter only for --update, which output_check.py does not pass.
   - id: CVE-2026-128085
     paths: [usr/local/bin/conftest]
     expired_at: 2027-03-04
@@ -95,10 +123,30 @@ vulnerabilities:
     paths: [usr/local/bin/etcd]
     expired_at: 2027-02-06
     statement: etcd v3.7.3, the newest release, links golang.org/x/net v0.61.0. Its .gopclntab holds no function or source file of golang.org/x/net/html.
+  - id: CVE-2026-97044
+    paths: [usr/local/bin/etcd]
+    expired_at: 2027-03-11
+    statement: etcd v3.7.3 is built with Go 1.26.10 and links golang.org/x/net v0.61.0, and v3.7.4, the newest release, uses Go 1.26.11 and x/net v0.62.0. Its .gopclntab holds net/http.idnaASCII and net/http.(*Request).write, the hostname conversion of GO-2026-7051, and only the package initializer of golang.org/x/net/idna. etcd sends HTTP requests only to its cluster peers, and the single member that apiserver_check.py starts has none.
   - id: CVE-2026-97045
     paths: [usr/local/bin/etcd]
     expired_at: 2027-02-06
     statement: etcd v3.7.3, the newest release, links golang.org/x/net v0.61.0. Its .gopclntab holds no function or source file of golang.org/x/net/html.
+  - id: CVE-2026-97047
+    paths: [usr/local/bin/etcd]
+    expired_at: 2027-03-11
+    statement: etcd v3.7.3 is built with Go 1.26.10 and links golang.org/x/net v0.61.0, and v3.7.4, the newest release, uses Go 1.26.11 and x/net v0.62.0. Its .gopclntab holds net/http.(*http2responseWriterState).declareTrailer, promoteUndeclaredTrailers and writeChunk, the HTTP/2 server code of GO-2026-7052, and no ReverseProxy.ServeHTTP of net/http/httputil. The trailers come from a backend behind a reverse proxy, and etcd has none. Its only client is kube-apiserver on loopback, in a container without network.
+  - id: CVE-2026-97048
+    paths: [usr/local/bin/etcd]
+    expired_at: 2027-03-11
+    statement: etcd v3.7.3 is built with Go 1.26.10, and v3.7.4, the newest release, uses Go 1.26.11. Its .gopclntab holds net/http.(*Request).ParseForm, ParseMultipartForm and FormValue and mime/multipart.(*Reader).ReadForm, the form parsing of GO-2026-7037. govulncheck finds their callers in the gRPC gateway and, with --enable-pprof or --log-level debug, the pprof pages. Its only client is kube-apiserver on loopback, which speaks gRPC, and apiserver_check.py sets neither flag.
+  - id: CVE-2026-97049
+    paths: [usr/local/bin/etcd]
+    expired_at: 2027-03-11
+    statement: etcd v3.7.3 is built with Go 1.26.10, and v3.7.4, the newest release, uses Go 1.26.11. Its .gopclntab holds mime/multipart.(*Reader).ReadForm and Part.FileName, FormName and parseContentDisposition of GO-2026-7039, which read the Content-Disposition header of a multipart body. govulncheck finds its caller only in the pprof pages, which need --enable-pprof or --log-level debug, and apiserver_check.py sets neither flag. Its only client is kube-apiserver on loopback, which speaks gRPC.
+  - id: CVE-2026-97053
+    paths: [usr/local/bin/etcd]
+    expired_at: 2027-03-11
+    statement: etcd v3.7.3 is built with Go 1.26.10, and v3.7.4, the newest release, uses Go 1.26.11. Its .gopclntab holds net/http.(*Transport).dialConn and (*persistConn).addTLS, the client code of GO-2026-7049. The advisory needs a client that uses an https:// proxy. etcd sends HTTP requests only to its cluster peers, the single member that apiserver_check.py starts has none, and the image sets no proxy variable.
   - id: CVE-2026-97054
     paths: [usr/local/bin/etcd]
     expired_at: 2027-02-13
@@ -111,6 +159,30 @@ vulnerabilities:
     paths: [usr/local/bin/etcd]
     expired_at: 2027-02-06
     statement: etcd v3.7.3, the newest release, links golang.org/x/crypto v0.58.0. No x/crypto tag has the fix yet. govulncheck reports every openpgp package because the binary is stripped. Its .gopclntab holds no function or source file of golang.org/x/crypto/openpgp.
+  - id: CVE-2026-97044
+    paths: [usr/local/bin/helm]
+    expired_at: 2027-03-11
+    statement: helm v4.3.2 is built with Go 1.27.4 and links golang.org/x/net v0.62.0, and v4.3.3, the newest release, uses the same. Its .gopclntab holds net/http.idnaASCII, net/http.(*Request).write and golang.org/x/net/idna.encode, the hostname conversion of GO-2026-7051. helm sends requests only for its repository, registry and plugin commands, and helm template renders a chart from a local directory in a container without network and sends no request.
+  - id: CVE-2026-97047
+    paths: [usr/local/bin/helm]
+    expired_at: 2027-03-11
+    statement: helm v4.3.2 is built with Go 1.27.4 and links golang.org/x/net v0.62.0, and v4.3.3, the newest release, uses the same. Its .gopclntab holds the HTTP/2 client and framer functions of net/http/internal/http2 that GO-2026-7052 lists, such as (*ClientConn).RoundTrip and (*Framer).ReadFrame. The fix changes only the HTTP/2 server's trailer functions, which helm does not hold. helm serves no HTTP.
+  - id: CVE-2026-97048
+    paths: [usr/local/bin/helm]
+    expired_at: 2027-03-11
+    statement: helm v4.3.2 is built with Go 1.27.4, and v4.3.3, the newest release, uses the same. Its .gopclntab holds net/http.(*Request).ParseForm and ParseMultipartForm and mime/multipart.(*Reader).ReadForm, the form parsing of GO-2026-7037. helm serves no HTTP, and govulncheck finds no call to them in its source.
+  - id: CVE-2026-97049
+    paths: [usr/local/bin/helm]
+    expired_at: 2027-03-11
+    statement: helm v4.3.2 is built with Go 1.27.4, and v4.3.3, the newest release, uses the same. Its .gopclntab holds mime/multipart.(*Reader).ReadForm and Part.FileName, FormName and parseContentDisposition of GO-2026-7039, which read the Content-Disposition header of a multipart body. helm template reads no multipart body, and govulncheck finds no call to them in its source.
+  - id: CVE-2026-97050
+    paths: [usr/local/bin/helm]
+    expired_at: 2027-03-11
+    statement: helm v4.3.2 is built with Go 1.27.4, and v4.3.3, the newest release, uses the same. Its .gopclntab holds encoding/json.(*Decoder).Decode and Unmarshal and encoding/json/v2.Unmarshal, newUnmarshalErrorAfter and newUnmarshalErrorBefore of GO-2026-7038. A chart reaches them, since the fromJson function of its templates passes its argument to encoding/json.Unmarshal, and the decoder builds an error value for each number beyond float64. sandbox/run gives helm a memory limit of 512 MiB without swap (SEC-20). A chart with a 1.2 MB template holding 200000 such numbers ran 1.1 s on one CPU and peaked at 41 MiB, or 12 s and 66 MiB with the numbers in 9000 nested arrays, so the limit does not touch it. A template with 6 million of them (36 MB) peaks at 720 MiB, and the limit kills helm after 1.9 s. sandbox/run reports the kill as exit 137 of helm template, and gate/recipe-compile fails the gate. The limit bounds memory and not CPU time, which the job timeout of 30 minutes bounds. Go 1.27.5 fixes it, and no helm release is built with it.
+  - id: CVE-2026-97053
+    paths: [usr/local/bin/helm]
+    expired_at: 2027-03-11
+    statement: helm v4.3.2 is built with Go 1.27.4, and v4.3.3, the newest release, uses the same. Its .gopclntab holds net/http.(*Transport).dialConn and (*persistConn).addTLS, the client code of GO-2026-7049. The advisory needs a client that uses an https:// proxy. helm template renders a chart from a local directory in a container without network and sends no request, and the image sets no proxy variable.
   - id: GO-2026-5932
     paths: [usr/local/bin/helm]
     expired_at: 2027-02-13
@@ -171,10 +243,30 @@ vulnerabilities:
     paths: [usr/local/bin/kube-apiserver]
     expired_at: 2027-02-06
     statement: kube-apiserver v1.37.2, the newest release, links golang.org/x/net v0.57.0. Its .gopclntab holds golang.org/x/net/http2.(*serverConn).processSetting and startFrameWrite, the HTTP/2 server code of GO-2026-6617. apiserver_check.py sends it the compiled output over HTTP/1.1 with Python's http.client. Its only HTTP/2 peers are the image's etcd and kube-apiserver itself, in a container without network.
+  - id: CVE-2026-97044
+    paths: [usr/local/bin/kube-apiserver]
+    expired_at: 2027-03-11
+    statement: kube-apiserver v1.37.2 is built with Go 1.26.10 and links golang.org/x/net v0.57.0, and v1.37.4, the newest release, uses Go 1.26.11 and x/net v0.62.0. Its .gopclntab holds net/http.idnaASCII, net/http.(*Request).write and golang.org/x/net/idna.encode, the hostname conversion of GO-2026-7051. kube-apiserver sends requests to webhooks, aggregated API servers and kubelets, and apiserver_check.py persists none of them. It creates CRDs with conversion None and namespaces, and sends every other document with dryRun=All.
   - id: CVE-2026-97045
     paths: [usr/local/bin/kube-apiserver]
     expired_at: 2027-02-06
     statement: kube-apiserver v1.37.2, the newest release, links golang.org/x/net v0.57.0. Its .gopclntab holds the tokenizer of golang.org/x/net/html, not childTextNodesAreLiteral of GO-2026-6866.
+  - id: CVE-2026-97047
+    paths: [usr/local/bin/kube-apiserver]
+    expired_at: 2027-03-11
+    statement: kube-apiserver v1.37.2 is built with Go 1.26.10 and links golang.org/x/net v0.57.0, and v1.37.4, the newest release, uses Go 1.26.11 and x/net v0.62.0. Its .gopclntab holds net/http.(*http2responseWriterState).declareTrailer, promoteUndeclaredTrailers and writeChunk and net/http/httputil.(*ReverseProxy).ServeHTTP, the HTTP/2 server code of GO-2026-7052 and the proxy that feeds it. The trailers come from a backend behind ReverseProxy.ServeHTTP, which kube-apiserver calls for aggregated APIs and for pod, node and service proxies. apiserver_check.py persists none of them and sends the compiled output over HTTP/1.1 with Python's http.client.
+  - id: CVE-2026-97048
+    paths: [usr/local/bin/kube-apiserver]
+    expired_at: 2027-03-11
+    statement: kube-apiserver v1.37.2 is built with Go 1.26.10, and v1.37.4, the newest release, uses Go 1.26.11. Its .gopclntab holds net/http.(*Request).ParseForm and ParseMultipartForm, mime/multipart.(*Reader).ReadForm and net/http/httputil.(*ReverseProxy).ServeHTTP, the header parsing of GO-2026-7037. The fix also changes mime.ParseMediaType, which kube-apiserver calls on the Content-Type of each request. apiserver_check.py sends it the compiled output over HTTP/1.1 with Python's http.client, sets the Content-Type to application/json itself and sends no Content-Disposition. The compiled output fills only the body and the namespace in the path.
+  - id: CVE-2026-97049
+    paths: [usr/local/bin/kube-apiserver]
+    expired_at: 2027-03-11
+    statement: kube-apiserver v1.37.2 is built with Go 1.26.10, and v1.37.4, the newest release, uses Go 1.26.11. Its .gopclntab holds mime/multipart.(*Reader).ReadForm and Part.FileName, FormName and parseContentDisposition of GO-2026-7039, which read the Content-Disposition header of a multipart body. apiserver_check.py sends it the compiled output over HTTP/1.1 as application/json, never as a multipart body.
+  - id: CVE-2026-97053
+    paths: [usr/local/bin/kube-apiserver]
+    expired_at: 2027-03-11
+    statement: kube-apiserver v1.37.2 is built with Go 1.26.10, and v1.37.4, the newest release, uses Go 1.26.11. Its .gopclntab holds net/http.(*Client).Do, (*Transport).RoundTrip, (*Transport).dialConn and (*persistConn).addTLS, the client code of GO-2026-7049. The advisory needs a client that uses an https:// proxy. kube-apiserver sends requests to webhooks, aggregated API servers and kubelets, and apiserver_check.py persists none of them. It creates CRDs with conversion None and namespaces, and sends every other document with dryRun=All, and the image sets no proxy variable.
   - id: CVE-2026-97054
     paths: [usr/local/bin/kube-apiserver]
     expired_at: 2027-02-13

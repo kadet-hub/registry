@@ -32,7 +32,7 @@ attested() {
     || { echo "${2:-REC-6}: $1 has no marketplace attestation (${3:-CON-2})"; return 1; }
 }
 sandbox() {
-  docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
+  docker run --rm --network none --read-only --user "$(id -u):$(id -g)" --memory 512m --memory-swap 512m \
     --mount "type=bind,src=$root,dst=/base,readonly" \
     --mount "type=bind,src=$recipes,dst=/recipes,readonly" \
     --mount "type=bind,src=$check,dst=/check,readonly" \

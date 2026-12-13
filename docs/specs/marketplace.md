@@ -268,8 +268,8 @@ cover none of the changed files.
   - Test: manual: on the pull request that introduced this, the second
     commit cancelled the runs of the first
   - Since: this change; `sandbox-advisories.yml`: not implemented. A change
-    to that file runs the job, which fails on `main` since 2026-11-13 on
-    CVE-2026-97054 in the Go binaries of the sandbox image (SEC-18)
+    to that file runs the job, which fails on `main` on the glibc packages of
+    the sandbox image's Debian base (SEC-18)
 
 - CI-5: The `seo-guard` job MUST run on every pull request, build the
   fixture site of the pull request (CAT-11d) and check it with
@@ -686,7 +686,8 @@ cover none of the changed files.
   `.gopclntab` holds of it.
 
   Where a binary holds the vulnerable functions, the sandbox gives them no
-  attacker-controlled input, except for kube-apiserver's HTTP/1.1 server.
+  attacker-controlled input, except for kube-apiserver's HTTP/1.1 server and
+  the JSON decoding of conftest and helm.
   conftest, etcd and kube-apiserver run after the compile, without
   credentials, in containers without network. conftest reads the compiled
   output as files. kube-apiserver receives it over HTTP/1.1 from
@@ -699,6 +700,31 @@ cover none of the changed files.
   requests, as the ignore entry's statement shows. If kube-apiserver
   crashed, `apiserver_check.py` would end with an error and the check
   would fail.
+
+  GO-2026-7037 and GO-2026-7039 parse the Content-Type and Content-Disposition
+  headers of those requests. `apiserver_check.py` sets them, and the compiled
+  output fills only the body and the namespace in the path.
+
+  GO-2026-7038 is in `encoding/json`, which conftest and helm hold in their
+  Go 1.27 builds. `conftest test --parser json` decodes each compiled `.json`
+  file with it, and helm decodes the argument of `fromJson` in a chart
+  template. A document with many numbers beyond float64 makes the decoder
+  build an error for each, which costs CPU time and memory in proportion to
+  the count. Go 1.27.5 fixes it, and no conftest or helm release is built
+  with it yet. etcd and kube-apiserver are built with Go 1.26, which the
+  advisory does not name.
+
+  The containers of conftest and helm have a memory limit of 512 MiB
+  without swap (SEC-20). It does not touch a 2.4 MB file with 400000 such
+  numbers, which peaks at 58 MiB in conftest, or a 1.2 MB chart template
+  with 200000 numbers, which peaks at 41 MiB in helm. It kills conftest on
+  a 48 MB file with 8 million numbers after 2.9 s, and helm on a template
+  with 6 million after 1.9 s. Nested in 9000 arrays, the same 8 million
+  numbers run 466 s in conftest without the limit and 179 s before the
+  limit kills it. Just below the limit, 4 million nested numbers ran 228 s.
+  The limit bounds memory and not CPU time, so the job timeout of 30
+  minutes (GI-7) still ends a gate that these inputs slow down. The ignore
+  entries of CVE-2026-97050 give the measurements.
 
   conftest, etcd and kube-apiserver also link OpenTelemetry-Go modules
   that GO-2026-6974 fixes in v1.47.0, and no release of the three carries
@@ -777,7 +803,7 @@ None.
 | `sandbox/schema_check.py`, `sandbox/tf_schema.py` | QA-7, QA-8 |
 | `sandbox/apiserver_check.py` | QA-10 to QA-12 |
 | `.github/workflows/tf-schema-verify.yml`, `gate/tf-schema-verify` | QA-9 |
-| `sandbox/` | SEC-9 to SEC-12, SEC-17, PUB-14a: image, `gate-compile` runner, `check.py`, `output_check.py`; reused by CON-1 |
+| `sandbox/` | SEC-9 to SEC-12, SEC-17, SEC-20, PUB-14a: image, `gate-compile` runner, `check.py`, `output_check.py`; reused by CON-1 |
 | `sandbox/github_fetch.py` | GI-6: the image build's downloads from GitHub, with the build secret `GH_TOKEN` |
 | `tests/samples/` | AC-1 to AC-5, AC-8 |
 | `tests/consumers/` | AC-10, AC-12 |

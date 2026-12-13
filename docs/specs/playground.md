@@ -593,7 +593,7 @@ screen readers left the name out.
 
 | Option | Why not chosen |
 |---|---|
-| Server-side compile in the gate's gVisor sandbox | Anonymous execution of arbitrary Python on a host kadet-hub runs; the gate's `docker run` sets no CPU, memory or process limit today. It contradicts DEC-5 and the reasoning of DEC-7 and sends visitors' inventories to a server. It would add reclass-rs, jsonnet and helm. |
+| Server-side compile in the gate's gVisor sandbox | Anonymous execution of arbitrary Python on a host kadet-hub runs; the gate's `docker run` sets no CPU or process limit today. It contradicts DEC-5 and the reasoning of DEC-7 and sends visitors' inventories to a server. It would add reclass-rs, jsonnet and helm. |
 | Pyodide from jsDelivr, packages through micropip from PyPI | Breaks CAT-3, needs three more origins in the CSP, and shows visitors' IP addresses to third parties (CAT-25) |
 | Pyodide on the page's thread with `'wasm-unsafe-eval'` | Changes the CSP of the page, and the page freezes while Python starts and compiles |
 | All of Kapitan's dependencies installed | 45.2 MB of wheels for refs backends that cannot reach their services from a browser |

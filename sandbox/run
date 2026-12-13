@@ -30,6 +30,9 @@ while (($#)); do
   esac
 done
 [[ $program =~ ^(kapitan|krab|helm)$ ]] || { echo "run: unknown program $program"; exit 1; }
+# SEC-20: the container's memory limit, with no swap; helm renders a chart in 512 MiB.
+memory=2g
+[[ $program != helm ]] || memory=512m
 project=$1
 shift
 
@@ -39,7 +42,7 @@ if ((trace)); then
 else
   # /out holds files of the sandbox user, which a non-root caller cannot delete.
   # The image has no shell or find (SEC-17), so Python empties it.
-  trap 'docker run --rm --network none --user 10001:10001 --mount "type=bind,src=$work/judge/out,dst=/out" \
+  trap 'docker run --rm --network none --user 10001:10001 --memory 512m --memory-swap 512m --mount "type=bind,src=$work/judge/out,dst=/out" \
     "$image" python -I -c "import os, shutil
 for e in os.scandir(\"/out\"):
     shutil.rmtree(e.path) if e.is_dir(follow_symlinks=False) else os.unlink(e.path)"; rm -rf -- "$work"' EXIT
@@ -79,7 +82,7 @@ fi
 status=0
 docker run --rm "${runtime[@]}" --network none --read-only \
   --user 10001:10001 --cap-drop ALL --security-opt no-new-privileges \
-  --tmpfs /tmp:size=64m --shm-size 64m \
+  --memory "$memory" --memory-swap "$memory" --tmpfs /tmp:size=64m --shm-size 64m \
   --mount "type=bind,src=$project,dst=/project,readonly" \
   --mount "type=bind,src=$home,dst=/home/gate,readonly" \
   --mount "type=bind,src=$work/judge/out,dst=/out" \

@@ -2,7 +2,7 @@
 title: "gVisor sandbox for untrusted pull request code on GitHub Actions"
 layout: prose
 description: How kadet-hub runs untrusted contributor code in CI inside a gVisor sandbox on GitHub Actions, what it adds over a plain container and what it misses.
-lastmod: 2026-11-29
+lastmod: 2026-12-12
 aliases: [/blog/gvisor-ci/]
 selected: true
 ---
@@ -116,8 +116,8 @@ gVisor is a kernel boundary, not a policy. Four things stay your job.
 
 CPU, wall-clock and memory exhaustion. A sandboxed process can spin or
 allocate forever, and gVisor does not time it out. Set a job timeout. The
-gate runs each compile under a step timeout and a tmpfs size cap, and sets
-no memory limit, so the runner's memory is the cap.
+gate runs under a job timeout, and each compile has a tmpfs size cap and a
+memory limit of 2 GiB without swap.
 
 A memory limit under gVisor needs care. The rootless `runsc ... do` run
 below passes `--ignore-cgroups`, so it has no memory limit at all. Where a

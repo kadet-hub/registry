@@ -25,7 +25,7 @@ for ((i = 0; i < count; i++)); do
   fi
   if [[ $repo == oci://* ]]; then ref=(-- "${repo%/}/$name"); else ref=(--repo "$repo" -- "$name"); fi
   mkdir -p -- "$work/$i/pull" "$work/$i/x"
-  docker run --rm --read-only --tmpfs /tmp --user "$(id -u):$(id -g)" \
+  docker run --rm --read-only --tmpfs /tmp --user "$(id -u):$(id -g)" --memory 512m --memory-swap 512m \
     --mount "type=bind,src=$work/$i/pull,dst=/charts" \
     "$image" helm pull --version "$version" -d /charts "${ref[@]}" >"$work/$i.log" 2>&1 \
     || { echo "SEC-8: helm pull $name $version from $repo failed:"; tail -n 5 -- "$work/$i.log"; exit 1; }

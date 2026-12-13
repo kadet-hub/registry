@@ -24,7 +24,7 @@ declared=()
 if [[ -f $gen/kapitan-generator.yaml && $(yq -r '.binaries // [] | length' -- "$gen/kapitan-generator.yaml") -gt 0 ]]; then
   declared=(--binaries-declared)
 fi
-docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
+docker run --rm --network none --read-only --user "$(id -u):$(id -g)" --memory 512m --memory-swap 512m \
   --mount "type=bind,src=$gen,dst=/tree,readonly" \
   --mount "type=bind,src=$here,dst=/scan,readonly" \
   --mount "type=bind,src=$policy,dst=/policy,readonly" \
