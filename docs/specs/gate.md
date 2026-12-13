@@ -1365,9 +1365,9 @@ review go into the review comment and do not fail the gate.
 
   The sandbox image carries kube-apiserver and etcd, pinned in
   `sandbox/Dockerfile`: kube-apiserver v1.37.1 copied from the
-  registry.k8s.io image pinned by digest, etcd v3.7.2 from the etcd GitHub
+  registry.k8s.io image pinned by digest, etcd v3.7.4 from the etcd GitHub
   release pinned by sha256. Kubernetes 1.37.1 names etcd 3.7.0 in
-  `build/dependencies.yaml`; 3.7.2 is the newest patch of that minor.
+  `build/dependencies.yaml`; 3.7.4 is the newest patch of that minor.
   Renovate proposes both versions independently, with their digests
   (REG-7), and the reviewer of a bump keeps etcd on the minor the
   Kubernetes release names. envtest from kubernetes-sigs/controller-tools
