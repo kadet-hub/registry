@@ -227,6 +227,7 @@ cover none of the changed files.
   | `sandbox-advisories` | `sandbox-advisories.yml` | `sandbox/`, action `setup-trivy`; also weekly (SEC-18) |
   | `fuzz` | `fuzz.yml` | `.clusterfuzzlite/`, `tests/fuzz/`, `gate/check_entry.py`, `gate/schema_diff.py`, `consumer/plan.py`, `sandbox/schema_check.py`, `sandbox/tag_check.py`, `sandbox/tf_schema.py`, `policy/` (GI-14) |
   | `playground` | `playground.yml` | `catalog/playground/`, `catalog/site/static/playground/`, the page in Chrome: `catalog/site/content/playground.md`, layouts `playground.html` and `baseof.html` with its partials `seo.html` and `icons.html`, `catalog/site/static/style.css`, `site.js` and `theme.js`, `catalog/site/hugo.toml`; `catalog/test_catalog.py` (the `Playground` tests and the site build they run), `catalog/build`, `sandbox/Dockerfile`, `sandbox/requirements.in`, `sandbox/requirements.txt`, actions `setup-hugo`, `setup-oras`; also daily (PG-14) |
+  | `specs` | `specs.yml` | the Markdown files directly in `docs/specs/` (CI-7) |
   | `code-lint` | `code-lint.yml` | every pull request that changes a file other than Markdown and the entries `generators/*.yaml` and `recipes/*.yaml`, because the Python files and shell scripts it checks share no directory (CI-3) |
 
   Every workflow also lists its own file. `workflow_dispatch` runs a job
@@ -590,6 +591,19 @@ cover none of the changed files.
   the record), `consumer/test_consumer.py` (`Includes` for the consumer
   checks), `consumer-selftest` (not written).
 
+- CI-7: The `specs` job MUST fail when the specs define an ID more than
+  once.
+
+  Two branches can add the same ID in two files and merge without a
+  conflict. The job reads the merge commit. It skips the example in
+  `docs/specs/README.md` and the list "Test gaps", which names IDs defined
+  elsewhere. DEC-45 and PUB-16 were defined twice before the job existed
+  and are exempt by name.
+
+  - Test: workflow job `specs`; manual: it fails and names both lines when
+    QA-2 is also defined in `gate-scans.md`
+  - Since: this change
+
 ## Residual risk
 
 - RISK-1 (accepted, DEC-13): one maintainer account controls rulesets, policy
@@ -835,6 +849,7 @@ None.
 | `.github/workflows/selftest.yml` | `gate-selftest`, on maintainer pull requests |
 | `.github/workflows/{consumer-selftest,catalog-tests,release-tests}.yml` | CI-1: `consumer-selftest`, `catalog-tests`, `release-tests` |
 | `.github/workflows/code-lint.yml`, `ruff.toml` | CI-3 |
+| `.github/workflows/specs.yml` | CI-7 |
 | `.github/workflows/seo-guard.yml`, `catalog/seo_check.py`, `catalog/lastmod_check.py`, `catalog/seo_rules.json` | CI-5, CAT-11d, CAT-83a, CAT-83b: the SEO and lastmod checkers and their rules |
 | `.github/workflows/seo-gate.yml`, `gate/seo_gate.py` | CI-5a: the result of `seo-guard` as a check that fork registrations pass |
 | `concurrency` of every workflow that runs on pull request commits | CI-4 |
