@@ -2,7 +2,7 @@
 # The build stage is the same image plus busybox and uv, so the venvs link
 # and the bytecode matches the interpreter that runs them.
 FROM gcr.io/distroless/python3-debian13:latest@sha256:d8a7b1a5a8bacc87574b8e37fafaa834f87acfca20ee2cbeddda6f4c8fa4764d AS build
-COPY --from=gcr.io/distroless/python3-debian13:debug@sha256:9e30fa6c022c31f12617025954c329137dba28f45bc36e70f847f34cbb9d58ef /busybox /busybox
+COPY --from=gcr.io/distroless/python3-debian13:debug@sha256:b567dd80edd69a5c9e9e14782efc5c170bdf775d8507baab290e0b2f5cfd4296 /busybox /busybox
 COPY --from=ghcr.io/astral-sh/uv:0.13.5@sha256:32a7bb39b496babbd997b0a39a4d66c126bdaf5661b302bf6f06abda8deca6ff /uv /busybox/uv
 ENV PATH=/busybox:/usr/bin
 SHELL ["/busybox/sh", "-eu", "-c"]
@@ -17,8 +17,8 @@ ARG CONFTEST_SHA256=c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f
 ARG KRAB_VERSION=v2.0.0-alpha.5
 ARG KRAB_SHA256=c57cb602e6c89174894708e00b9d4373e67f08582fdd6f7b95517a6658ab9c85
 # renovate: datasource=github-release-attachments depName=etcd-io/etcd
-ARG ETCD_VERSION=v3.7.3
-ARG ETCD_SHA256=5dfa9cc3b3ce3b4b491fbcc2057d3daa166bcc6676f743fcd20f8e5760cb9775
+ARG ETCD_VERSION=v3.7.4
+ARG ETCD_SHA256=a0d47d07d081c12611fe69dc81a16ae8dd758401c0fe3a83d508823a1dac558e
 # GI-6: ADD cannot send a token, so the files from GitHub come through
 # github_fetch.py, with the job's token when the build gets the secret GH_TOKEN.
 # PUB-14a: etcd's archive and the kube-apiserver image ship no licence text,
