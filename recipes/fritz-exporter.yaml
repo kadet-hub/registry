@@ -1,0 +1,7 @@
+source:
+  repo: https://github.com/kadet-hub/recipes.git
+  path: fritz-exporter
+  tag: fritz-exporter-v1.0.0
+  sha: 929ad5a475fce82987f6cba308284009ef116d6c
+owners: [3042152]
+exceptions: []
