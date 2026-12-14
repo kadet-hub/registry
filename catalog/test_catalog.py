@@ -1984,6 +1984,58 @@ class Site(unittest.TestCase):
                     build({"serial": 1, "generators": {}}, tmp, recipes=recipes, capture=True)
                 self.assertIn(error, failed.exception.stderr)
 
+    def test_build_reads_versions_in_parallel(self):  # CAT-23a: the online build against a site that serves empty files with status 200
+        shims = {"curl": 'while (($#)); do case $1 in -o) out=$2; shift;; https://*) url=$1;; esac; shift; done\n'
+                         'case $url in\n'
+                         '  https://raw.githubusercontent.com/*/recipes/*/*) cp "$RECIPES/inventory/classes/recipes/${url#https://raw.githubusercontent.com/*/recipes/*/}" "$out";;\n'
+                         '  */catalog.json) cp "$PREVIOUS" "$out";;\n'
+                         '  */generators/*) : >"$out";;\n'
+                         '  *) exit 22;;\n'
+                         'esac\n',
+                 # An attestation is only read while a second one is being read, else it fails after 10 seconds.
+                 "gh": '[[ $1 == attestation ]] || exit 1\n'
+                       'mktemp "$CALLS/XXXXXX" >/dev/null\n'
+                       'for _ in {1..100}; do (($(find "$CALLS" -type f | wc -l) > 1)) && break; sleep 0.1; done\n'
+                       '(($(find "$CALLS" -type f | wc -l) > 1)) || exit 1\n'
+                       'case $* in\n'
+                       '  *output-diff/v1*) printf \'{"diff": "+attested\\\\n"}\';;\n'
+                       '  *spdx.dev*) echo \'{"spdxVersion": "SPDX-2.3"}\';;\n'
+                       '  *) exit 1;;\n'
+                       'esac\n',
+                 "git": 'printf "%s\\trefs/heads/main\\n" "$RECIPES_SHA"\n',
+                 "oras": "exit 1\n"}
+        versions = {"1.0.0": "a", "1.1.0": "b"}
+        want = hashlib.sha256(b"+attested\n").hexdigest()
+        index = {"serial": 1, "generators": {"demo": {v: dict(record(d), output_diff={"base": None, "files": 1, "hunks": 1, "sha256": want}) for v, d in versions.items()}}}
+        previous = {"generators": [{"name": "demo", "versions": [{"version": v, "digest": "sha256:" + d * 64, "rekor": f"4{i}", "sbom": True}
+                                                                for i, (v, d) in enumerate(versions.items())]}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("bin", "calls"):
+                os.mkdir(os.path.join(tmp, name))
+            for name, script in shims.items():
+                with open(os.path.join(tmp, "bin", name), "w", encoding="utf-8") as f:
+                    f.write("#!/usr/bin/env bash\n" + script)
+                os.chmod(os.path.join(tmp, "bin", name), 0o755)
+            recipes = os.path.join(tmp, "recipes")
+            recipe_classes(os.path.join(recipes, "inventory", "classes"))
+            for name, data in (("index.json", index), ("previous.json", previous)):
+                with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                    json.dump(data, f)
+            env = dict(os.environ, OWNER=OWNER, PATH=os.path.join(tmp, "bin") + os.pathsep + os.environ["PATH"], RECIPES=recipes,
+                       RECIPES_SHA=CHART_RECIPE_SHA, PREVIOUS=os.path.join(tmp, "previous.json"), CALLS=os.path.join(tmp, "calls"))
+            env.pop("CATALOG_OFFLINE", None)
+            p = subprocess.run([os.path.join(HERE, "build"), os.path.join(tmp, "index.json"), os.path.join(tmp, "out")], env=env, capture_output=True, text=True, check=False)
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            for version in versions:
+                for suffix, text in (("output.diff", "+attested\n"), ("spdx.json", '{"spdxVersion": "SPDX-2.3"}\n')):
+                    with open(os.path.join(tmp, "out", "generators", "demo", f"{version}.{suffix}"), encoding="utf-8") as f:
+                        self.assertEqual(f.read(), text)
+                self.assertIn(f"demo {version}: SBOM not reusable from the site, read from its attestation\n", p.stdout)
+                self.assertIn(f"demo {version}: output diff not reusable from the site, read from its attestation\n", p.stdout)
+            with open(os.path.join(tmp, "out", "catalog.json"), encoding="utf-8") as f:
+                demo = json.load(f)["generators"][0]
+            self.assertEqual({v["version"]: str(v["rekor"]) for v in demo["versions"]}, {"1.0.0": "40", "1.1.0": "41"})
+
     def test_build_fetches_recipes_at_main(self):  # CAT-37a: the online build with curl, git and gh faked
         shims = {"curl": 'while (($#)); do case $1 in -o) out=$2; shift;; https://*) url=$1;; esac; shift; done\n'
                          'echo "$url" >>"$CURL_LOG"\n'

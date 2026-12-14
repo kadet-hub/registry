@@ -127,8 +127,9 @@ else
   # attestation; a yanked version keeps it while its artifact exists.
   identity=https://github.com/$OWNER/registry/.github/workflows/release.yml@refs/heads/main
   sha() { sha256sum -- "$1" 2>/dev/null | cut -d' ' -f1; }
-  echo '{}' >"$rekor"
-  while read -r name version digest yanked; do
+  # CAT-23a: called for eight versions at a time; each call writes only files of its own version and one line to rekor.list.
+  version_files() {
+    local name=$1 version=$2 digest=$3 yanked=$4 old logindex want diff sbom
     old=$(jq -c --arg n "$name" --arg d "$digest" 'first(.generators[] | select(.name == $n) | .versions[] | select(.digest == $d)) // {}' "$previous")
     logindex=$(jq -r '.rekor // empty' <<<"$old")
     if [[ ! $logindex =~ ^[0-9]+$ ]]; then
@@ -136,9 +137,9 @@ else
         --format json --jq '.[0].attestation.bundle.verificationMaterial.tlogEntries[0].logIndex' 2>/dev/null) || logindex=
     fi
     if [[ $logindex =~ ^[0-9]+$ ]]; then
-      jq --arg n "$name" --arg v "$version" --arg i "$logindex" '.[$n][$v] = $i' -- "$rekor" >"$work/rekor.tmp" && mv -- "$work/rekor.tmp" "$rekor"
+      echo "$name $version $logindex" >>"$work/rekor.list"
     fi
-    [[ $yanked == listed ]] || continue
+    [[ $yanked == listed ]] || return 0
     # CAT-27: the output diff from its verified attestation (PUB-9), kept only
     # when its sha256 is the index record's.
     want=$(jq -r --arg n "$name" --arg v "$version" '.generators[$n][$v].output_diff.sha256 // empty' -- "$index")
@@ -147,6 +148,7 @@ else
       diff=$diffs/$name/$version.output.diff
       curl -fsSL --max-time 20 "${site}generators/$name/$version.output.diff" -o "$diff" 2>/dev/null || :
       if [[ $(sha "$diff") != "$want" ]]; then
+        echo "$name $version: output diff not reusable from the site, read from its attestation"
         gh attestation verify "oci://ghcr.io/$OWNER/$name@$digest" --owner "$OWNER" --cert-identity "$identity" \
           --predicate-type https://kadet-hub.org/output-diff/v1 --format json --jq '.[0].verificationResult.statement.predicate' \
           2>/dev/null | jq -j .diff >"$diff" 2>/dev/null || :
@@ -157,13 +159,26 @@ else
     sbom=$sboms/$name/$version.spdx.json
     if [[ $(jq -r '.sbom' <<<"$old") == true ]] && curl -fsSL --max-time 20 "${site}generators/$name/$version.spdx.json" -o "$sbom" 2>/dev/null \
       && jq -e '.spdxVersion' "$sbom" >/dev/null 2>&1; then
-      continue
+      return 0
     fi
+    echo "$name $version: SBOM not reusable from the site, read from its attestation"
     gh attestation verify "oci://ghcr.io/$OWNER/$name@$digest" --owner "$OWNER" --cert-identity "$identity" \
       --predicate-type https://spdx.dev/Document/v2.3 --format json --jq '.[0].verificationResult.statement.predicate' \
       >"$sbom" 2>/dev/null || rm -f -- "$sbom"
+  }
+  : >"$work/rekor.list"
+  pids=()
+  while read -r name version digest yanked; do
+    if ((${#pids[@]} == 8)); then
+      wait "${pids[0]}"
+      pids=("${pids[@]:1}")
+    fi
+    version_files "$name" "$version" "$digest" "$yanked" &
+    pids+=($!)
   done < <(jq -r '.generators | to_entries[] | .key as $n | .value | to_entries[]
     | "\($n) \(.key) \(.value.digest) \(if .value.yanked == null then "listed" else "yanked" end)"' -- "$index")
+  for pid in "${pids[@]}"; do wait "$pid"; done
+  jq -Rn 'reduce (inputs | split(" ")) as [$n, $v, $i] ({}; .[$n][$v] = $i)' "$work/rekor.list" >"$rekor"
   # CAT-23: the public package page is the only source of the pull count.
   mkdir -p -- "$pages"
   for name in $(jq -r '.generators | keys[]' -- "$index"); do
