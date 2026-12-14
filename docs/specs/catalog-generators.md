@@ -145,6 +145,18 @@ Rules from other files that apply:
   - Test: `catalog/test_catalog.py`
   - Since: #83
 
+- CAT-23a: The catalog job MUST work on up to eight versions at the same
+  time when it collects log indexes, output diffs and SBOMs, and MUST name
+  every output diff and SBOM it reads from an attestation in its log.
+
+  Reading one attestation takes about 4 seconds. On 2026-12-14 GitHub Pages
+  served 62 SBOMs and 17 output diffs of a complete deployment as empty
+  files with status 200. The job read them again one after the other and
+  without a message, and two releases ran into its limit of 10 minutes.
+
+  - Test: `Site.test_build_reads_versions_in_parallel`
+  - Since: this change
+
 - CAT-15: The card and the version page MUST show what a version is built
   for, from the software and versions of the schemas QA-7 and QA-8
   validated its output against, marked as schema-checked.
