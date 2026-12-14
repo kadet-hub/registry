@@ -5,3 +5,6 @@ source:
   sha: 929ad5a475fce82987f6cba308284009ef116d6c
 owners: [3042152]
 exceptions: []
+yanked:
+  "1.0.1": "the option ai runs paperless-ai 3.0.9, whose web setup works without a login (critical, GHSA-qgr5-7f3c-qqm3), update to 2.0.0"
+  "1.0.2": "the option ai runs paperless-ai 3.0.9, whose web setup works without a login (critical, GHSA-qgr5-7f3c-qqm3), update to 2.0.0"
