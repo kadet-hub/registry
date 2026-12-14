@@ -16,8 +16,8 @@ runs:
         KUBECTL_VERSION: v1.37.3
         KUBECTL_SHA256: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
         # renovate: datasource=github-release-attachments depName=astral-sh/uv
-        UV_VERSION: 0.13.10
-        UV_SHA256: bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c
+        UV_VERSION: 0.13.14
+        UV_SHA256: 7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595
         # gateway-api of check (REC-17, RCP-55): the version kadet-hub/recipes CI pins for check.
         # renovate: datasource=github-release-attachments depName=kubernetes-sigs/cloud-provider-kind
         CLOUD_PROVIDER_KIND_VERSION: v0.12.0
