@@ -67,7 +67,7 @@ COPY --from=build /opt/krab-python /opt/krab-python
 COPY --from=build /etc/passwd /etc/group /etc/
 COPY --from=build /home/gate /home/gate
 COPY --from=build /licenses /usr/share/doc
-COPY --from=registry.k8s.io/kube-apiserver:v1.37.2@sha256:3e563afb5cb5b72a10bac7012698dd09f5a42bde7d22de8d7d3c12e654df86b4 /usr/local/bin/kube-apiserver /usr/local/bin/kube-apiserver
+COPY --from=registry.k8s.io/kube-apiserver:v1.37.4@sha256:f5047cb8d8f62ba5839d6bdff81857c87674f456f32137c98d7e76265b3ed62f /usr/local/bin/kube-apiserver /usr/local/bin/kube-apiserver
 # PATH holds only directories that exist, so a program lookup tries no other path (SEC-10).
 ENV PATH=/usr/local/bin:/usr/bin \
     KRAB_PYTHON=/opt/krab-python/bin/python KRAB_NO_DAEMON=1 \
