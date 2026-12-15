@@ -3,7 +3,7 @@
 # and the bytecode matches the interpreter that runs them.
 FROM gcr.io/distroless/python3-debian13:latest@sha256:d8a7b1a5a8bacc87574b8e37fafaa834f87acfca20ee2cbeddda6f4c8fa4764d AS build
 COPY --from=gcr.io/distroless/python3-debian13:debug@sha256:b567dd80edd69a5c9e9e14782efc5c170bdf775d8507baab290e0b2f5cfd4296 /busybox /busybox
-COPY --from=ghcr.io/astral-sh/uv:0.13.5@sha256:32a7bb39b496babbd997b0a39a4d66c126bdaf5661b302bf6f06abda8deca6ff /uv /busybox/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.15@sha256:9e1afff0fa28872489c48436636abdb8b81f1a7cb4ad2052e73cb28b834f0027 /uv /busybox/uv
 ENV PATH=/busybox:/usr/bin
 SHELL ["/busybox/sh", "-eu", "-c"]
 # renovate: datasource=github-releases depName=helm/helm
