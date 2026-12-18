@@ -42,7 +42,8 @@
         "/^\\.github/workflows/[^/]+\\.yml$/",
         "/^\\.github/actions/[^/]+/action\\.yml$/",
         "/^sandbox/gitlab-ci\\.yml$/",
-        "/^sandbox/gopclntab/check$/"
+        "/^sandbox/gopclntab/check$/",
+        "/^demo/image\\.env$/"
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>github-releases) depName=(?<depName>\\S+)\\n\\s*(?:ARG )?[A-Z_]+[=:] ?\"?(?<currentValue>[^\"\\s]+)\"?",
@@ -50,6 +51,18 @@
         "# renovate: datasource=(?<datasource>docker) depName=(?<depName>\\S+)\\n\\s*[A-Z_]+[=:] ?\"?\\S+?:(?<currentValue>[^@\"\\s:]+)@(?<currentDigest>sha256:[0-9a-f]{64})\"?",
         "# renovate: datasource=(?<datasource>github-tags) depName=(?<depName>\\S+) versioning=(?<versioning>\\S+)\\n\\s*[A-Z_]+: (?<currentValue>\\S+)\\n\\s*[A-Z_]+_SHA: (?<currentDigest>[0-9a-f]{40})"
       ]
+    },
+    {
+      "description": "CAT-85: the recipe the demo pins",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^demo/src/kadet_try/__init__\\.py$/"
+      ],
+      "matchStrings": [
+        "RECIPE = \"(?<depName>ghcr\\.io/kadet-hub/recipes/[a-z0-9-]+):(?<currentValue>[0-9.]+)@(?<currentDigest>sha256:[0-9a-f]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "semver"
     },
     {
       "description": "ClamAV image digest in the static scan",
@@ -77,6 +90,13 @@
         "omegaconf"
       ],
       "allowedVersions": "/^2\\.4\\.0\\.dev4$/"
+    },
+    {
+      "description": "CAT-85: the demo's build backend is the version Kapitan's image carries",
+      "matchFileNames": [
+        "demo/pyproject.toml"
+      ],
+      "enabled": false
     },
     {
       "description": "Runners stay on ubuntu-24.04: the scanner locks are for its Python and actionlint 1.7.12 does not know newer labels",

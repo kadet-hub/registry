@@ -57,7 +57,7 @@ const first = async (dir) => {
   return null;
 };
 const PAGES = ["/", "/generators/", "/generators/demo/", "/recipes/", "/recipes/uptime-kuma/", "/stacks/", "/playground/", "/guides/",
-  "/guides/how-kadet-hub-works/", "/blog/", "/blog/chainsaw-kind/", "/quickstart/", "/popularity/", "/wanted/", "/tags/", "/tags/helm/",
+  "/guides/how-kadet-hub-works/", "/blog/", "/blog/chainsaw-kind/", "/quickstart/", "/try/", "/popularity/", "/wanted/", "/tags/", "/tags/helm/",
   "/kinds/", await first("kinds"), "/compatibility/", "/glossary/", "/stats/", "/security/", await first("security"), "/imprint/", "/privacy/"].filter(Boolean);
 const SHOTS = { "/": "start", "/generators/": "catalog", "/generators/demo/": "generator", "/guides/how-kadet-hub-works/": "guide", "/recipes/uptime-kuma/": "recipe" };
 const LISTS = ["/guides/", "/blog/", "/stacks/", "/recipes/"]; // CAT-79

@@ -1,0 +1,98 @@
+name: try
+
+# CAT-85c: run the commands of /try/ from the built page, on pull requests that
+# change the demo or its page (CI-1) and daily; a failed scheduled run opens or
+# updates one issue.
+on:
+  pull_request:
+    paths:
+      - demo/**
+      - catalog/site/layouts/try.html
+      - catalog/site/layouts/_partials/snippet.html
+      - catalog/site/content/try.md
+      - catalog/build
+      - .github/actions/setup-hugo/**
+      - .github/actions/setup-kind/**
+      - .github/workflows/try.yml
+  schedule:
+    - cron: "7 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: # CI-4
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  page:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # CAT-85: the last commit that changed demo/
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-hugo # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
+
+      - name: Build the page
+        run: |
+          out=$(python3 catalog/test_catalog.py site "$RUNNER_TEMP/fixture")
+          cp -- "$out/try/index.html" "$RUNNER_TEMP/try.html"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: page
+          path: ${{ runner.temp }}/try.html
+          retention-days: 1
+
+  try:
+    needs: page
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Docker on x86_64 and kind, runner: ubuntu-24.04, options: --kind}
+          - {name: Docker on arm64, runner: ubuntu-24.04-arm, options: ""}
+          - {name: Podman on x86_64, runner: ubuntu-24.04, options: --podman}
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - if: matrix.options == '--kind'
+        uses: ./.github/actions/setup-kind # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: page
+          path: ${{ runner.temp }}
+
+      - name: Run the page's commands
+        env:
+          OPTIONS: ${{ matrix.options }}
+        run: demo/check "$RUNNER_TEMP/try.html" ${OPTIONS:+"$OPTIONS"}
+
+  report:
+    needs: [page, try]
+    if: always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      issues: write # the one issue of a failed scheduled run
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: The commands of /try/ fail
+          BODY: "The daily run of the try workflow failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          number=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
+            | jq -r '[.[] | select(.title == env.TITLE)][0].number // empty')
+          if [[ -n $number ]]; then gh issue edit "$number" --body "$BODY"; else gh issue create --title "$TITLE" --body "$BODY"; fi

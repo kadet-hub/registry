@@ -1,0 +1,55 @@
+{{ define "main" }}{{/* CAT-85: the demo in demo/, by the last commit that changed it. demo/check runs the panels by their ids (CAT-85c). */}}
+{{ $owner := site.Data.catalog.owner }}
+{{ $repo := printf "https://github.com/%s/registry" $owner }}
+{{ $t := site.Data.try }}
+{{ $demo := printf "%s/blob/%s/demo" $repo $t.commit }}
+{{ $command := printf "--entrypoint uvx %s --from \"%s/archive/%s.tar.gz#subdirectory=demo\" kadet-try" $t.image $repo $t.commit }}
+<header class="page-head">
+  <div class="page-head-text">
+    <h1>{{ .Title }}</h1>
+    <p class="lead">One command renders the Kubernetes manifests of Uptime Kuma, a self-hosted monitoring tool. You then change one value and see which line of the manifests follows. You need Docker or Podman, and no cluster.</p>
+    {{ partial "byline.html" . }}
+  </div>
+  {{ partial "spot.html" "pilot" }}
+</header>
+<section class="prose-page prose">
+<p>kadet-hub is a catalog of reviewed generators and app recipes for <a href="{{ "/glossary/#kapitan" | relURL }}">Kapitan</a>, a tool that renders Kubernetes manifests and Terraform files from YAML. It is not for you if you want a tool that installs, upgrades and rolls back releases in the cluster, as Helm does, because Kapitan only writes files that you apply yourself.</p>
+{{ if $t.yanked }}
+<p class="warning"><svg class="icon" aria-hidden="true"><use href="#i-warning"/></svg>The demo pins uptime-kuma {{ $t.version }}, and that version or its generator has been withdrawn. Until the demo is updated, use the <a href="{{ "/playground/" | relURL }}">playground</a>.</p>
+{{ else }}
+<h2>1. Render the manifests</h2>
+<p>With Podman, type <code>podman</code> in place of <code>docker</code>.</p>
+{{ partial "snippet.html" (dict "id" "run" "label" "demo command" "text" (printf "docker run --rm -it %s" $command)) }}
+{{/* CAT-64a: the digest the commands shorten, whole once. */}}{{ $image := split (path.Base $t.image) "@" }}<dl class="details"><dt class="row">{{ replace (index $image 0) ":" " " }}</dt><dd class="row">{{ partial "digest.html" (index $image 1) }}</dd></dl>
+<p>It prints the input file, then the StatefulSet and the Service that Kapitan rendered from it. Scroll up to read them.</p>
+<h2>2. Change one value</h2>
+<p>The command now waits for another size of the data volume. Type this and press Enter:</p>
+{{ partial "snippet.html" (dict "id" "value" "label" "value" "text" "5Gi") }}
+<p>The demo writes the value into the input file, compiles again and prints the line of the StatefulSet that changed:</p>
+{{ partial "snippet.html" (dict "id" "diff" "label" "diff" "text" "-            storage: 1Gi\n+            storage: 5Gi") }}
+<p>Enter without a value ends the demo.</p>
+{{ .Content }}
+<h2>What the command runs</h2>
+<ul>
+  <li>The container image of <a href="https://github.com/kapicorp/kapitan">the Kapitan project</a>, pinned by digest. It contains <a href="https://github.com/astral-sh/uv">uv</a>, whose command <code>uvx</code> runs a Python program from a URL.</li>
+  <li>The demo itself, <a href="{{ $demo }}/src/kadet_try/__init__.py">one Python file</a> and <a href="{{ $repo }}/tree/{{ $t.commit }}/demo/src/kadet_try/project">a small Kapitan project</a>, pinned by the commit in the command.</li>
+  <li>The <a href="{{ "/recipes/uptime-kuma/" | relURL }}">uptime-kuma recipe</a> {{ $t.version }} and the <a href="{{ "/generators/kubernetes/" | relURL }}">kubernetes generator</a> it pins, from ghcr.io. Their pages link the source.</li>
+</ul>
+<p>The container sees no directory of your machine, and <code>--rm</code> deletes it when the demo ends. The demo checks the digests of the recipe and the generator, but not their signatures. The <a href="{{ "/quickstart/" | relURL }}">quickstart</a> shows how to verify a recipe before you compile it on your own machine.</p>
+<h2>3. Optional: run it on kind</h2>
+<p>This step also needs <a href="https://kind.sigs.k8s.io/">kind</a>, which runs a Kubernetes node as a container, and kubectl. Create a cluster:</p>
+{{ partial "snippet.html" (dict "id" "cluster" "label" "cluster command" "text" "kind create cluster --name kadet-try") }}
+<p>The same demo command with <code>--manifests</code> prints only the manifests, with the 1Gi volume, and kubectl applies them. The last line waits until Uptime Kuma is ready. Its image has to be pulled first, and its readiness probe runs every 60 seconds.</p>
+{{ partial "snippet.html" (dict "id" "apply" "label" "apply commands" "text" (printf "kubectl create namespace uptime-kuma\ndocker run --rm %s --manifests | kubectl apply -f -\nkubectl -n uptime-kuma rollout status statefulset/uptime-kuma --timeout=5m" $command)) }}
+<p>Forward its port, then open <code>http://localhost:3001</code>. Ctrl+C ends the forwarding.</p>
+{{ partial "snippet.html" (dict "id" "open" "label" "port-forward command" "text" "kubectl -n uptime-kuma port-forward service/uptime-kuma 3001:3001") }}
+<p>This deletes the cluster and everything in it. kind's node image stays.</p>
+{{ partial "snippet.html" (dict "id" "cluster-cleanup" "label" "cluster cleanup command" "text" "kind delete cluster --name kadet-try") }}
+<h2>Clean up</h2>
+<p>The demo leaves one thing behind, the Kapitan image. This removes it:</p>
+{{ partial "snippet.html" (dict "id" "cleanup" "label" "cleanup command" "text" (printf "docker image rm %s" $t.image)) }}
+{{ end }}
+<h2>Next</h2>
+<p>The <a href="{{ "/quickstart/" | relURL }}">quickstart</a> installs Kapitan and builds the same project step by step. The <a href="{{ "/playground/" | relURL }}">playground</a> compiles in your browser. <a href="{{ "/recipes/" | relURL }}">Recipes</a> lists the other apps.</p>
+</section>
+{{ end }}

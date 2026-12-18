@@ -1,0 +1,15 @@
+classes:
+  - recipes.uptime-kuma
+parameters:
+  namespace: uptime-kuma
+  kapitan:
+    vars:
+      target: uptime-kuma
+  components:
+    uptime-kuma:
+      volume_claims:
+        data:
+          spec:
+            resources:
+              requests:
+                storage: 1Gi

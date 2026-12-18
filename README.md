@@ -5,7 +5,9 @@
 Reviewed [Kapitan](https://kapitan.dev) generators and Kubernetes app
 recipes, published as attested OCI artifacts that you pin by digest.
 
-[Try Kapitan in the playground](https://kadet-hub.org/playground/): it
+[Try kadet-hub in five minutes](https://kadet-hub.org/try/) with one Docker
+or Podman command, or
+[try Kapitan in the playground](https://kadet-hub.org/playground/): it
 compiles an inventory in your browser, with nothing to install.
 
 ## Generators and recipes

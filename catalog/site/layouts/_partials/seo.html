@@ -3,7 +3,7 @@
 {{- $desc := "A Helm and Kustomize alternative: Kapitan generators render Kubernetes manifests and Terraform from your inventory, scanned, sandboxed and signed." -}}
 {{- $g := dict -}}
 {{- $post := and (eq .Section "blog") (eq .Kind "page") -}}
-{{- $article := or (and (in (slice "guides" "recipes") .Section) (eq .Kind "page")) (eq .Layout "quickstart") -}}{{/* CAT-11g */}}
+{{- $article := or (and (in (slice "guides" "recipes") .Section) (eq .Kind "page")) (in (slice "quickstart" "try") .Layout) -}}{{/* CAT-11g */}}
 {{- $dates := dict -}}
 {{- if or $post $article .Params.generator }}{{ $dates = partial "dates.html" . }}{{ end -}}
 {{- with .Params.generator }}{{ $g = index (where site.Data.catalog.generators "name" .) 0 }}{{ end -}}

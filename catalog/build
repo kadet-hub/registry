@@ -241,6 +241,16 @@ done
 previous_arg=()
 if [[ -f ${previous:-} ]]; then previous_arg=(--previous "$previous"); fi
 python3 -I "$here/view.py" --index "$index" --owner "$OWNER" "${offline[@]}" --artifacts "$artifacts" --sboms "$sboms" --rekor "$rekor" --discussions "$discussions" --pages "$pages" "${previous_arg[@]}" --diffs "$diffs" --wanted "$wanted" --wanted-recipes "$wanted_recipes" --gate "$gate" --security "$security" --security-out "$work/data/security.json" --repo "$here/.." --out "$work/data/catalog.json"
+# CAT-85: the last commit that changed demo/, the image it runs in, and whether the index yanked what it pins.
+(
+  cd -- "$here/../demo"
+  commit=$(git log -1 --format=%H -- .)
+  image=$(sed -n 's/^KAPITAN_IMAGE=//p' image.env)
+  version=$(sed -nE 's|^RECIPE = "ghcr\.io/[a-z0-9-]+/recipes/uptime-kuma:([0-9.]+)@sha256:[0-9a-f]{64}"$|\1|p' src/kadet_try/__init__.py)
+  [[ $commit && $image && $version ]] || { echo "::error::try: no commit, image or recipe version found in demo/"; exit 1; }
+  jq --arg commit "$commit" --arg image "$image" --arg v "$version" '. as $i | .recipes["uptime-kuma"][$v] as $r
+    | {$commit, $image, version: $v, yanked: ([$r.yanked, ($r.generators // [] | .[] | $i.generators[.name][.version].yanked)] | any)}' -- "$index" >"$work/data/try.json"
+)
 cp -- "$work/data/catalog.json" "$work/static/catalog.json"  # CAT-23: the next build reuses it
 hugo --logLevel error --source "$work" --destination "$out" --baseURL "${CATALOG_URL:-https://kadet-hub.org/}" >/dev/null  # CAT-1: errors on stderr
 # CAT-11z: style.css and harbour.css are published without the comments of their source; a line that holds only a comment goes with it.

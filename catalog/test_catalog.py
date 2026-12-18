@@ -3,6 +3,7 @@ import copy
 import glob
 import gzip
 import hashlib
+import importlib.util
 import io
 import itertools
 import json
@@ -1092,7 +1093,7 @@ class Site(unittest.TestCase):
 
     def test_head_band(self):  # CAT-73, CAT-73a, CAT-73h, CAT-77
         spots = {"generators": "catalog", "page": "generator", "recipes": "recipe", "chart-recipe": "recipe", "stacks": "barge", "playground": "basin",
-                 "guides": "guide", "blog": "mast", "post": "mast", "quickstart": "pilot", "popularity": "bollard", "wanted": "bollard",
+                 "guides": "guide", "blog": "mast", "post": "mast", "quickstart": "pilot", "try": "pilot", "popularity": "bollard", "wanted": "bollard",
                  **dict.fromkeys(("tags", "tag", "kinds", "kind", "compatibility", "glossary", "stats", "security"), "gauge")}
         layouts = os.path.join(HERE, "site", "layouts")
         for name, drawing in spots.items():
@@ -3993,6 +3994,54 @@ class Quickstart(unittest.TestCase):  # CAT-40
         self.assertNotIn("<pre", page)
         self.assertIn(">Coming from Helm?</h2>", page)
 
+    def test_try(self):  # CAT-85, CAT-85a; demo/check runs these commands
+        page = self.page("try")
+        demo = os.path.join(HERE, "..", "demo")
+        commit = subprocess.run(["git", "-C", demo, "log", "-1", "--format=%H", "--", "."], capture_output=True, text=True, check=True).stdout.strip()
+        image = re.search(r"(?m)^KAPITAN_IMAGE=(docker\.io/kapicorp/kapitan:\S+@sha256:[0-9a-f]{64})$", read(demo, "image.env")).group(1)
+        command = f'--entrypoint uvx {image} --from "https://github.com/{OWNER}/registry/archive/{commit}.tar.gz#subdirectory=demo" kadet-try'
+        self.assertEqual(self.snippets(page), [
+            ("run", f"docker run --rm -it {command}"),
+            ("value", "5Gi"),
+            ("diff", "-            storage: 1Gi\n+            storage: 5Gi"),
+            ("cluster", "kind create cluster --name kadet-try"),
+            ("apply", (f"kubectl create namespace uptime-kuma\ndocker run --rm {command} --manifests | kubectl apply -f -\n"
+                       "kubectl -n uptime-kuma rollout status statefulset/uptime-kuma --timeout=5m")),
+            ("open", "kubectl -n uptime-kuma port-forward service/uptime-kuma 3001:3001"),
+            ("cluster-cleanup", "kind delete cluster --name kadet-try"),
+            ("cleanup", f"docker image rm {image}")])
+        for path in ("src/kadet_try/__init__.py", "src/kadet_try/project"):  # the sources it links
+            self.assertTrue(os.path.exists(os.path.join(demo, path)), path)
+            self.assertRegex(page, rf'href="https://github\.com/{OWNER}/registry/(blob|tree)/{commit}/demo/{path}"')
+        self.assertIn("It is not for you if", page)
+        self.assertIn("but not their signatures", page)
+
+    def test_try_checks_digests(self):  # CAT-85
+        spec = importlib.util.spec_from_file_location("kadet_try", os.path.join(HERE, "..", "demo", "src", "kadet_try", "__init__.py"))
+        demo = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(demo)
+        with unittest.mock.patch.object(demo.urllib.request, "urlopen", lambda *_, **__: io.BytesIO(b"layer")):
+            self.assertEqual(demo.get("https://example.org", "sha256:" + hashlib.sha256(b"layer").hexdigest()), b"layer")
+            with self.assertRaisesRegex(SystemExit, "does not have the digest"):
+                demo.get("https://example.org", "sha256:" + "0" * 64)
+
+    def test_try_yanked(self):  # CAT-85b: the recipe version the demo pins, or the generator that version pins
+        version = re.search(r"uptime-kuma:([0-9.]+)@", read(HERE, "..", "demo", "src", "kadet_try", "__init__.py")).group(1)
+        for recipe, generator in (("leaks a password", None), (None, "renders a broken Service")):
+            index = {"serial": 5, "generators": {"kubernetes": {"1.7.0": record("d", yanked=generator)}},
+                     "recipes": {"uptime-kuma": {"1.0.0": recipe_record("uptime-kuma", "8"), version: recipe_record("uptime-kuma", "8", version, yanked=recipe)}}}
+            with tempfile.TemporaryDirectory() as tmp:
+                out = build(index, tmp, recipe_layers(os.path.join(tmp, "artifacts"), {"uptime-kuma": UPTIME_KUMA_FILES}))
+                page = read(out, "try", "index.html")
+            self.assertIn(f"The demo pins uptime-kuma {version}, and that version or its generator has been withdrawn.", page)
+            self.assertNotIn("<pre", page)
+
+    def test_try_linked(self):  # CAT-85d
+        self.assertIn('href="./try/"', self.page().split('<form class="find"', 1)[0])
+        for name in ("quickstart", "playground"):
+            self.assertIn('href="../try/"', self.page(name), name)
+        self.assertIn("(https://kadet-hub.org/try/)", read(HERE, "..", "README.md").split("\n## ", 1)[0])
+
     def test_digests_in_code_panels(self):  # CAT-64, CAT-64a
         self.assertGreater(digests_shown(self, self.out), 0)
 
@@ -4752,7 +4801,7 @@ class LastmodRules(unittest.TestCase):  # CAT-83, CAT-83b
 
     def test_content_pages_carry_their_dates(self):
         _, found = self.sitemap()
-        for name in ("about", "glossary", "imprint", "privacy", "quickstart"):
+        for name in ("about", "glossary", "imprint", "privacy", "quickstart", "try"):
             day = re.search(r"^lastmod: (\d{4}-\d{2}-\d{2})$", read(SITE, "content", name + ".md"), re.MULTILINE)
             self.assertEqual(found[f"{name}/"], f"{day.group(1)}T00:00:00+00:00", name)
 
