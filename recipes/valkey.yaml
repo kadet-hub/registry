@@ -1,7 +1,7 @@
 source:
   repo: https://github.com/kadet-hub/recipes.git
   path: valkey
-  tag: valkey-v1.0.4
-  sha: 0e17f2d3255a7977b80e690498b31fe4b7901167
+  tag: valkey-v1.0.5
+  sha: 7c2a0e3667bd5bc9657313b7d304861071c3f91b
 owners: [3042152]
 exceptions: []
