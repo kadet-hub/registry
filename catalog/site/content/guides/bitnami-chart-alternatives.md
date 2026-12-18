@@ -2,7 +2,7 @@
 title: "Bitnami alternatives, chart by chart"
 layout: prose
 description: What replaces the frozen Bitnami charts for PostgreSQL, RabbitMQ, Kafka, Keycloak, Grafana, Loki, Thanos, Argo CD, cert-manager and kube-prometheus.
-lastmod: 2026-11-29
+lastmod: 2026-12-18
 ---
 
 Bitnami stopped publishing new images and charts to Docker Hub on 28
@@ -18,13 +18,11 @@ project itself maintains, with the project's own images. That splits the
 job in two: installing the operator and its [CRDs](/glossary/#crd), which the project
 documents, and writing the custom resources for each instance, which is
 where a [Kapitan](/glossary/#kapitan) [generator](/glossary/#generator) renders reviewed YAML from [inventory](/glossary/#inventory) parameters.
-The generators below render custom resources only; none installs an
-operator. A [recipe](/recipes/) is an inventory [class](/glossary/#class) for
-such a replacement that CI deploys and checks on a kind cluster. It also
-installs the operator from the project's Helm chart, pinned by digest and
-patched with the [mutate](/generators/mutate/) generator where the chart's
-values fall short; RabbitMQ's operator, which has no chart, is the
-exception.
+The generators below render custom resources. A [recipe](/recipes/) is
+an inventory [class](/glossary/#class) that CI checks on a kind cluster.
+The Grafana and Loki recipes run the applications directly without an
+operator. For kube-prometheus-stack, install the CRDs once per cluster
+before the stack.
 
 ## The replacements
 
@@ -37,12 +35,12 @@ Facts checked against each project's release pages and install docs on
 | `rabbitmq`, `rabbitmq-cluster-operator` | [RabbitMQ Cluster Operator](https://www.rabbitmq.com/kubernetes/operator/install-operator) and [Messaging Topology Operator](https://www.rabbitmq.com/kubernetes/operator/install-topology-operator) | `ghcr.io/rabbitmq/cluster-operator`, `ghcr.io/rabbitmq/messaging-topology-operator`, `rabbitmq` (Docker Official Image) | [rabbitmq](/generators/rabbitmq/) | [rabbitmq](/recipes/rabbitmq/) |
 | `kafka` | [Strimzi](https://strimzi.io/docs/operators/latest/deploying) | `quay.io/strimzi/operator`, `quay.io/strimzi/kafka` | [strimzi](/generators/strimzi/) | [kafka](/recipes/kafka/) |
 | `keycloak` | [Keycloak Operator](https://www.keycloak.org/operator/installation) | `quay.io/keycloak/keycloak-operator`, `quay.io/keycloak/keycloak` | [keycloak](/generators/keycloak/) | [keycloak](/recipes/keycloak/) |
-| `grafana`, `grafana-operator` | [Grafana Operator](https://grafana.github.io/grafana-operator/docs/installation/) | `ghcr.io/grafana/grafana-operator`, `docker.io/grafana/grafana` | [grafana](/generators/grafana/) | none |
-| `grafana-loki` | [Loki Operator](https://loki-operator.dev/docs/prologue/quickstart/) | `docker.io/grafana/loki-operator`, `docker.io/grafana/loki` | [loki](/generators/loki/) | none |
+| `grafana`, `grafana-operator` | [Grafana Operator](https://grafana.github.io/grafana-operator/docs/installation/) | `ghcr.io/grafana/grafana-operator`, `docker.io/grafana/grafana` | [grafana](/generators/grafana/) | [grafana](/recipes/grafana/) without the operator |
+| `grafana-loki` | [Loki Operator](https://loki-operator.dev/docs/prologue/quickstart/) | `docker.io/grafana/loki-operator`, `docker.io/grafana/loki` | [loki](/generators/loki/) | [loki](/recipes/loki/) without the operator |
 | `thanos` | [Thanos Operator](https://github.com/thanos-community/thanos-operator/blob/main/docs/installation.md) | `quay.io/thanos/thanos-operator`, `quay.io/thanos/thanos` | [thanos](/generators/thanos/) | none |
 | `argo-cd` | [Argo CD](https://argo-cd.readthedocs.io/en/stable/operator-manual/installation/) | `quay.io/argoproj/argocd` | [argocd](/generators/argocd/) | none |
 | `cert-manager` | [cert-manager](https://cert-manager.io/docs/installation/) | `quay.io/jetstack/cert-manager-controller`, `-webhook`, `-cainjector` | [certmanager](/generators/certmanager/) | [cert-manager](/recipes/cert-manager/) |
-| `kube-prometheus` | [Prometheus Operator](https://prometheus-operator.dev/docs/getting-started/installation/) | `quay.io/prometheus-operator/prometheus-operator`, `quay.io/prometheus/prometheus`, `quay.io/prometheus/alertmanager` | [prometheus-operator](/generators/prometheus-operator/) | none |
+| `kube-prometheus` | [Prometheus Operator](https://prometheus-operator.dev/docs/getting-started/installation/) | `quay.io/prometheus-operator/prometheus-operator`, `quay.io/prometheus/prometheus`, `quay.io/prometheus/alertmanager` | [prometheus-operator](/generators/prometheus-operator/) | [CRDs](/recipes/kube-prometheus-stack-crds/) then [kube-prometheus-stack](/recipes/kube-prometheus-stack/) |
 
 ## Where the install differs from a chart
 
