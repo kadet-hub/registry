@@ -1,0 +1,7 @@
+source:
+  repo: https://github.com/kadet-hub/recipes.git
+  path: kube-prometheus-stack-crds
+  tag: kube-prometheus-stack-crds-v1.0.0
+  sha: 44901cf697292c89d5279c982eeb4624cc637b55
+owners: [3042152]
+exceptions: []
