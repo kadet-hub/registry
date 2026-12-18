@@ -435,7 +435,7 @@ unused.
     `white-space: pre` from 48rem, and `site.js` marks a `pre` wider
     than its box), `catalog/browser.mjs` through `InChrome.test_rendered_pages`
     (the mark clears the copy button on the first command at `/try/`)
-  - Since: #710; copy button clearance: this change
+  - Since: #710; copy button clearance: https://github.com/kadet-hub/registry/pull/797
 
 - CAT-9g: A line of code MUST NOT break inside a token, unless the token
   alone is longer than the line.
