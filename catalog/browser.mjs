@@ -1,4 +1,4 @@
-// AC-50 and the rendered checks of CAT-9h, CAT-25a, CAT-35c, CAT-54, CAT-71b, CAT-76 and CAT-79: node browser.mjs <built site dir> [<screenshot dir>]
+// AC-50 and the rendered checks of CAT-9f, CAT-9h, CAT-25a, CAT-35c, CAT-54, CAT-71b, CAT-76 and CAT-79: node browser.mjs <built site dir> [<screenshot dir>]
 // Serves the site as http://kadet-hub.test, opens one page of every page type in Chrome ($CHROME, default
 // /usr/bin/google-chrome) in the light and the dark theme, writes the 20 screenshots of AC-50 when a directory is given,
 // and exits 1 on any finding. playwright-core is the one catalog/playground/package.json pins.
@@ -63,7 +63,8 @@ const SHOTS = { "/": "start", "/generators/": "catalog", "/generators/demo/": "g
 const LISTS = ["/guides/", "/blog/", "/stacks/", "/recipes/"]; // CAT-79
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", headless: true,
-  args: ["--host-resolver-rules=MAP kadet-hub.test 127.0.0.1"] });
+  // The copy button needs the Clipboard API, which Chrome exposes only on secure origins.
+  args: ["--host-resolver-rules=MAP kadet-hub.test 127.0.0.1", `--unsafely-treat-insecure-origin-as-secure=${origin}`] });
 const open = async (path, { width, theme = "light", ...opts }) => {
   const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, ...opts });
   const counted = [];
@@ -157,6 +158,16 @@ try {
       for (const width of [375, 1024, 1440]) {
         if (width === 1024 && theme === "dark") continue; // the width checks need one theme
         const { context, page } = await open(path, { width, theme });
+        if (path === "/try/" && width >= 768) {
+          const clear = await page.$eval("#run", (pre) => {
+            const box = pre.parentElement;
+            const hint = getComputedStyle(box, "::after");
+            const copy = box.querySelector(".copy");
+            return copy.checkVisibility() && hint.content !== "none" &&
+              box.getBoundingClientRect().right - parseFloat(hint.right) <= copy.getBoundingClientRect().left;
+          });
+          if (!clear) fail(`CAT-9f: ${path} ${theme} ${width}px: scroll hint or copy button obscured on #run`);
+        }
         // CAT-9: the generator page's README has a code block and a table, so the width checks below see one (test_rendered_pages).
         if (path === "/generators/demo/" && !(await page.$("section.readme pre") && await page.$("section.readme table"))) fail(`CAT-9: ${path} has no README code block and table`);
         for (const low of await page.evaluate(contrast)) fail(`CAT-54: ${path} ${theme} ${width}px: ${low}`);
