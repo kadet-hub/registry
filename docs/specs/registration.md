@@ -175,6 +175,10 @@ Recipe entries `recipes/<name>.yaml` have the same shape; REC-1 to REC-3 in
   update pull request. uv copies the command line into the header as
   typed.
 
+  Two more regex managers keep the demo of CAT-85 current: one reads Kapitan's
+  image from `demo/image.env`, the other the uptime-kuma recipe pin from
+  `demo/src/kadet_try/__init__.py`.
+
   Renovate opens pull requests on Mondays before 06:00 Europe/Berlin
   (`schedule`, cron syntax), so they wait as one batch at the start of the
   week. Vulnerability fixes and the Dependency Dashboard's manual

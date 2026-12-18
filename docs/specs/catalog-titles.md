@@ -235,10 +235,10 @@ Rules from other files that apply:
   - Test: `catalog/test_catalog.py` (`test_home_identity_schema_and_title`)
   - Since: #284, #287, #288, #290, #291, #297, #298, #299, #304, #312, #313, #314, #315, #316, #318, #319, #320, #323, #324, #329, #331, #444, #539, #538, #556, #725
 
-- CAT-11g: Every guide and recipe, the quickstart, `/about/`,
+- CAT-11g: Every guide and recipe, the quickstart, `/try/`, `/about/`,
   `/glossary/`, `/imprint/` and `/privacy/` MUST carry `lastmod` in its
   front matter, the day its text last changed (CAT-83a). A guide, a
-  recipe and the quickstart MUST carry schema.org `TechArticle` JSON-LD
+  recipe, the quickstart and `/try/` MUST carry schema.org `TechArticle` JSON-LD
   with the day of the page's sitemap `lastmod` (CAT-83) as
   `dateModified`.
 
@@ -255,7 +255,7 @@ Rules from other files that apply:
 
   - Test: `catalog/test_catalog.py` (`test_guides_and_recipes_dated`,
     `LastmodRules.test_content_pages_carry_their_dates`)
-  - Since: #322; the quickstart: #738; the other four pages: #745
+  - Since: #322; the quickstart: #738; the other four pages: #745; `/try/`: #796
 
 - CAT-11h: A guide, recipe or post that names a listed generator as
   "`<name>` generator" MUST link that generator's page there.

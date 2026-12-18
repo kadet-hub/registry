@@ -32,8 +32,8 @@ CAT-62, CAT-63, CAT-65.
 
 - CAT-67: `/` MUST be a start page with, in this order:
 
-  1. the hero: its `h1`, a lead, the search of CAT-67b and the notice of
-     CAT-65;
+  1. the hero: its `h1`, a lead, the link to `/try/` (CAT-85d), the search
+     of CAT-67b and the notice of CAT-65;
   2. the harbour figure (CAT-66);
   3. the live edit (CAT-68);
   4. the section "Where to go next": Generators, Recipes, Stacks,

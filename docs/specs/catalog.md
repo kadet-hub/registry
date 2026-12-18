@@ -9,7 +9,7 @@ This spec is split by topic. No requirement is defined here.
 | [catalog-checks.md](catalog-checks.md) | Dates and checks of the built site |
 | [catalog-generators.md](catalog-generators.md) | Generators and compatibility |
 | [catalog-overviews.md](catalog-overviews.md) | Kinds, tags, requests, statistics and image reports |
-| [catalog-guides.md](catalog-guides.md) | Guides and quickstart |
+| [catalog-guides.md](catalog-guides.md) | Guides, quickstart and demo |
 | [catalog-blog.md](catalog-blog.md) | Blog and stacks |
 | [catalog-recipes.md](catalog-recipes.md) | Recipe pages |
 | [catalog-visual-identity.md](catalog-visual-identity.md) | Visual identity |

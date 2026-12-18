@@ -22,7 +22,7 @@ Rules from other files that apply:
 
   | Page | `lastmod` is the newest of |
   |---|---|
-  | guide, post, quickstart, `/about/`, `/glossary/`, `/imprint/`, `/privacy/` | its front matter `lastmod`, else `date` |
+  | guide, post, quickstart, `/try/`, `/about/`, `/glossary/`, `/imprint/`, `/privacy/` | its front matter `lastmod`, else `date` |
   | release post (CAT-36b) | its date, the Monday after its week |
   | generator page | the `published` time of each version in the index, yanked ones included; the yank date (below) when a version is yanked or has an advisory |
   | recipe page | its front matter `lastmod`; for a recipe in the index also what a generator page counts, and the yank date of each yanked generator a version pins |
@@ -133,7 +133,7 @@ Rules from other files that apply:
   | Page | `datePublished` | `dateModified` |
   |---|---|---|
   | post | its `date`, with its time | its `lastmod`, else `date`, with its time (CAT-36a) |
-  | guide, recipe, quickstart | the author date of the commit that added its file, through renames; for a post that moved to `/guides/` (CAT-36e), the post's `date` | the day of the sitemap's `lastmod` (CAT-83) |
+  | guide, recipe, quickstart, `/try/` | the author date of the commit that added its file, through renames; for a post that moved to `/guides/` (CAT-36e), the post's `date` | the day of the sitemap's `lastmod` (CAT-83) |
   | generator page | the earliest `published` of its versions in the index, yanked ones included | the day of the sitemap's `lastmod` (CAT-83) |
 
   A `datePublished` later than `dateModified` takes the day of

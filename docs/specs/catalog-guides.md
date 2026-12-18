@@ -1,13 +1,13 @@
-# Kapitan generator marketplace: Catalog, Guides and quickstart
+# Kapitan generator marketplace: Catalog, Guides, quickstart and demo
 
 Status: Approved
-Code: `catalog/site/content/guides/`, `catalog/site/content/quickstart.md`, `catalog/site/assets/diagrams/`
+Code: `catalog/site/content/guides/`, `catalog/site/content/quickstart.md`, `catalog/site/assets/diagrams/`, `demo/`, `catalog/site/content/try.md`, `catalog/site/layouts/try.html`, `.github/workflows/try.yml`
 Verified against: main @ 970a5d4
 
 Related: [marketplace.md](marketplace.md) holds the problem, threat model, decisions,
 acceptance criteria, residual risks, open questions and the implementation inventory.
 
-Covers: the quickstart, the guides and their diagrams.
+Covers: the quickstart, the demo at `/try/`, the guides and their diagrams.
 
 Rules from other files that apply:
 - [catalog-checks.md](catalog-checks.md) CAT-11d (what every built page must pass)
@@ -100,6 +100,119 @@ Rules from other files that apply:
 
   - Test: `catalog/test_catalog.py` (`Site.test_quickstart_linked`)
   - Since: #540
+
+## Demo
+
+The quickstart needs Docker, kind, kubectl, uv and a logged-in `gh`, and
+the playground hides the command line. Neither suits a reader who has
+Docker or Podman, does not know Kapitan and wants to see a result before
+installing anything. `/try/` is for that reader, and other places link it.
+
+The demo is a Python package in `demo/` without dependencies. `uvx` in
+Kapitan's own image, which exists for x86_64 and arm64, fetches it from
+GitHub's archive of this repository. The package pulls the uptime-kuma
+recipe and the generator it pins, compiles them with the image's Kapitan,
+prints the manifests and asks for another volume size. kadet-hub publishes
+no image for the demo.
+
+Kapitan 0.36.3's image lacks `oras`, which its `oci` fetch needs. The
+demo therefore pulls the two artifacts itself and compares each manifest
+and layer with its digest, which Kapitan's `--fetch` does not do (RISK-4).
+
+| Alternative | Why not |
+|---|---|
+| An image `ghcr.io/kadet-hub/try` | The command would be shorter. The release workflow would have to build and sign it for two architectures, kadet-hub would redistribute Debian and Python packages with their licence duties (PUB-14a), and a pull request could not run the page's command, because the image exists only after the merge. |
+| `docker build` from a Git URL | Podman clones it with the host's `git`, which the reader may not have, and `docker image rm` leaves the build cache behind. |
+| uv's image with Kapitan from PyPI | It downloads about 120 MB where Kapitan's image takes about 220 MB, but needs a second lock of 85 packages. `jsonnet` has no arm64 wheel and had to be left out of it. |
+| The sandbox image (PUB-6) | It exists for x86_64 only and measures about 206 MB compressed. |
+
+Related: CAT-40, CAT-42, PG-1, DEC-5.
+
+- CAT-85: The site MUST have a page at `/try/` whose first command, run
+  with Docker or Podman and nothing else installed, prints the manifests
+  of the uptime-kuma recipe, reads another volume size and prints the
+  changed line.
+
+  The command carries the last commit that changed `demo/`, which
+  `catalog/build` reads from the Git history, and the image of
+  `demo/image.env` by tag and digest. The image name includes `docker.io`,
+  because Podman does not resolve a short name everywhere. The page links
+  the source of everything the command runs. For files of this repository
+  it links them at that commit.
+
+  - Test: `catalog/test_catalog.py` (`Quickstart.test_try`);
+    `.github/workflows/try.yml` (`demo/check`)
+  - Since: #796
+
+- CAT-85e: The demo MUST stop when a manifest or layer it pulls does not
+  have the digest of its pin.
+
+  - Test: `catalog/test_catalog.py` (`Quickstart.test_try_checks_digests`)
+  - Since: #796
+
+- CAT-85a: The page MUST say in two sentences what kadet-hub is and for
+  whom it is not the right tool, and MUST say that the demo does not check
+  the signatures of the recipe and the generator.
+
+  Checking them needs `gh` and a GitHub login (CAT-40). The container gets
+  no directory of the host, and the page links the quickstart for the
+  verification.
+
+  - Test: `catalog/test_catalog.py` (`Quickstart.test_try`)
+  - Since: #796
+
+- CAT-85b: When the index lists the recipe version the demo pins, or the
+  generator that version pins, as yanked, the page MUST show a warning
+  and no command.
+
+  Renovate moves the pin in `demo/` (REG-7), so the page can lag behind a
+  yank by days. Failing the build would keep the yank off every other
+  page, as for CAT-40.
+
+  - Test: `catalog/test_catalog.py` (`Quickstart.test_try_yanked`)
+  - Since: #796
+
+- CAT-85c: A workflow MUST run the commands of the built page, on every
+  pull request that changes the demo or its page and daily, and MUST fail
+  when the first manifests take more than 300 seconds.
+
+  `demo/check` reads the commands from the page's HTML, so a command cannot
+  change without being run. It runs the first one on a terminal and
+  compares the changed lines with those the page shows. Jobs run with
+  Docker on x86_64 and arm64 and with Podman on x86_64. The Docker job on
+  x86_64 also runs the kind section up to the web UI. The daily run
+  notices a package, image or archive that is gone. When it fails, it opens
+  one issue or updates the open one. The limit backs the "five minutes"
+  in the page's title.
+
+  - Test: `.github/workflows/try.yml`
+  - Since: #796
+
+- CAT-85d: The hero of `/`, the quickstart, the playground and `README.md`
+  MUST link `/try/`.
+
+  - Test: `catalog/test_catalog.py` (`Quickstart.test_try_linked`)
+  - Since: #796
+
+### Measured times
+
+From the start of the command to the first prompt, with no image pulled
+before, on 2026-12-18. `demo/check` measured all of them.
+
+| Machine | Seconds | MB received by the host |
+|---|---|---|
+| `ubuntu-24.04`, Docker | 21 | 228 |
+| `ubuntu-24.04`, Podman | 23 | 227 |
+| `ubuntu-24.04-arm`, Docker | 21 | 217 |
+| x86_64 workstation with 24 threads, fresh `docker:29-dind` container | 45 | 232 |
+| the same, incoming traffic limited to 16 Mbit/s with `tc` | 145 | 253 |
+
+Kapitan's image is 215 MB compressed for x86_64 and 204 MB for arm64, the
+recipe and the generator together about 8 MB. The limit drops packets, so
+the last row includes retransmissions. At 300 seconds, 253 MB need a
+connection of about 7 Mbit/s (253 × 8 / 300), without the time to unpack
+and compile. On `ubuntu-24.04` the kind section, from creating the cluster
+to the web UI, took 80 seconds. macOS and Windows have not been tried.
 
 ## Guides
 

@@ -56,7 +56,7 @@ also the name of its reference, `docs/specs/harbour/spot-<name>.svg`
 | Playground | `playground.html` | a model ship on a slipway | `basin` |
 | Guides | `guides.html`, `prose.html` under `/guides/` | a lighthouse on its rock | `guide` |
 | Blog | `blog.html`, `post.html` | a signal mast with flags | `mast` |
-| Quickstart | `quickstart.html` | a pilot boat at a quay | `pilot` |
+| Quickstart, demo | `quickstart.html`, `try.html` | a pilot boat at a quay | `pilot` |
 | Popularity and wanted | `popularity.html`, `wanted.html` | a bollard with a line | `bollard` |
 | Reference and statistics | `tags.html`, `tag.html`, `kinds.html`, `kind.html`, `compatibility.html`, `glossary.html`, `stats.html`, `security.html`, `security-reports.html` | a tide gauge with a float | `gauge` |
 | About | `prose.html` for `/about/`, with `spot: guide` in its front matter | a lighthouse on its rock | `guide` |
