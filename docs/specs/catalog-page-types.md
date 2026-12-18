@@ -426,14 +426,16 @@ unused.
 
   A wrapped line of YAML or of a command reads as two. A block wider than
   its box scrolls sideways and says so with a "scroll" mark at its edge
-  until its end shows; `site.js` sets the mark. The panels of CAT-9h fit
+  until its end shows. `site.js` sets the mark. The mark MUST leave the
+  whole copy button visible and clickable. The panels of CAT-9h fit
   their boxes instead.
 
   - Test: `catalog/test_catalog.py`
     (`Site.test_code_keeps_its_lines_from_48rem`: `pre` keeps
     `white-space: pre` from 48rem, and `site.js` marks a `pre` wider
-    than its box)
-  - Since: #710
+    than its box), `catalog/browser.mjs` through `InChrome.test_rendered_pages`
+    (the mark clears the copy button on the first command at `/try/`)
+  - Since: #710; copy button clearance: this change
 
 - CAT-9g: A line of code MUST NOT break inside a token, unless the token
   alone is longer than the line.
