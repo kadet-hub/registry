@@ -163,7 +163,10 @@ Related: CAT-40, CAT-42, PG-1, DEC-5.
 
 - CAT-85b: When the index lists the recipe version the demo pins, or the
   generator that version pins, as yanked, the page MUST show a warning
-  and no command.
+  that links the playground, and none of its sections.
+
+  The times describe commands the page then does not show, so they go
+  with them, and so does "Next".
 
   Renovate moves the pin in `demo/` (REG-7), so the page can lag behind a
   yank by days. Failing the build would keep the yank off every other

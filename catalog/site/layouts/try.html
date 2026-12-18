@@ -48,8 +48,8 @@
 <h2>Clean up</h2>
 <p>The demo leaves one thing behind, the Kapitan image. This removes it:</p>
 {{ partial "snippet.html" (dict "id" "cleanup" "label" "cleanup command" "text" (printf "docker image rm %s" $t.image)) }}
-{{ end }}
 <h2>Next</h2>
 <p>The <a href="{{ "/quickstart/" | relURL }}">quickstart</a> installs Kapitan and builds the same project step by step. The <a href="{{ "/playground/" | relURL }}">playground</a> compiles in your browser. <a href="{{ "/recipes/" | relURL }}">Recipes</a> lists the other apps.</p>
+{{ end }}
 </section>
 {{ end }}

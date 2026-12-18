@@ -4035,6 +4035,8 @@ class Quickstart(unittest.TestCase):  # CAT-40
                 page = read(out, "try", "index.html")
             self.assertIn(f"The demo pins uptime-kuma {version}, and that version or its generator has been withdrawn.", page)
             self.assertNotIn("<pre", page)
+            self.assertNotIn("<h2", page)  # neither the times of a demo that does not run nor "Next" alone
+            self.assertIn('use the <a href="../playground/">playground</a>', page)
 
     def test_try_linked(self):  # CAT-85d
         self.assertIn('href="./try/"', self.page().split('<form class="find"', 1)[0])

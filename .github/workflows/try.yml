@@ -93,6 +93,7 @@ jobs:
           TITLE: The commands of /try/ fail
           BODY: "The daily run of the try workflow failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
         run: |
+          set -o pipefail # a failed issue search must not open a duplicate issue
           number=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
             | jq -r '[.[] | select(.title == env.TITLE)][0].number // empty')
           if [[ -n $number ]]; then gh issue edit "$number" --body "$BODY"; else gh issue create --title "$TITLE" --body "$BODY"; fi
