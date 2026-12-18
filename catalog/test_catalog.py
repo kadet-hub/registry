@@ -1763,7 +1763,8 @@ class Site(unittest.TestCase):
         self.assertIn('<meta name="description" content="Nextcloud Helm chart alternative: Kapitan', page)
         self.assertFalse(os.path.exists(os.path.join(self.out, "recipes", "index.md")))
         guide = self.page("guides", "bitnami-chart-alternatives")
-        for name in ["cert-manager", "valkey", "mysql", "mongodb", "external-dns-powerdns", "kafka", "postgresql", "keycloak", "rabbitmq"]:
+        for name in ["cert-manager", "valkey", "mysql", "mongodb", "external-dns-powerdns", "kafka", "postgresql", "keycloak", "rabbitmq",
+                     "grafana", "loki", "kube-prometheus-stack-crds", "kube-prometheus-stack"]:
             self.assertIn(f'href="../../recipes/{name}/"', guide)
         with open(os.path.join(self.out, "sitemap.xml"), encoding="utf-8") as f:
             self.assertIn("https://kadet-hub.org/recipes/kafka/<", f.read())
