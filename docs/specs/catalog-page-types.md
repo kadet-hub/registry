@@ -64,9 +64,9 @@ also the name of its reference, `docs/specs/harbour/spot-<name>.svg`
 
 `generators.html` (CAT-67a) is new; the other layouts are on main.
 Stacks have no single pages: `/stacks/` links each stack's blog post,
-recipes, generators and example project. Use and Publish in the
-navigation link `docs/consumers.md` and `docs/authors.md` on GitHub and
-have no page on the site. A legal page added later, such as terms or a
+recipes, generators and example project. "Use a generator" and "Publish
+a generator" in the navigation link `docs/consumers.md` and
+`docs/authors.md` on GitHub and have no page on the site. A legal page added later, such as terms or a
 page for removal requests, takes the last row. The Atom feeds,
 `/llms.txt`, the Markdown variants, `badge.json` and `robots.txt` carry
 no style.

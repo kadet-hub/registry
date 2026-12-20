@@ -101,8 +101,9 @@ remembered in the browser's `localStorage`.
   `kadet-hub/generator-template` starts a generator with the files the gate
   expects, a local check and `AGENTS.md` for coding agents.
 
-  On `/` the links are the navigation's "Use" and "Publish", since the
-  start page's hero has no buttons (CAT-67).
+  On `/` the links are "Use a generator" and "Publish a generator" under
+  the navigation's "More" (CAT-63), since the start page's hero has no
+  buttons (CAT-67).
 
   - Test: `catalog/test_catalog.py` (`test_home_links_both_guides`)
   - Since: #18, #158
@@ -393,7 +394,7 @@ index is refused (CON-2).
 
   The footer linked only files inside the repository, and the post's own
   links lead to its discussions and its source file. The navigation's
-  "GitHub" link sits behind the menu button on narrow screens (CAT-9a).
+  "GitHub" link sits under "More" (CAT-63).
   A reader who finishes a post or reaches the footer gets a direct link
   to the repository's front page, which holds the README, the site, the
   gate and the posts. The links carry no `rel="nofollow"`. CAT-36c sets

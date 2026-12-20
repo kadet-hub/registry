@@ -495,36 +495,41 @@ and checked by attestation.
     heading
   - Since: #710
 
-- CAT-63: The site navigation MUST link Tags, Kinds, Compatibility and
-  Glossary under one disclosure "Reference" instead of one link each.
+- CAT-63: The site navigation MUST show Quickstart, Generators, Recipes,
+  Stacks and Guides, and link Playground, Blog, "Use a generator",
+  "Publish a generator", Tags, Kinds, Compatibility, Glossary and GitHub
+  under one disclosure "More".
 
-  The header has 13 links today, which CAT-9a folds into a menu below
-  48rem. The four pages are reference material, so they share an entry;
-  each keeps its URL (CAT-5). The disclosure is a `details` element, so
-  it opens without JavaScript; `site.js` adds the closing, which its
-  Escape handler today does only for the open mobile menu; CAT-63a and
-  CAT-63b state its behaviour. CAT-40a and CAT-47 keep their order:
-  Quickstart first, Stacks after Recipes. The operator decided this on 2026-11-21, and
-  kept the generator page's order of CAT-19 the same day.
+  Until this change the bar had eleven entries of equal weight, with the
+  four reference pages under a disclosure "Reference" (decided on
+  2026-11-21). The five that stay are the way in and the four kinds of
+  content. The start page also links Playground in a tile and in the live
+  edit, the two documents in its text, and every footer links the
+  repository (CAT-57). Every page keeps its URL (CAT-5) and its link in
+  the HTML of every page.
 
-  The disclosure is named "Reference" at every width. Below 48rem it
-  sits in the menu of CAT-9a like the other links, so the menu holds a
-  nested disclosure that opens on a tap, with or without JavaScript, one
-  tap from its links.
-  CAT-9a's check of the nav then finds all 13 links, four of them inside
-  the disclosure, and 14 with "Generators" of CAT-67c.
+  The bar keeps its main entries in view because a menu behind one button
+  is used less. NN/g measured 179 people on six sites in 2016: on a
+  desktop they used a fully hidden navigation in 27 % of the cases, one
+  with some links in view in 50 % and a fully visible one in 48 %.
 
-  - Test: `catalog/test_catalog.py` (`Site.test_reference_disclosure`:
-    the header links and the disclosure)
-  - Since: #710
+  The disclosure is a `details` element, so it opens without JavaScript;
+  `site.js` adds the closing of CAT-63a. Below 48rem it sits in the menu
+  of CAT-9a like the other links, one tap from its nine.
 
-- CAT-63a: The "Reference" disclosure MUST close on Escape and when focus
+  Related: CAT-40a, CAT-47, CAT-67c (the order of the entries).
+
+  - Test: `catalog/test_catalog.py` (`Site.test_navigation`: the header
+    links and the disclosure)
+  - Since: #710; "More": this change
+
+- CAT-63a: The "More" disclosure MUST close on Escape and when focus
   leaves it.
 
   - Test: manual: Escape and Tab out of the open disclosure at 1440 px
   - Since: #710
 
-- CAT-63b: The open "Reference" disclosure MUST NOT cover the element
+- CAT-63b: The open "More" disclosure MUST NOT cover the element
   that has focus.
 
   WCAG 2.2 criterion 2.4.11 rules out a dropdown that hides the focused
