@@ -83,7 +83,7 @@ CAT-62, CAT-63, CAT-65.
   short, it keeps the search on the first screen of a phone (CAT-67e).
 
   - Test: `catalog/test_catalog.py` (`Site.test_start_page_lead`)
-  - Since: this change
+  - Since: #809
 
 - CAT-67k: The section "Selected guides" MUST link, by title, every
   page of `/guides/` whose front matter has `selected`.
@@ -121,7 +121,7 @@ CAT-62, CAT-63, CAT-65.
   - Test: `catalog/test_catalog.py` (`Site.test_start_page_moved_guides`:
     the five questions, no empty group, every guide with `selected` in
     one group)
-  - Since: this change
+  - Since: #809
 
 - CAT-67a: The catalog of CAT-8, CAT-10, CAT-22, CAT-26, CAT-29a and
   CAT-29e MUST be at `/generators/`, with its own title and description

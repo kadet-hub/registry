@@ -521,7 +521,7 @@ and checked by attestation.
 
   - Test: `catalog/test_catalog.py` (`Site.test_navigation`: the header
     links and the disclosure)
-  - Since: #710; "More": this change
+  - Since: #710; "More": #809
 
 - CAT-63a: The "More" disclosure MUST close on Escape and when focus
   leaves it.
