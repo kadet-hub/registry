@@ -1052,18 +1052,19 @@ class Site(unittest.TestCase):
         self.assertIn('const route = document.querySelector(".route");', js)
         self.assertIn('route.open = wide.matches;', js)  # closed below 48rem, open from it; without JavaScript open
 
-    def test_reference_disclosure(self):  # CAT-63, CAT-63a, CAT-67c, CAT-40a, CAT-47
+    def test_navigation(self):  # CAT-63, CAT-63a, CAT-67c, CAT-40a, CAT-47
         for parts in ((), ("generators",), ("guides", "how-kadet-hub-works")):
             nav = re.search(r'<nav id="site-nav">(.*?)</nav>', self.page(*parts), re.DOTALL).group(1)
             entries = [a or s for a, s in re.findall(r'<a href="[^"]*">([^<]+)</a>|<summary>([^<]+)</summary>', nav)]
-            self.assertEqual(entries, ["Quickstart", "Generators", "Use", "Publish", "Recipes", "Stacks", "Playground", "Guides", "Blog",
-                                       "Reference", "Tags", "Kinds", "Compatibility", "Glossary", "GitHub"], parts)
+            more = ["Playground", "Blog", "Use a generator", "Publish a generator", "Tags", "Kinds", "Compatibility", "Glossary", "GitHub"]
+            self.assertEqual(entries, ["Quickstart", "Generators", "Recipes", "Stacks", "Guides", "More", *more], parts)
             self.assertEqual(nav.count("<a "), 14)
-            reference = re.search(r'<details class="reference">\s*<summary>Reference</summary>\s*<div>(.*?)</div>\s*</details>', nav, re.DOTALL).group(1)
-            self.assertEqual(re.findall(r'href="[./]*([a-z]+)/"', reference), ["tags", "kinds", "compatibility", "glossary"])
+            disclosure = re.search(r'<details class="nav-more">\s*<summary>More</summary>\s*<div>(.*?)</div>\s*</details>', nav, re.DOTALL).group(1)
+            self.assertEqual(re.findall(r'<a href="[^"]*">([^<]+)</a>', disclosure), more)
+            self.assertEqual(re.findall(r'href="[./]*([a-z]+)/"', disclosure), ["playground", "blog", "tags", "kinds", "compatibility", "glossary"])
         js = self.js()
-        self.assertIn('if (reference.open) { reference.open = false; reference.querySelector("summary").focus(); }', js)  # Escape
-        self.assertIn('reference.addEventListener("focusout", (e) => { if (!reference.contains(e.relatedTarget)) reference.open = false; });', js)
+        self.assertIn('if (more.open) { more.open = false; more.querySelector("summary").focus(); }', js)  # Escape
+        self.assertIn('more.addEventListener("focusout", (e) => { if (!more.contains(e.relatedTarget)) more.open = false; });', js)
 
     def test_hero_states_the_notice(self):  # CAT-65, LEG-5
         home = self.page()
@@ -1184,13 +1185,21 @@ class Site(unittest.TestCase):
         self.assertLess(home.index('<ul class="dests">'), home.index(">Request a generator</a>"))
         self.assertLess(home.index(">Request a generator</a>"), home.index(">wanted generators</a>"))
 
-    def test_start_page_moved_guides(self):  # CAT-67k
+    def test_start_page_lead(self):  # CAT-67l
+        gets, demo, checks = re.findall(r'<p class="lead">(.*?)</p>', self.page().split('<form class="find"', 1)[0])
+        self.assertIn("Kubernetes manifests and Terraform files", gets)
+        self.assertIn('href="./try/"', demo)
+        self.assertIn("a maintainer's review", checks)
+
+    def test_start_page_moved_guides(self):  # CAT-67k, CAT-67m
         section = self.page().split('<h2 id="selected">Selected guides</h2>', 1)[1].split("</section>", 1)[0]
         links = re.findall(r'<a href="\./guides/([a-z0-9-]+)/">[^<]+</a>', section)
-        self.assertEqual(sorted(links), sorted(MOVED_POSTS))
-        marked = [name for name in MOVED_POSTS
-                  if re.search(r"^selected: true$", front_matter(os.path.join(CONTENT, "guides", f"{name}.md")), re.MULTILINE)]
-        self.assertEqual(sorted(marked), sorted(MOVED_POSTS))
+        marked = [os.path.basename(path)[:-3] for path in glob.glob(os.path.join(CONTENT, "guides", "*.md"))
+                  if re.search(r"^selected:", front_matter(path), re.MULTILINE)]
+        self.assertEqual(sorted(links), sorted(marked))  # each in one group, none lost to a value without a question
+        self.assertLessEqual(set(MOVED_POSTS), set(marked))
+        groups = re.findall(r"<h3>([^<]+\?)</h3>\s*<ul>\s*<li>", section)
+        self.assertEqual((len(groups), section.count("<h3>"), section.count("<ul")), (5, 5, 5))
 
     def test_catalog_page(self):  # CAT-67a, CAT-8, CAT-10, CAT-11, CAT-16, CAT-5, CAT-6
         catalog, home = self.page("generators"), self.page()
@@ -1426,8 +1435,7 @@ class Site(unittest.TestCase):
 
     def test_quickstart_linked(self):  # CAT-40, CAT-40a, CAT-40b
         nav = re.search(r'<nav id="site-nav">(.*?)</nav>', self.page(), re.DOTALL).group(1)
-        self.assertRegex(nav, r'^\s*<a href="\./quickstart/">Quickstart</a>\s*<a href="\./generators/">Generators</a>\s*'
-                              r'<a href="[^"]*/docs/consumers\.md">Use</a>')  # CAT-67c
+        self.assertRegex(nav, r'^\s*<a href="\./quickstart/">Quickstart</a>\s*<a href="\./generators/">Generators</a>')  # CAT-67c
         recipes = glob.glob(os.path.join(self.out, "recipes", "*", "index.html"))
         self.assertGreater(len(recipes), 30)
         for path in recipes:
@@ -2848,7 +2856,7 @@ class Site(unittest.TestCase):
             "CAT-11u: privacy/index.html: font from https://fonts.example.org in extra.css",
             "CAT-11u: privacy/index.html: script from https://cdn.example.org",
             f"CAT-11u: privacy/index.html: loads {css} bytes of css, more than the budget of 100000",
-            "CAT-11u: privacy/index.html: loads 51824 bytes of js, more than the budget of 46000",
+            "CAT-11u: privacy/index.html: loads 51778 bytes of js, more than the budget of 46000",
             "CAT-11t: quickstart/index.html: no TechArticle JSON-LD",
             "CAT-11w: guides/helm-vs-terraform/index.html: linked from 1 other page, not two",
             "CAT-11w: guides/verify-oci/index.html: linked from 1 other page, not two",  # the home page's link is gone (CAT-67k)

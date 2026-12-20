@@ -4,7 +4,7 @@ layout: prose
 description: "Helm chart initContainers for cert-manager and a trust-manager webhook certificate from your own ClusterIssuer, patched by Kapitan and tested on kind."
 lastmod: 2026-11-29
 aliases: [/blog/cert-manager-helm-chart-patches/]
-selected: true
+selected: chart
 ---
 
 The cert-manager Helm chart has no value for init containers, neither in

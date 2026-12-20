@@ -4,7 +4,7 @@ layout: prose
 description: "Kustomize JSON patch add to an array or a map in a chart's render, with Kapitan's mutate too: appProtocol, trafficDistribution, topologySpreadConstraints."
 lastmod: 2026-11-29
 aliases: [/blog/kustomize-json-patch-helm-chart/]
-selected: true
+selected: chart
 generator_links: ["cloudnative-pg#cloudnative-pg-topology-spread-constraints"]
 ---
 

@@ -1,4 +1,4 @@
-// Theme toggle, the counter on pages with a query (CAT-25a), the menu (CAT-9a) and the "Reference" disclosure (CAT-63a), the listing steps (CAT-62a), the harbour figure and the live edit of the start page, copy buttons, the version selector (CAT-34), sharing a post (CAT-36d), the recipe finder (CAT-37i), and the catalog's
+// Theme toggle, the counter on pages with a query (CAT-25a), the menu (CAT-9a) and the "More" disclosure (CAT-63a), the listing steps (CAT-62a), the harbour figure and the live edit of the start page, copy buttons, the version selector (CAT-34), sharing a post (CAT-36d), the recipe finder (CAT-37i), and the catalog's
 // search, tag filter and sort at /generators/ (CAT-8 to CAT-10, CAT-9a, CAT-67b). No markup is built from data.
 const root = document.documentElement;
 const announce = (text) => { document.getElementById("announce").textContent = text; };
@@ -25,14 +25,14 @@ const setMenu = (open) => {
 menuButton.hidden = false;
 setMenu(false);
 menuButton.addEventListener("click", () => setMenu(header.dataset.menu === "closed"));
-// CAT-63a: the open "Reference" disclosure closes on Escape, before the menu around it, and when focus leaves it.
-const reference = header.querySelector(".reference");
+// CAT-63a: the open "More" disclosure closes on Escape, before the menu around it, and when focus leaves it.
+const more = header.querySelector(".nav-more");
 header.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  if (reference.open) { reference.open = false; reference.querySelector("summary").focus(); }
+  if (more.open) { more.open = false; more.querySelector("summary").focus(); }
   else if (header.dataset.menu === "open") { setMenu(false); menuButton.focus(); }
 });
-reference.addEventListener("focusout", (e) => { if (!reference.contains(e.relatedTarget)) reference.open = false; });
+more.addEventListener("focusout", (e) => { if (!more.contains(e.relatedTarget)) more.open = false; });
 
 // CAT-25a: count.js sends location.search with every count, so on a page whose URL can carry a query (no_onload) the view
 // is counted here at a moment the URL holds none: the URL is replaced by its path, counted, and the query put back.
