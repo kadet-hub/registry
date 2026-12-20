@@ -32,8 +32,9 @@ CAT-62, CAT-63, CAT-65.
 
 - CAT-67: `/` MUST be a start page with, in this order:
 
-  1. the hero: its `h1`, a lead, the link to `/try/` (CAT-85d), the search
-     of CAT-67b and the notice of CAT-65;
+  1. the hero: its `h1`, what the reader gets (CAT-67l), the link to
+     `/try/` (CAT-85d), a line on the checks, the search of CAT-67b and
+     the notice of CAT-65;
   2. the harbour figure (CAT-66);
   3. the live edit (CAT-68);
   4. the section "Where to go next": Generators, Recipes, Stacks,
@@ -58,9 +59,9 @@ CAT-62, CAT-63, CAT-65.
   line of CAT-77; Guides on `--accent-bg`; the others on `--surface`.
 
   The hero has no buttons, as in the mockup. On `/` the navigation's
-  "Use" and "Publish" link `docs/consumers.md` and `docs/authors.md`
-  (CAT-6), and the request form of CAT-12 and `/wanted/` of CAT-31
-  follow the tiles. The mockup's `h1`, "The Helm alternative where every
+  "Use a generator" and "Publish a generator" link `docs/consumers.md`
+  and `docs/authors.md` (CAT-6), and the request form of CAT-12 and
+  `/wanted/` of CAT-31 follow the tiles. The mockup's `h1`, "The Helm alternative where every
   generator clears customs.", names Helm (CAT-11f) but neither Kapitan
   nor Kubernetes or Terraform, which CAT-11a asks of it; the hero keeps
   an `h1` that meets both.
@@ -71,8 +72,21 @@ CAT-62, CAT-63, CAT-65.
     `/guides/`, no count of 0, the two request links after the tiles)
   - Since: #710
 
+- CAT-67l: The hero's first paragraph MUST say what the reader gets. The
+  link to `/try/` MUST come next, before the checks a version passed.
+
+  Until this change the hero opened with the scans, the sandbox and the
+  signed artifact, and the link to the demo followed them. GOV.UK's
+  content principles ask that the first two paragraphs state the most
+  important information. The line on the checks names them only, and the
+  section "How a version gets listed" (CAT-62) explains each. Being
+  short, it keeps the search on the first screen of a phone (CAT-67e).
+
+  - Test: `catalog/test_catalog.py` (`Site.test_start_page_lead`)
+  - Since: #809
+
 - CAT-67k: The section "Selected guides" MUST link, by title, every
-  page of `/guides/` whose front matter has `selected: true`.
+  page of `/guides/` whose front matter has `selected`.
 
   The 17 posts that moved from `/blog/` (CAT-36e) carry it. On
   2026-11-27 and 2026-11-28 Search Console's URL Inspection reported all
@@ -90,6 +104,24 @@ CAT-62, CAT-63, CAT-65.
   - Test: `catalog/test_catalog.py` (`Site.test_start_page_moved_guides`);
     `catalog/seo_check.py` (`selected`), `test_seo_rules_find_violations`
   - Since: #730; `selected`: #735
+
+- CAT-67m: The selected guides MUST stand as plain lists without boxes,
+  each under an `h3` with the question its guides answer.
+
+  The value of `selected` names the question: `pick`, `start`,
+  `bitnami`, `chart` or `check`. `home.html` holds the questions and
+  their order. Until this change the 17 titles stood in 17 equal boxes,
+  which a reader had to go through one by one. NN/g finds cards less
+  scannable than lists and recommends lists for a reader who looks for
+  something specific. From 64rem the groups fill two columns, read down
+  the first and then down the second, which is also the order of the Tab
+  key. The lists of CAT-79 keep their cards, since those show a
+  description under each title.
+
+  - Test: `catalog/test_catalog.py` (`Site.test_start_page_moved_guides`:
+    the five questions, no empty group, every guide with `selected` in
+    one group)
+  - Since: #809
 
 - CAT-67a: The catalog of CAT-8, CAT-10, CAT-22, CAT-26, CAT-29a and
   CAT-29e MUST be at `/generators/`, with its own title and description
@@ -156,11 +188,10 @@ CAT-62, CAT-63, CAT-65.
 
   The brand links `/`, which no longer lists generators, so the catalog
   needs an entry of its own. CAT-40a keeps Quickstart first and CAT-47
-  Stacks after Recipes. The mockup's navigation has the same order but
-  six of the links; the site keeps all of them and the disclosure of
-  CAT-63.
+  Stacks after Recipes. CAT-63 says which links stand in the bar and
+  which under its disclosure.
 
-  - Test: `catalog/test_catalog.py` (`Site.test_reference_disclosure`,
+  - Test: `catalog/test_catalog.py` (`Site.test_navigation`,
     `Site.test_quickstart_linked`: the link and its place in the header
     of every page)
   - Since: #710

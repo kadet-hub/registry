@@ -4,7 +4,7 @@ layout: prose
 description: "gha-runner-scale-set 0.15.0 hardcodes the dind image docker:dind. Kustomize and Kapitan patches, tested on kind, pull it from a mirror or air-gapped registry."
 lastmod: 2026-11-30
 aliases: [/blog/actions-runner-controller-dind/]
-selected: true
+selected: chart
 ---
 
 The gha-runner-scale-set dind image is not a value of the chart. With

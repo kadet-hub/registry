@@ -24,23 +24,23 @@
   <nav id="site-nav">
     <a href="{{ "/quickstart/" | relURL }}">Quickstart</a>
     <a href="{{ "/generators/" | relURL }}">Generators</a>
-    <a href="https://github.com/{{ site.Data.catalog.owner }}/registry/blob/main/docs/consumers.md">Use</a>
-    <a href="https://github.com/{{ site.Data.catalog.owner }}/registry/blob/main/docs/authors.md">Publish</a>
     <a href="{{ "/recipes/" | relURL }}">Recipes</a>
     <a href="{{ "/stacks/" | relURL }}">Stacks</a>
-    <a href="{{ "/playground/" | relURL }}">Playground</a>
     <a href="{{ "/guides/" | relURL }}">Guides</a>
-    <a href="{{ "/blog/" | relURL }}">Blog</a>
-    <details class="reference">
-      <summary>Reference</summary>
+    <details class="nav-more">
+      <summary>More</summary>
       <div>
+        <a href="{{ "/playground/" | relURL }}">Playground</a>
+        <a href="{{ "/blog/" | relURL }}">Blog</a>
+        <a href="https://github.com/{{ site.Data.catalog.owner }}/registry/blob/main/docs/consumers.md">Use a generator</a>
+        <a href="https://github.com/{{ site.Data.catalog.owner }}/registry/blob/main/docs/authors.md">Publish a generator</a>
         <a href="{{ "/tags/" | relURL }}">Tags</a>
         <a href="{{ "/kinds/" | relURL }}">Kinds</a>
         <a href="{{ "/compatibility/" | relURL }}">Compatibility</a>
         <a href="{{ "/glossary/" | relURL }}">Glossary</a>
+        <a href="https://github.com/{{ site.Data.catalog.owner }}/registry">GitHub</a>
       </div>
     </details>
-    <a href="https://github.com/{{ site.Data.catalog.owner }}/registry">GitHub</a>
   </nav>
   <button type="button" id="theme" class="icon-button" aria-label="Toggle dark mode" hidden>
     <svg class="icon on-light" aria-hidden="true"><use href="#i-moon"/></svg><svg class="icon on-dark" aria-hidden="true"><use href="#i-sun"/></svg>

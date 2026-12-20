@@ -82,8 +82,8 @@ Rules from other files that apply:
 - CAT-40a: The site navigation MUST link the quickstart as its first
   entry, and every recipe page MUST link it under "Fetching it".
 
-  "Use" points to `docs/consumers.md` on GitHub, which starts with the
-  consumer workflow. The quickstart comes before it because it ends with
+  "Use a generator" points to `docs/consumers.md` on GitHub, which starts
+  with the consumer workflow. The quickstart comes before it because it ends with
   a running app, and the workflow is the step after.
 
   - Test: `catalog/test_catalog.py` (`Site.test_quickstart_linked`)
