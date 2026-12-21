@@ -31,9 +31,9 @@ parameters:
         output_path: inventory/classes/recipes/valkey
 ```
 
-The other one, `inventory/targets/photos.yml`, includes the recipe and sets the namespace. The digests come from the newest index of kadet-hub, which was number 163 that day. Your pull request gets the versions of the index you run it with, so expect newer ones. The action [checks the signature of that index](https://github.com/kadet-hub/backstage-plugins/blob/main/plugins/scaffolder-backend-module-kadet-hub/src/actions/recipe.ts) before it reads it, and stops if one of the two files exists already.
+The other one, `inventory/targets/photos.yml`, includes the recipe and sets the namespace. The digests come from the newest index of kadet-hub, which was number 163 when we ran the action. Your pull request gets the versions of the index you run it with, so expect newer ones. The action [checks the signature of that index](https://github.com/kadet-hub/backstage-plugins/blob/main/plugins/scaffolder-backend-module-kadet-hub/src/actions/recipe.ts) before it reads it, and stops if one of the two files already exists in its workspace.
 
-It knows only recipes with a version in the catalog. For `grafana`, which is in the repository and has no version yet, it stopped with `recipe grafana has no listed version in index serial 163`.
+It knows only recipes with a version in the catalog. For `grafana`, which had no listed version in index 163, it stopped with `recipe grafana has no listed version in index serial 163`.
 
 ## Add the password before you compile
 
@@ -43,7 +43,7 @@ Our first compile of `photos` failed:
 photos: could not render due to error Interpolation key 'applications.valkey.password' not found
 ```
 
-The index does not say which values a recipe needs, so the action cannot ask for them. The [README of the recipe](https://github.com/kadet-hub/recipes/blob/main/immich/README.md) lists them. For Immich one value is missing, and it goes into `inventory/targets/photos.yml`, as a [Kapitan ref](https://kapitan.dev/latest/references/) in a real repository:
+Index 163 lists the Valkey password as required for Immich, but the Backstage form does not ask for it. The [README of the recipe](https://github.com/kadet-hub/recipes/blob/main/immich/README.md) lists it. For Immich one value is missing, and it goes into `inventory/targets/photos.yml`, as a [Kapitan ref](https://kapitan.dev/latest/references/) in a real repository:
 
 ```yaml
 parameters:
