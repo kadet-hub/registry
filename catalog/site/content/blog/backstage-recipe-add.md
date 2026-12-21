@@ -49,7 +49,7 @@ The index does not say which values a recipe needs, so the action cannot ask for
 parameters:
   applications:
     valkey:
-      password: change-me
+      password: ?{base64:photos/valkey-password||random:str:40}
 ```
 
 With it Kapitan 0.36.3 wrote 16 files. Whoever reviews the pull request has to think of this step, because the form does not mention it.
