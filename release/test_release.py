@@ -684,7 +684,7 @@ class PublishIndex(unittest.TestCase):
 class VerifyLive(unittest.TestCase):
     """PUB-17: release/verify-live with fake curl, oras and gh."""
 
-    def verify(self, live="c0ffee", fails=0, serial=7, attested=True):
+    def verify(self, live="c0ffee", fails=0, serial=7, attested=True, run_serial="7"):
         """Runs the script for a run at c0ffee with serial 7; the site's file holds live after fails failed requests."""
         with tempfile.TemporaryDirectory() as tmp:
             tools = {"curl": f'echo "${{!#}}" >>"$FAKE/requests"\n(( $(wc -l <"$FAKE/requests") > {fails} )) && echo {live}',
@@ -697,8 +697,9 @@ class VerifyLive(unittest.TestCase):
                 os.chmod(os.path.join(tmp, name), 0o755)
             p = subprocess.run([os.path.join(ROOT, "release", "verify-live"), "https://site.example/"], capture_output=True, text=True,
                                env=dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"], FAKE=tmp, REGISTRY="ghcr.io/kadet-hub",
-                                        IDENTITY="i", GITHUB_REPOSITORY="kadet-hub/registry", GITHUB_RUN_ID="42", GITHUB_SHA="c0ffee",
-                                        RUN_SERIAL="7", ATTESTED_DELAY_SCALE="0", LIVE_DELAY_SCALE="0"), check=False)
+                                        IDENTITY="i", GITHUB_REPOSITORY="kadet-hub/registry", GITHUB_RUN_ID="42", GITHUB_RUN_ATTEMPT="2", GITHUB_SHA="c0ffee",
+                                        RUN_SERIAL=run_serial, ATTESTED_DELAY_SCALE="0", LIVE_DELAY_SCALE="0"), check=False)
+            open(os.path.join(tmp, "requests"), "a").close()
             with open(os.path.join(tmp, "requests"), encoding="utf-8") as f:
                 return p.returncode, p.stdout + p.stderr, f.read().splitlines()
 
@@ -706,11 +707,12 @@ class VerifyLive(unittest.TestCase):
         for kwargs, requests in (({}, 1), ({"fails": 3}, 4), ({"serial": 8}, 1)):  # a newer index after a rollback
             with self.subTest(**kwargs):
                 rc, log, urls = self.verify(**kwargs)
-                self.assertEqual((rc, urls), (0, [f"https://site.example/deploy-42.txt?{20 - n}" for n in range(requests)]), log)
+                self.assertEqual((rc, urls), (0, [f"https://site.example/deploy-42.txt?2-{20 - n}" for n in range(requests)]), log)
 
     def test_other_site_or_index_fails(self):
         for kwargs, message in (({"live": "decade"}, "the live site is not the one of this run"), ({"fails": 99}, "the live site is not"),
-                                ({"serial": 6}, "has serial 6, this run has 7"), ({"attested": False}, "has no marketplace attestation")):
+                                ({"serial": 6}, "has serial 6, this run has 7"), ({"attested": False}, "has no marketplace attestation"),
+                                ({"run_serial": ""}, "PUB-17: the index job gave no serial")):
             with self.subTest(**kwargs):
                 rc, log, _ = self.verify(**kwargs)
                 self.assertEqual(rc, 1, log)

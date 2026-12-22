@@ -689,7 +689,8 @@ since the documented package API has no visibility call.
   site, because the index serial stays the same when only the site
   changes. `release/verify-live` asks for that file up to 20 times, 30
   seconds apart, each with its own query string, because GitHub's CDN
-  caches a 404 for a while. It reads the index without a login, as a
+  caches the file or a 404 for a while. The query string also names the
+  run attempt, so a rollback does not get the answer of the first deploy. It reads the index without a login, as a
   consumer does. A higher serial passes, because after a rollback of the
   site the index is newer than the run.
 

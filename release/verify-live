@@ -4,16 +4,17 @@
 #
 # Usage: verify-live <site url>
 # Needs: REGISTRY (ghcr.io/<owner>), IDENTITY, GITHUB_REPOSITORY, GH_TOKEN,
-# GITHUB_RUN_ID, GITHUB_SHA, RUN_SERIAL (its index serial), curl, oras, gh, jq.
+# GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_SHA, RUN_SERIAL (its index serial), curl, oras, gh, jq.
 # LIVE_DELAY_SCALE=0 lets the tests skip the waits.
 set -euo pipefail
 # shellcheck source=release/common.sh
 . "$(dirname -- "$0")/common.sh"
 
+: "${RUN_SERIAL:?PUB-17: the index job gave no serial}" # bash would compare an empty one as 0
 marker=${1%/}/deploy-$GITHUB_RUN_ID.txt
 tries=20
-# The query string keeps the CDN from answering with a 404 it cached for an earlier try.
-until [[ $(curl -fsS --max-time 20 -- "$marker?$tries" || true) == "$GITHUB_SHA" ]]; do
+# The query string keeps the CDN from answering with what it cached for an earlier try or attempt of the run.
+until [[ $(curl -fsS --max-time 20 -- "$marker?$GITHUB_RUN_ATTEMPT-$tries" || true) == "$GITHUB_SHA" ]]; do
   ((--tries)) || { echo "::error::PUB-17: $marker does not hold $GITHUB_SHA; the live site is not the one of this run"; exit 1; }
   sleep "$((30 * ${LIVE_DELAY_SCALE:-1}))"
 done
