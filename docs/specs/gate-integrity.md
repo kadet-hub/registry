@@ -460,7 +460,12 @@ code diff and the output diff, not only the verdict.
   `main` (DEC-14), and block force pushes and deletion. The organization
   MUST require two-factor authentication. The maintainer's own pull
   requests use the admin bypass (RISK-1). Renovate has a bypass in
-  `pull_request` mode for REV-5. No other actor has one.
+  `pull_request` mode for REV-5. No other actor may have one.
+
+  On 2026-12-22 the live ruleset also let the app `kadet-hub-bot` bypass
+  it. The maintainer decided to remove that bypass. Until an admin has done
+  so, the check below fails.
+
   - Test: manual: `gh api repos/kadet-hub/registry/rulesets` matches `.github/ruleset.json`
   - Since: #10; `renders`: #389; no other bypass: #837
 
