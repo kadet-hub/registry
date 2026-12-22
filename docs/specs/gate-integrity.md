@@ -80,16 +80,18 @@ which only a maintainer pull request changes (GI-2, REV-1).
   modify only pin files: the `Dockerfile` under `sandbox/` and
   `.clusterfuzzlite/`, the `requirements.in` and `requirements.txt` under
   `sandbox/`, `sandbox/krab/`, `scan/` and `.clusterfuzzlite/`,
-  `scan/static-scan`, `sandbox/gitlab-ci.yml`, `.github/workflows/*.yml`
-  and `.github/actions/*/action.yml`.
+  `scan/static-scan`, `sandbox/gopclntab/check`, `sandbox/gitlab-ci.yml`,
+  `demo/image.env`, `.github/workflows/*.yml` and
+  `.github/actions/*/action.yml`.
 
   The gate then passes without an entry, and the selftests run the bumped
   tools. A major update still needs a maintainer's approval and code owner
   review (REV-1); other updates merge once every check passed (REV-5). `renovate.json`, `policy/` and the gate's scripts
-  stay maintainer pull requests.
+  stay maintainer pull requests. `sandbox/gopclntab/check` holds the pin of
+  the Go image and runs in `sandbox-advisories`, not in the gate.
 
   - Test: `gate/test_check_entry.py::Files`
-  - Since: #38, #243
+  - Since: #38, #243; `sandbox/gopclntab/check`, `demo/image.env`: #818
 
 - GI-3: Gate jobs MUST run with `permissions: contents: read`, no secrets and
   no `id-token` permission, and MUST pass no runner environment into the
