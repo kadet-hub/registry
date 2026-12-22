@@ -77,6 +77,11 @@ fetch() {
   while IFS= read -r dep; do
     get() { jq -r --arg k "$1" '.[$k] // ""' <<<"$dep"; }
     kind=$(get type) source=$(get source) out=$work/project/$(get output_path) tmp=$(mktemp -d -p "$work")
+    # CON-1d: the copy keeps the project's symlinks; rm and mv follow one in a parent of $out.
+    if [[ $(realpath -m -- "$(dirname -- "$out")")/ != "$(realpath -- "$work/project")"/* ]]; then
+      echo "CON-1d: output_path $(get output_path) leaves the project through a symlink"
+      exit 1
+    fi
     rm -rf -- "$out"
     mkdir -p -- "$(dirname -- "$out")"
     case $kind in
@@ -87,15 +92,15 @@ fetch() {
         python3 -I "$root/consumer/unpack.py" "$tmp" "$out"
         ;;
       helm)
-        helm pull "$(get chart_name)" --repo "$source" --version "$(get version)" -d "$tmp" >/dev/null
-        chart=$(find "$tmp" -maxdepth 1 -name '*.tgz' -print -quit)
+        mkdir -- "$tmp/pull"
+        helm pull "$(get chart_name)" --repo "$source" --version "$(get version)" -d "$tmp/pull" >/dev/null
+        chart=$(find "$tmp/pull" -maxdepth 1 -name '*.tgz' -print -quit)
         want=$(get sha256)
         if [[ -n $want && $(sha256sum -- "$chart" | cut -d' ' -f1) != "$want" ]]; then
           echo "CON-2: chart $(get chart_name) $(get version) differs from the index"
           exit 1
         fi
-        mkdir -- "$tmp/x"
-        tar -xzf "$chart" -C "$tmp/x" --no-same-owner --no-same-permissions
+        python3 -I "$root/consumer/unpack.py" "$tmp/pull" "$tmp/x"
         mv -- "$tmp/x/$(get chart_name)" "$out"
         ;;
       git)
