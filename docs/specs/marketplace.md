@@ -710,10 +710,11 @@ cover none of the changed files.
   take about seven maintainer merges a month (7 of 23 Renovate pull
   requests from 24 October to 23 November 2026 changed `.github/`).
 
-- RISK-12: the release build fetches every entry's source on every run
-  (`release/build-all`). An author who deletes the pinned commit or the
-  repository stops releases, and with them yank publication, until the
-  entry is removed.
+- RISK-12 (reduced by PUB-18): the release build fetches every entry's
+  source on every run (`release/build-all`). An author who deletes the
+  pinned commit or the repository turns every release run red until the
+  entry is yanked or removed. The other entries and the yanks are still
+  published.
 
 - RISK-13 (accepted, DEC-16 in [publishing.md](publishing.md)): mirrored
   images are redistributed with references to their upstream sources only.
@@ -848,8 +849,8 @@ None.
 | `.github/workflows/seo-guard.yml`, `catalog/seo_check.py`, `catalog/lastmod_check.py`, `catalog/seo_rules.json` | CI-5, CAT-11d, CAT-83a, CAT-83b: the SEO and lastmod checkers and their rules |
 | `.github/workflows/seo-gate.yml`, `gate/seo_gate.py` | CI-5a: the result of `seo-guard` as a check that fork registrations pass |
 | `concurrency` of every workflow that runs on pull request commits | CI-4 |
-| `.github/workflows/release.yml` | PUB-1 to PUB-17a, GI-8, CAT-1, CAT-7, CAT-14, CAT-27, CAT-33, CAT-39c, index and catalog |
-| `release/` | PUB-1, PUB-4, PUB-5, PUB-9 to PUB-17: `build.py`, `build-all`, `verify-published`, `verify-live`, `tree.py`, `index.py`, `output-diff`, `mirror-image`, `publish-sandbox` |
+| `.github/workflows/release.yml` | PUB-1 to PUB-18, GI-8, CAT-1, CAT-7, CAT-14, CAT-27, CAT-33, CAT-39c, index and catalog |
+| `release/` | PUB-1, PUB-4, PUB-5, PUB-9 to PUB-18: `build.py`, `build-all`, `verify-published`, `verify-live`, `tree.py`, `index.py`, `output-diff`, `mirror-image`, `publish-sandbox` |
 | `.github/workflows/scheduled.yml`, `scan/rescan`, `scan/rescan_issues.py` | SEC-15, SEC-15a, SEC-16 |
 | `.github/workflows/sandbox-advisories.yml`, `.github/actions/setup-trivy/`, `sandbox/.trivyignore.yaml`, `sandbox/gopclntab/` | SEC-18, SEC-18a |
 | `scan/images.py`, `scan/image_report.py`, `.github/actions/setup-trivy/` | SEC-19, CAT-39a: the images a version names and their Trivy scan |

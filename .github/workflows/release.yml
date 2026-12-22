@@ -1,6 +1,6 @@
 name: release
 
-# PUB-1 to PUB-17a, CMP-4, REC-11 to REC-13, CAT-1, CAT-7, CAT-14, CAT-20, CAT-27. Only this workflow holds publishing permissions:
+# PUB-1 to PUB-18, CMP-4, REC-11 to REC-13, CAT-1, CAT-7, CAT-14, CAT-20, CAT-27. Only this workflow holds publishing permissions:
 # its sign, sandbox, mirror, index and github-release jobs in the release environment,
 # and its pages job in the github-pages environment (GI-8).
 on:
@@ -62,6 +62,7 @@ jobs:
       attestations: read # gh attestation verify in a recipe version's checks (REC-12)
     outputs:
       new: ${{ steps.build.outputs.new }} # PUB-16: the sign matrix
+      failed: ${{ steps.build.outputs.failed }} # PUB-18: the entries left out
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,12 +83,26 @@ jobs:
         run: |
           release/build-all "$RUNNER_TEMP/out"
           echo "new=$(cat "$RUNNER_TEMP/out/new.json")" >>"$GITHUB_OUTPUT"
+          echo "failed=$(cat "$RUNNER_TEMP/out/failed.json")" >>"$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-build
           path: ${{ runner.temp }}/out
           retention-days: 1
+
+  left-out: # PUB-18: turns the run red without stopping the other jobs
+    needs: build
+    if: needs.build.outputs.failed != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Name the entries this release leaves out
+        env:
+          FAILED: ${{ needs.build.outputs.failed }}
+        run: |
+          echo "::error::PUB-18: left out of this release: $FAILED; the build job's log says why"
+          exit 1
 
   sign:
     needs: build
