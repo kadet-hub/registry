@@ -347,8 +347,8 @@ since the documented package API has no visibility call.
 
   The previous index carries an attestation of its own, which the job checks
   first. The versions it lists were checked by the run that added them, and
-  a digest names the same content forever. On 2026-12-21 the job took 10
-  minutes, most of them for signatures of 339 versions that had not changed.
+  a digest names the same content forever. On 2026-12-21 the job
+  checked all 339 versions again and took 10 minutes.
 
   An attestation deleted after the release is no longer noticed here for an
   older version. The sign and verify jobs still check the current version of
