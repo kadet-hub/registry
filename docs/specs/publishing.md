@@ -326,7 +326,7 @@ since the documented package API has no visibility call.
   no timestamp, so its digest stays reproducible. Versions built before
   description and tags entered the metadata list neither.
 
-  The job checks every version again on every run, four at a time. One
+  The job reads every version again on every run, four at a time. One
   after another, the checks took 10 to 15 minutes in late October 2026.
   Index serial 81 lists 162 versions. Four is the core count of the
   ubuntu-24.04 runner for public repositories. It keeps the job at four
@@ -340,6 +340,28 @@ since the documented package API has no visibility call.
   - Test: `release/test_release.py` (partial: content and serial; publishing
     by AC-6); `PublishIndex` for the concurrent checks
   - Since: #13, #226, #235, #242, #455
+
+- PUB-4b: The index job MUST check the attestation of every version whose
+  digest differs from the one the previous index lists for it, and of every
+  version that index does not list. It MAY skip the check for the others.
+
+  The previous index carries an attestation of its own, which the job checks
+  first. The versions it lists were checked by the run that added them, and
+  a digest names the same content forever. On 2026-12-21 the job
+  checked all 339 versions again and took 10 minutes.
+
+  An attestation deleted after the release is no longer noticed here for an
+  older version. The sign and verify jobs still check the current version of
+  every entry on every run (PUB-16), and consumers check the digest they
+  pull themselves (CON-2). A version that turns out to be malicious is
+  yanked (INC-1), which does not depend on its attestation.
+
+  When all three lookups fail, the log shows the last error of
+  `gh attestation verify`, so an outage of the API does not read like a
+  missing attestation.
+
+  - Test: `release/test_release.py` (`PublishIndex.test_only_new_digests_are_checked`, `Attested.test_missing_attestation_still_fails`)
+  - Since: #836
 
 - PUB-4a: The index job MUST fail when a version the previous index lists
   without `yanked` is missing while its entry still exists.
@@ -595,6 +617,36 @@ since the documented package API has no visibility call.
   - Test: `release/test_release.py` (`BuildAll`, with a fake
     `gate-compile`); manual: `gate-compile` with `BACKENDS_RESULT` set
   - Since: #242
+
+- PUB-18: An entry whose source cannot be fetched, or whose new version
+  fails its checks (CMP-4, PUB-7, REC-12), MUST be left out of the release
+  run, and the run MUST still publish the other versions, the yanks and the
+  index. The run MUST end red and name the entries it left out.
+
+  Until this change `release/build-all` stopped at the first failure, so
+  one flaky recipe test or one deleted repository also held back a yank.
+  Each source fetch, in the build job as in the sign and verify jobs, is
+  now tried three times, 5 and 15 seconds apart.
+
+  `release/build.py` lists the entries without a source in `failed.json`.
+  `release/build-all` checks each new version in a subshell, adds the
+  failed ones to `failed.json` and takes them out of `names.json`, so
+  neither a sign job nor the verify job (PUB-16) sees them. The job
+  `left-out` then fails. No other job needs it.
+
+  An entry left out keeps the versions it has published, because the index
+  collects them from the registry (PUB-4). A failed new version gets no tag
+  and is tried again in the next run. While the source of a published
+  version is gone, PUB-1's comparison does not run for it, and every run
+  stays red until the entry is yanked or removed. A yanked version needs no
+  source.
+
+  Findings of `build.py` itself, such as an entry that breaks the schema
+  (GI-9), still stop the run. The gate checked the same commit, so such a
+  finding means that something else is wrong.
+
+  - Test: `release/test_release.py` (`BuildAll.test_failed_version_is_left_out`, `BuildAll.test_unreachable_source_is_left_out`, `BuildAll.test_recipe_checks_and_renders_leave_the_recipe_out`), `release/test_build.py` (`Build.test_entry_without_source`)
+  - Since: #822
 
 - PUB-12: Every release run that publishes a new index serial MUST create
   a GitHub release tagged `index-<serial>` at the run's commit, with the
