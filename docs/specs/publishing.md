@@ -618,6 +618,36 @@ since the documented package API has no visibility call.
     `gate-compile`); manual: `gate-compile` with `BACKENDS_RESULT` set
   - Since: #242
 
+- PUB-18: An entry whose source cannot be fetched, or whose new version
+  fails its checks (CMP-4, PUB-7, REC-12), MUST be left out of the release
+  run, and the run MUST still publish the other versions, the yanks and the
+  index. The run MUST end red and name the entries it left out.
+
+  Until this change `release/build-all` stopped at the first failure, so
+  one flaky recipe test or one deleted repository also held back a yank.
+  Each source fetch, in the build job as in the sign and verify jobs, is
+  now tried three times, 5 and 15 seconds apart.
+
+  `release/build.py` lists the entries without a source in `failed.json`.
+  `release/build-all` checks each new version in a subshell, adds the
+  failed ones to `failed.json` and takes them out of `names.json`, so
+  neither a sign job nor the verify job (PUB-16) sees them. The job
+  `left-out` then fails. No other job needs it.
+
+  An entry left out keeps the versions it has published, because the index
+  collects them from the registry (PUB-4). A failed new version gets no tag
+  and is tried again in the next run. While the source of a published
+  version is gone, PUB-1's comparison does not run for it, and every run
+  stays red until the entry is yanked or removed. A yanked version needs no
+  source.
+
+  Findings of `build.py` itself, such as an entry that breaks the schema
+  (GI-9), still stop the run. The gate checked the same commit, so such a
+  finding means that something else is wrong.
+
+  - Test: `release/test_release.py` (`BuildAll.test_failed_version_is_left_out`, `BuildAll.test_unreachable_source_is_left_out`, `BuildAll.test_recipe_checks_and_renders_leave_the_recipe_out`), `release/test_build.py` (`Build.test_entry_without_source`)
+  - Since: #822
+
 - PUB-12: Every release run that publishes a new index serial MUST create
   a GitHub release tagged `index-<serial>` at the run's commit, with the
   assets `index.json`, its Sigstore bundle `index.json.sigstore.json` and

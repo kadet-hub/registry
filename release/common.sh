@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Sourced by sign and publish-index. Needs IDENTITY and GITHUB_REPOSITORY.
+# Sourced by build-all, sign and publish-index. Needs IDENTITY and GITHUB_REPOSITORY.
 
 # Prints the output of an oras call; returns 1 when the registry reports the
 # reference missing and 2 on any other error. Callers run it in $(...).
@@ -11,6 +11,16 @@ lookup() {
   cat -- "$err" >&2
   rm -f -- "$err"
   return 2
+}
+
+# Runs a command up to three times (PUB-18). ATTESTED_DELAY_SCALE as below.
+retry() {
+  local delay
+  for delay in 5 15 0; do
+    "$@" && return 0
+    ((delay == 0)) || sleep "$((delay * ${ATTESTED_DELAY_SCALE:-1}))"
+  done
+  return 1
 }
 
 # The digest carries an attestation from this repository's release workflow on
