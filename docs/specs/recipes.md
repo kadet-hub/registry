@@ -120,7 +120,7 @@ source:
   sha: <40-character commit SHA>
 owners: [<GitHub user ID>, ...]
 exceptions: []
-yanked: {}                       # <version>: <reason>
+yanked: {}                       # <version>: <reason>; only a maintainer lifts one (INC-1a)
 advisories: {}                   # <version>: [GHSA-…], maintainer only (INC-1)
 ```
 
@@ -134,7 +134,7 @@ recipe's README, class files and `recipe.yaml` hold what the index lists
 - REC-1: A recipe entry MUST set `source.repo` to
   `https://github.com/kadet-hub/recipes.git`, `source.path` to its name,
   `source.tag` to `<name>-vX.Y.Z` and `exceptions` to an empty list. The
-  gate MUST apply REG-1, REG-5, REG-6, REG-8, GI-1 and GI-2 to
+  gate MUST apply REG-1, REG-5, REG-6, REG-8, INC-1a, GI-1 and GI-2 to
   `recipes/<name>.yaml` as to `generators/<name>.yaml`.
 
   A non-maintainer pull request still changes exactly one entry file.

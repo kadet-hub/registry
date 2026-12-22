@@ -774,6 +774,9 @@ fixtures and the end-to-end runs can pull it without credentials.
   maintainer had yanked as malicious. An owner who yanked a version by
   mistake asks a maintainer.
 
+  A yank whose artifact was deleted (INC-1) MUST stay. Without it the
+  version is neither found nor yanked, and the index job stops (PUB-4a).
+
   - Test: `gate/test_check_entry.py::Entry.test_only_a_maintainer_lifts_a_yank`
   - Since: #823
 
