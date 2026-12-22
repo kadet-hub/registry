@@ -65,7 +65,7 @@ oras resolve "ghcr.io/kadet-hub/<name>:<version>"   # must fail
 Publish the advisory. If a newer version of the same generator is affected
 too, repeat from step 2 for it.
 
-# Roll back the website
+## Roll back the website
 
 For a broken page on kadet-hub.org after a release. Deploy the site of the
 last good release run again (PUB-17a):
