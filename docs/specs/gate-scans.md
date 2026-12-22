@@ -106,7 +106,9 @@ review go into the review comment and do not fail the gate.
   The gate runs `freshclam` in the digest-pinned `clamav/clamav` image,
   which updates incrementally from the database the image ships. When the
   update fails, for example because ClamAV rate limits cloud IP ranges, the
-  scan uses the shipped database and the age check warns.
+  scan uses the database it has and the age check warns. The Docker volume
+  `clamav-db` keeps the updated database for the next scan on the same
+  machine, so a rescan of all entries downloads the update once.
 
   - Test: workflow job `gate-selftest`
   - Since: #4
@@ -165,6 +167,17 @@ review go into the review comment and do not fail the gate.
 
   - Test: `scan/test_rescan_issues.py`; manual: fork rehearsal (2026-10-10)
   - Since: #28
+
+- SEC-15a: When a job of the scheduled workflow fails or is cancelled, the
+  workflow MUST open the issue "The daily rescan fails" with a link to the
+  run, or update the open issue with that title.
+
+  GitHub may count a job stopped by its time limit as cancelled. The
+  `rescan` job took 54.3 of its 60 minutes on 2026-12-21, so its limit is
+  now 120 minutes.
+
+  - Test: manual: a dispatched run with the `rescan` limit set to 1 minute
+  - Since: this change
 
 - SEC-16: The scheduled workflow MUST open an issue when an entry's
   `source.tag` no longer resolves to `source.sha`.
