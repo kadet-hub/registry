@@ -183,7 +183,7 @@ review go into the review comment and do not fail the gate.
   tag, "resolves to nothing", which looks like an attack.
 
   - Test: `scan/test_rescan.py::Rescan.test_failed_tag_lookup_is_no_drift`
-  - Since: this change
+  - Since: #838
 
 - SEC-19: The scheduled workflow MUST scan, once a day, every image that
   CAT-39a lists for a version it rescans and for every recipe at `main`
