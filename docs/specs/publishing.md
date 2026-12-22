@@ -697,7 +697,7 @@ since the documented package API has no visibility call.
   job. The run on `main` is red without it.
 
   - Test: `release/test_release.py` (`VerifyLive`, `PublishIndex.test_unchanged_index_keeps_its_serial`); manual: the first release run after the merge
-  - Since: this change
+  - Since: #819
 
 - PUB-17a: The site package of a release run MUST be kept for 14 days, so
   that a re-run of its `pages` job deploys that site again.
@@ -709,7 +709,7 @@ since the documented package API has no visibility call.
   not fix.
 
   - Test: manual: on 2026-12-22 a re-run of the `pages` job of run 50886176929 deployed its package again in 12 seconds
-  - Since: this change
+  - Since: #819
 
 ## Mirrored images
 
