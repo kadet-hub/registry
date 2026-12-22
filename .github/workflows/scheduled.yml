@@ -1,6 +1,7 @@
 name: scheduled
 
 # SEC-15, SEC-16, REC-14: daily rescan of every listed generator and recipe version and its tag;
+# SEC-15a: a failed run opens or updates one issue;
 # SEC-19: the images they and the recipes at main of kadet-hub/recipes name, for the catalog's security report (CAT-39).
 on:
   schedule:
@@ -16,7 +17,7 @@ concurrency:
 jobs:
   rescan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     permissions:
       contents: read
     steps:
@@ -102,3 +103,23 @@ jobs:
               gh issue create -R "$REPO" --title "$title" --body-file body.md
             fi
           done
+
+  report:
+    needs: [rescan, images, issues]
+    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      issues: write # SEC-15a: the one issue of a failed run
+    steps:
+      - name: Open or update the issue (SEC-15a)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: The daily rescan fails
+          BODY: "A run of the scheduled workflow failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          set -o pipefail # a failed issue search must not open a duplicate issue
+          number=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
+            | jq -r '[.[] | select(.title == env.TITLE)][0].number // empty')
+          if [[ -n $number ]]; then gh issue edit "$number" --body "$BODY"; else gh issue create --title "$TITLE" --body "$BODY"; fi
