@@ -678,6 +678,38 @@ since the documented package API has no visibility call.
   - Test: `release/test_release.py::PublishIndex.test_rerun_of_an_old_commit_does_not_publish`
   - Since: this change
 
+## After the deploy
+
+- PUB-17: The last job of a release run MUST fail unless kadet-hub.org
+  serves the site of this run, and `index:latest` on ghcr.io is attested
+  and has at least the serial of this run.
+
+  GitHub Pages reports a finished deploy, not what visitors get. The
+  catalog job writes `deploy-<run id>.txt` with the run's commit into the
+  site, because the index serial stays the same when only the site
+  changes. `release/verify-live` asks for that file up to 20 times, 30
+  seconds apart: GitHub's CDN also caches a 404 for a while. It reads the
+  index without a login, as a consumer does. A higher serial passes,
+  because after a rollback of the site the index is newer than the run.
+
+  The deploy starts after the merge, so no branch rule can require this
+  job. The run on `main` is red without it.
+
+  - Test: `release/test_release.py` (`VerifyLive`, `PublishIndex.test_unchanged_index_keeps_its_serial`); manual: the first release run after the merge
+  - Since: this change
+
+- PUB-17a: The site package of a release run MUST be kept for 14 days, so
+  that a re-run of its `pages` job deploys that site again.
+
+  The package is about 20 MB per run. Published versions and the index
+  only move forward (INC-1), so the rollback covers the site alone.
+  `docs/incident.md` has the commands. Nothing rolls back on its own: a
+  failed PUB-17 can also be a DNS or CDN problem, which an older site does
+  not fix.
+
+  - Test: manual: on 2026-12-22 a re-run of the `pages` job of run 50886176929 deployed its package again in 12 seconds
+  - Since: this change
+
 ## Mirrored images
 
 quay.io/kubevirt/kubevirt-csi-driver is published only as `latest`, and
