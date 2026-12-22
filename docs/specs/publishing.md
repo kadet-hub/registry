@@ -829,7 +829,7 @@ fixtures and the end-to-end runs can pull it without credentials.
   A yank whose artifact was deleted (INC-1) MUST stay. Without it the
   version is neither found nor yanked, and the index job stops (PUB-4a).
 
-  - Test: `gate/test_check_entry.py::Entry.test_only_a_maintainer_lifts_a_yank`
+  - Test: `gate/test_check_entry.py::Entry.test_only_a_maintainer_lifts_a_yank`, `release/test_release.py::Index.test_lifted_yank`
   - Since: #823
 
 - INC-1: A version confirmed malicious MUST be yanked, its artifact deleted,

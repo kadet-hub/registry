@@ -106,6 +106,14 @@ class Index(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "PUB-4a: gen 1.0.0 is in the previous index"):
             build([], {"gen": {}}, first, LATER)
 
+    def test_lifted_yank(self):  # INC-1a
+        first = build([version("gen", "1.0.0")], {"gen": {"yanked": {"1.0.0": "broken"}}}, None, NOW)
+        lifted = build([version("gen", "1.0.0")], {"gen": {}}, first, LATER)
+        self.assertIsNone(lifted["generators"]["gen"]["1.0.0"]["yanked"])
+        # Its artifact was deleted, so the yank must stay.
+        with self.assertRaisesRegex(SystemExit, "PUB-4a: gen 1.0.0"):
+            build([], {"gen": {}}, first, LATER)
+
     def test_release_notes(self):
         first = build([version("gen", "1.0.0")], {"gen": {}}, None, NOW)
         self.assertEqual(notes(None, first), "Index serial 1.\n\nAdded:\n\n- gen 1.0.0\n")
