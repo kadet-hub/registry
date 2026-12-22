@@ -91,7 +91,7 @@ which only a maintainer pull request changes (GI-2, REV-1).
   the Go image and runs in `sandbox-advisories`, not in the gate.
 
   - Test: `gate/test_check_entry.py::Files`
-  - Since: #38, #243; `sandbox/gopclntab/check`, `demo/image.env`: this change
+  - Since: #38, #243; `sandbox/gopclntab/check`, `demo/image.env`: #818
 
 - GI-3: Gate jobs MUST run with `permissions: contents: read`, no secrets and
   no `id-token` permission, and MUST pass no runner environment into the
