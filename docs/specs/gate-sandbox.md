@@ -456,7 +456,7 @@ flowchart TD
 
   The release build job repeats the gate compile, including krab, for every
   version not yet published and writes the result into the metadata; a
-  finding fails the build. Published versions keep their metadata, since
+  finding leaves the version out of the release (PUB-18). Published versions keep their metadata, since
   the sign job skips them.
 
   Run on 2026-10-09 in the rehearsal fork: the build job compiled a new
