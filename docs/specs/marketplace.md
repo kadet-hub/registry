@@ -732,15 +732,8 @@ cover none of the changed files.
   `sandbox/apiserver_check.py`, and its HTTP/2 and gRPC peers are etcd and
   kube-apiserver itself on loopback.
 
-  The compiled output reaches the net/http server functions that
-  GO-2026-6859 lists. Its race needs a handler that reads the request body
-  through `http.MaxBytesReader`. kube-apiserver does that for none of these
-  requests, as the ignore entry's statement shows. If kube-apiserver
-  crashed, `apiserver_check.py` would end with an error and the check
-  would fail.
-
   GO-2026-7037 and GO-2026-7039 parse the Content-Type and Content-Disposition
-  headers of those requests. `apiserver_check.py` sets them, and the compiled
+  headers of the requests to kube-apiserver. `apiserver_check.py` sets them, and the compiled
   output fills only the body and the namespace in the path.
 
   GO-2026-7038 is in `encoding/json`, which conftest and helm hold in their
@@ -765,14 +758,14 @@ cover none of the changed files.
   entries of CVE-2026-97050 give the measurements.
 
   conftest, etcd and kube-apiserver also link OpenTelemetry-Go modules
-  that GO-2026-6974 fixes in v1.47.0, and no release of the three carries
-  it yet. The advisory's code runs in two places. The SDK's attribute
-  length limit only applies to a tracer provider that etcd and
+  that GO-2026-6974 fixes in v1.47.0. Of the three, only kube-apiserver
+  v1.38.0 carries it. The advisory's code runs in two places. The SDK's
+  attribute length limit only applies to a tracer provider that etcd and
   kube-apiserver create when tracing is configured, which
   `sandbox/apiserver_check.py` does not do, and conftest links no SDK
   tracer. The code in otel/trace runs only when eBPF auto-instrumentation
   attaches, which the image has none of. The ignore entries name the three
-  binaries and expire on 2027-03-04, later than the binaries' older entries.
+  binaries.
 
 - RISK-15 (accepted, DEC-51): no lawyer has reviewed the legal texts.
   Whether listing reviewed code counts as adopting it, whether the DSA
@@ -858,7 +851,7 @@ None.
 | `.github/workflows/release.yml` | PUB-1 to PUB-16, GI-8, CAT-1, CAT-7, CAT-14, CAT-27, CAT-33, CAT-39c, index and catalog |
 | `release/` | PUB-1, PUB-4, PUB-5, PUB-9 to PUB-16: `build.py`, `build-all`, `verify-published`, `tree.py`, `index.py`, `output-diff`, `mirror-image`, `publish-sandbox` |
 | `.github/workflows/scheduled.yml`, `scan/rescan`, `scan/rescan_issues.py` | SEC-15, SEC-16 |
-| `.github/workflows/sandbox-advisories.yml`, `.github/actions/setup-trivy/`, `sandbox/.trivyignore.yaml`, `sandbox/gopclntab/` | SEC-18 |
+| `.github/workflows/sandbox-advisories.yml`, `.github/actions/setup-trivy/`, `sandbox/.trivyignore.yaml`, `sandbox/gopclntab/` | SEC-18, SEC-18a |
 | `scan/images.py`, `scan/image_report.py`, `.github/actions/setup-trivy/` | SEC-19, CAT-39a: the images a version names and their Trivy scan |
 | `.github/workflows/consumer.yml`, `consumer/`, `consumer-selftest` | CON-1, CON-2, CON-4, CON-5 |
 | `sandbox/gitlab-ci.yml` | CON-1a |
