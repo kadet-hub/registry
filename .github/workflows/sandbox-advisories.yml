@@ -2,7 +2,8 @@ name: sandbox-advisories
 
 # SEC-18: an advisory with a fix in the sandbox image fails pull requests that
 # change it, and the weekly run on main. The weekly run also fails when an
-# ignore statement no longer matches its binary. Not a required check (CI-1).
+# ignore statement no longer matches its binary, and opens or updates one
+# issue when it fails (SEC-18a). Not a required check (CI-1).
 on:
   pull_request:
     paths:
@@ -48,3 +49,23 @@ jobs:
         # Not on pull requests, where it would hold Renovate's binary bumps until the statements are rewritten (REV-5).
         if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         run: sandbox/gopclntab/check kadet-hub/sandbox
+
+  report:
+    needs: sandbox-advisories
+    if: always() && github.event_name != 'pull_request' && needs.sandbox-advisories.result != 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      issues: write # SEC-18a: the one issue of a failed run
+    steps:
+      - name: Open or update the issue (SEC-18a)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: The sandbox advisories check fails
+          BODY: "A run of the sandbox-advisories workflow failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          set -o pipefail # a failed issue search must not open a duplicate issue
+          number=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
+            | jq -r '[.[] | select(.title == env.TITLE)][0].number // empty')
+          if [[ -n $number ]]; then gh issue edit "$number" --body "$BODY"; else gh issue create --title "$TITLE" --body "$BODY"; fi
