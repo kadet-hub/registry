@@ -253,7 +253,7 @@ Rules from other files that apply:
   nobody was told. A failed pull request run shows on its pull request.
 
   - Test: manual: a dispatched run on a branch with an outdated ignore entry
-  - Since: this change
+  - Since: #820
 
 - SEC-10: The gate MUST fail when the gVisor syscall trace of a fixture
   compile shows any of:
