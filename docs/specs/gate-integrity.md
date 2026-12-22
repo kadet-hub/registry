@@ -143,7 +143,7 @@ which only a maintainer pull request changes (GI-2, REV-1).
   every try fails, the checksum on the next line (GI-6) stops the job.
 
   - Test: workflow job `workflow-lint` (`tests/workflow-policy`)
-  - Since: this change
+  - Since: #827
 
 - GI-6: Every third-party action MUST be pinned by full commit SHA and every
   downloaded tool binary by sha256 or by the digest of the image it is
