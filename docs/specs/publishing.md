@@ -624,7 +624,7 @@ since the documented package API has no visibility call.
   finding means that something else is wrong.
 
   - Test: `release/test_release.py` (`BuildAll.test_failed_version_is_left_out`, `BuildAll.test_unreachable_source_is_left_out`, `BuildAll.test_recipe_checks_and_renders_leave_the_recipe_out`), `release/test_build.py` (`Build.test_entry_without_source`)
-  - Since: this change
+  - Since: #822
 
 - PUB-12: Every release run that publishes a new index serial MUST create
   a GitHub release tagged `index-<serial>` at the run's commit, with the
