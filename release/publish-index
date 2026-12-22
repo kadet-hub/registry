@@ -108,7 +108,7 @@ rc=0
 python3 "$root/release/index.py" --versions "$work/versions.jsonl" --entries "$work/entries.json" \
   --recipe-versions "$work/recipe-versions.jsonl" --recipe-entries "$work/recipe-entries.json" \
   "${previous[@]}" --out "$work/index.json" --notes "$NOTES_OUT" || rc=$?
-if ((rc == 3)); then cp -- "$work/previous.json" "$INDEX_OUT"; public index; out "publish=false"; exit 0; fi
+if ((rc == 3)); then cp -- "$work/previous.json" "$INDEX_OUT"; public index; out "serial=$(jq .serial "$work/previous.json")"; out "publish=false"; exit 0; fi
 ((rc == 0)) || exit 1
 
 printf '{}' >"$work/empty.json"

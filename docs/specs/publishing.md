@@ -688,9 +688,10 @@ since the documented package API has no visibility call.
   catalog job writes `deploy-<run id>.txt` with the run's commit into the
   site, because the index serial stays the same when only the site
   changes. `release/verify-live` asks for that file up to 20 times, 30
-  seconds apart: GitHub's CDN also caches a 404 for a while. It reads the
-  index without a login, as a consumer does. A higher serial passes,
-  because after a rollback of the site the index is newer than the run.
+  seconds apart, each with its own query string, because GitHub's CDN
+  caches a 404 for a while. It reads the index without a login, as a
+  consumer does. A higher serial passes, because after a rollback of the
+  site the index is newer than the run.
 
   The deploy starts after the merge, so no branch rule can require this
   job. The run on `main` is red without it.

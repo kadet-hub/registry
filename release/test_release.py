@@ -650,6 +650,11 @@ class PublishIndex(unittest.TestCase):
         self.assertTrue(notes_text.endswith("\nConsumer workflow changes (CHANGELOG.md):\n\n## 2026-11-07: c (#3)\n\nC.\n\n"
                                             "## 2026-11-06: b (#2)\n\nB.\n"), notes_text)
 
+    def test_unchanged_index_keeps_its_serial(self):  # PUB-17
+        index = json.loads(self.publish()[3])
+        rc, log, out, _, _, _ = self.publish(previous=index)
+        self.assertEqual((rc, out["publish"], out["serial"]), (0, "false", "1"), log)
+
     def test_rerun_of_an_old_commit_does_not_publish(self):  # PUB-16
         rc, log, out, index, _, _ = self.publish(attempt="2", main="d" * 40)
         self.assertEqual(rc, 1, log)
@@ -674,6 +679,42 @@ class PublishIndex(unittest.TestCase):
                 self.assertIn(message, log)
                 self.assertNotIn("publish", out)
                 self.assertIsNone(index)
+
+
+class VerifyLive(unittest.TestCase):
+    """PUB-17: release/verify-live with fake curl, oras and gh."""
+
+    def verify(self, live="c0ffee", fails=0, serial=7, attested=True):
+        """Runs the script for a run at c0ffee with serial 7; the site's file holds live after fails failed requests."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tools = {"curl": f'echo "${{!#}}" >>"$FAKE/requests"\n(( $(wc -l <"$FAKE/requests") > {fails} )) && echo {live}',
+                     "oras": "case $1 in resolve) echo sha256:1 ;; manifest) echo '{\"layers\": [{\"digest\": \"sha256:2\"}]}' ;;\n"
+                             f"  blob) echo '{{\"serial\": {serial}}}' ;; esac",
+                     "gh": f"exit {0 if attested else 1}"}
+            for name, body in tools.items():
+                with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                    f.write(f"#!/usr/bin/env bash\n{body}\n")
+                os.chmod(os.path.join(tmp, name), 0o755)
+            p = subprocess.run([os.path.join(ROOT, "release", "verify-live"), "https://site.example/"], capture_output=True, text=True,
+                               env=dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"], FAKE=tmp, REGISTRY="ghcr.io/kadet-hub",
+                                        IDENTITY="i", GITHUB_REPOSITORY="kadet-hub/registry", GITHUB_RUN_ID="42", GITHUB_SHA="c0ffee",
+                                        RUN_SERIAL="7", ATTESTED_DELAY_SCALE="0", LIVE_DELAY_SCALE="0"), check=False)
+            with open(os.path.join(tmp, "requests"), encoding="utf-8") as f:
+                return p.returncode, p.stdout + p.stderr, f.read().splitlines()
+
+    def test_live_site_and_index_pass(self):
+        for kwargs, requests in (({}, 1), ({"fails": 3}, 4), ({"serial": 8}, 1)):  # a newer index after a rollback
+            with self.subTest(**kwargs):
+                rc, log, urls = self.verify(**kwargs)
+                self.assertEqual((rc, urls), (0, [f"https://site.example/deploy-42.txt?{20 - n}" for n in range(requests)]), log)
+
+    def test_other_site_or_index_fails(self):
+        for kwargs, message in (({"live": "decade"}, "the live site is not the one of this run"), ({"fails": 99}, "the live site is not"),
+                                ({"serial": 6}, "has serial 6, this run has 7"), ({"attested": False}, "has no marketplace attestation")):
+            with self.subTest(**kwargs):
+                rc, log, _ = self.verify(**kwargs)
+                self.assertEqual(rc, 1, log)
+                self.assertIn(message, log)
 
 
 class BuildAll(unittest.TestCase):
