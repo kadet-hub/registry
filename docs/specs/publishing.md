@@ -819,6 +819,19 @@ fixtures and the end-to-end runs can pull it without credentials.
 
 ## Incident response
 
+- INC-1a: Only a maintainer pull request MUST be able to remove an existing
+  `yanked` entry or change its reason. Adding one stays open to the owners.
+
+  Otherwise the owner of a generator could list a version again that a
+  maintainer had yanked as malicious. An owner who yanked a version by
+  mistake asks a maintainer.
+
+  A yank whose artifact was deleted (INC-1) MUST stay. Without it the
+  version is neither found nor yanked, and the index job stops (PUB-4a).
+
+  - Test: `gate/test_check_entry.py::Entry.test_only_a_maintainer_lifts_a_yank`, `release/test_release.py::Index.test_lifted_yank`
+  - Since: #823
+
 - INC-1: A version confirmed malicious MUST be yanked, its artifact deleted,
   and a GitHub security advisory published and listed in the index. The
   target is 24 hours from confirmation, best effort with one maintainer.
