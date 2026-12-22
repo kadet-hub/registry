@@ -177,7 +177,7 @@ review go into the review comment and do not fail the gate.
   now 120 minutes.
 
   - Test: manual: a dispatched run with the `rescan` limit set to 1 minute
-  - Since: this change
+  - Since: #815
 
 - SEC-16: The scheduled workflow MUST open an issue when an entry's
   `source.tag` no longer resolves to `source.sha`.
