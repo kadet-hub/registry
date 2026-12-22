@@ -83,15 +83,28 @@ own.
   is not a regular file or directory, on a member path that leaves the
   `output_path`, and when the members add up to more than 500 MiB.
 
-  `consumer/unpack.py` unpacks OCI layers, `unpack: true` downloads and the
-  gate's charts (SEC-8). The download limit of 100 MiB does not bound what
+  `consumer/unpack.py` unpacks OCI layers, helm charts, `unpack: true`
+  downloads and the gate's charts (SEC-8). The download limit of 100 MiB does not bound what
   an archive expands to. 500 MiB is a bound on disk use, not a measured
   size of real artifacts. The chart name rule is the one the manifest
   schema sets for the gate, because `consumer/run` uses the name as a path
   when it moves the unpacked chart.
 
   - Test: `consumer/test_unpack.py`
-  - Since: #411
+  - Since: #411; charts the consumer flow pulls: #817
+
+- CON-1d: The fetch step MUST fail when a symlink in the project leads a
+  dependency's `output_path` out of the project copy, before it deletes or
+  writes anything there.
+
+  The copy keeps the project's symlinks. With `vendor` pointing to
+  `/some/folder`, an `output_path` of `vendor/x` deleted and replaced
+  `/some/folder/x` on the machine that runs the script. A symlink that
+  stays inside the project keeps working. A symlink at the
+  `output_path` itself is replaced, its target is not touched.
+
+  - Test: `consumer-selftest` (`fail-symlink-output`)
+  - Since: #817
 
 - CON-1a: The marketplace MUST publish a GitLab CI template that runs the
   same steps with the published sandbox image.

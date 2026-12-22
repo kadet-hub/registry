@@ -66,10 +66,11 @@ fi
 "$venv/bin/guarddog" pypi scan "$gen" --output-format json >"$work/guarddog.json" 2>"$work/guarddog.log" || true
 python3 "$here/report.py" guarddog "$work/guarddog.json" || status=1
 
-# SEC-6 ClamAV: update the shipped database if possible, warn when it is old.
+# SEC-6 ClamAV: update the database if possible, warn when it is old. The volume keeps it for the next scan.
 rc=0
-docker run --rm --mount "type=bind,src=$gen,dst=/scan,readonly" --entrypoint sh "$clamav" -c '
-  freshclam --quiet >/dev/null 2>&1 || echo "warning: freshclam failed, using the shipped database"
+docker run --rm --mount "type=bind,src=$gen,dst=/scan,readonly" \
+  --mount type=volume,src=clamav-db,dst=/var/lib/clamav --entrypoint sh "$clamav" -c '
+  freshclam --quiet >/dev/null 2>&1 || echo "warning: freshclam failed, using the database at hand"
   sigtool --info /var/lib/clamav/daily.c?d | sed -n "s/^Build time: /built: /p"
   clamscan --recursive --infected --no-summary --stdout /scan' >"$work/clamav.log" 2>&1 || rc=$?
 grep '^warning: ' "$work/clamav.log" || true
