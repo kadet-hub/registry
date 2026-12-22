@@ -775,7 +775,7 @@ fixtures and the end-to-end runs can pull it without credentials.
   mistake asks a maintainer.
 
   - Test: `gate/test_check_entry.py::Entry.test_only_a_maintainer_lifts_a_yank`
-  - Since: this change
+  - Since: #823
 
 - INC-1: A version confirmed malicious MUST be yanked, its artifact deleted,
   and a GitHub security advisory published and listed in the index. The
