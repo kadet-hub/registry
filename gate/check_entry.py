@@ -165,6 +165,8 @@ def step_entry(a):
     if not maintainer and (entry.get("advisories") or {}) != ((old or {}).get("advisories") or {}):
         findings.append("INC-1: advisories change only in a maintainer pull request")
     if old is not None:
+        if not maintainer and any((entry.get("yanked") or {}).get(v) != reason for v, reason in (old.get("yanked") or {}).items()):
+            findings.append("INC-1a: only a maintainer removes a yank or changes its reason")
         if not maintainer and (old["source"]["repo"], old["source"]["path"]) != (entry["source"]["repo"], entry["source"]["path"]):
             findings.append("REG-8: only a maintainer changes source.repo or source.path")
         old_tag = TAG.match(old["source"]["tag"])
