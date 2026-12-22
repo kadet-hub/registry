@@ -496,20 +496,22 @@ echo 'port: 80' >"$OUTPUT_DIR/compiled/t/svc.yml"
 class Attested(unittest.TestCase):
     """PUB-4: a failed attestation lookup is tried three times before the digest counts as unattested."""
 
-    def run_attested(self, failures):
+    def run_attested(self, failures, stderr=""):  # stderr: the expected output
         with tempfile.TemporaryDirectory() as tmp:
             calls = os.path.join(tmp, "calls")
             gh = os.path.join(tmp, "gh")
             with open(gh, "w", encoding="utf-8") as f:
                 f.write(f"""#!/usr/bin/env bash
 echo x >>{calls!r}
+echo "try $(wc -l <{calls!r}): HTTP 502" >&2
 (( $(wc -l <{calls!r}) > {failures} ))
 """)
             os.chmod(gh, 0o755)
             root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
             p = subprocess.run(["bash", "-c", f". {os.path.join(root, 'release', 'common.sh')!r} && attested ghcr.io/x/demo@sha256:0"],
                                env={**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "ATTESTED_DELAY_SCALE": "0",
-                                    "GITHUB_REPOSITORY": "o/r", "IDENTITY": "i"}, check=False)
+                                    "GITHUB_REPOSITORY": "o/r", "IDENTITY": "i"}, stderr=subprocess.PIPE, text=True, check=False)
+            self.assertEqual(p.stderr, stderr)
             with open(calls, encoding="utf-8") as f:
                 return p.returncode, len(f.readlines())
 
@@ -517,7 +519,7 @@ echo x >>{calls!r}
         self.assertEqual(self.run_attested(2), (0, 3))
 
     def test_missing_attestation_still_fails(self):
-        self.assertEqual(self.run_attested(3), (1, 3))
+        self.assertEqual(self.run_attested(3, "try 3: HTTP 502\n"), (1, 3))
 
     def test_attested_digest_needs_one_lookup(self):
         self.assertEqual(self.run_attested(0), (0, 1))
@@ -661,6 +663,20 @@ class PublishIndex(unittest.TestCase):
             with self.subTest(attempt=attempt, main=main):
                 rc, log, out, _, _, _ = self.publish(attempt=attempt, main=main)
                 self.assertEqual((rc, out["publish"]), (0, "true"), log)
+
+    def test_only_new_digests_are_checked(self):  # PUB-4b
+        def listed(name, v, pkg):
+            return dict(version(name, v), digest=digest(f"{self.REG}/{pkg}:{v}"))
+        previous = build([listed("a", "1.0.0", "a")], {"a": {}}, None, NOW, [listed("r", "0.1.0", "recipes/r")], {"r": {}})
+        for unattested, code in (("a:1.0.0", 0), ("recipes/r:0.1.0", 0), ("a:1.1.0", 1)):
+            with self.subTest(unattested=unattested):
+                rc, log, *_ = self.publish(unattested=unattested, previous=previous)
+                self.assertEqual(rc, code, log)
+        # The tag moved since the previous index.
+        moved = build([dict(version("a", "1.0.0"), digest=digest("other"))], {"a": {}}, None, NOW)
+        rc, log, *_ = self.publish(unattested="a:1.0.0", previous=moved)
+        self.assertEqual(rc, 1, log)
+        self.assertIn(f"PUB-4: {self.REG}/a:1.0.0 (", log)
 
     def test_any_failed_check_fails_the_job(self):
         cfg = digest(f"config {self.REG}/a:1.1.0")
