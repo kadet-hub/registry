@@ -496,20 +496,22 @@ echo 'port: 80' >"$OUTPUT_DIR/compiled/t/svc.yml"
 class Attested(unittest.TestCase):
     """PUB-4: a failed attestation lookup is tried three times before the digest counts as unattested."""
 
-    def run_attested(self, failures):
+    def run_attested(self, failures, stderr=""):  # stderr: the expected output
         with tempfile.TemporaryDirectory() as tmp:
             calls = os.path.join(tmp, "calls")
             gh = os.path.join(tmp, "gh")
             with open(gh, "w", encoding="utf-8") as f:
                 f.write(f"""#!/usr/bin/env bash
 echo x >>{calls!r}
+echo "try $(wc -l <{calls!r}): HTTP 502" >&2
 (( $(wc -l <{calls!r}) > {failures} ))
 """)
             os.chmod(gh, 0o755)
             root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
             p = subprocess.run(["bash", "-c", f". {os.path.join(root, 'release', 'common.sh')!r} && attested ghcr.io/x/demo@sha256:0"],
                                env={**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "ATTESTED_DELAY_SCALE": "0",
-                                    "GITHUB_REPOSITORY": "o/r", "IDENTITY": "i"}, check=False)
+                                    "GITHUB_REPOSITORY": "o/r", "IDENTITY": "i"}, stderr=subprocess.PIPE, text=True, check=False)
+            self.assertEqual(p.stderr, stderr)
             with open(calls, encoding="utf-8") as f:
                 return p.returncode, len(f.readlines())
 
@@ -517,7 +519,7 @@ echo x >>{calls!r}
         self.assertEqual(self.run_attested(2), (0, 3))
 
     def test_missing_attestation_still_fails(self):
-        self.assertEqual(self.run_attested(3), (1, 3))
+        self.assertEqual(self.run_attested(3, "try 3: HTTP 502\n"), (1, 3))
 
     def test_attested_digest_needs_one_lookup(self):
         self.assertEqual(self.run_attested(0), (0, 1))
@@ -661,6 +663,20 @@ class PublishIndex(unittest.TestCase):
             with self.subTest(attempt=attempt, main=main):
                 rc, log, out, _, _, _ = self.publish(attempt=attempt, main=main)
                 self.assertEqual((rc, out["publish"]), (0, "true"), log)
+
+    def test_only_new_digests_are_checked(self):  # PUB-4b
+        def listed(name, v, pkg):
+            return dict(version(name, v), digest=digest(f"{self.REG}/{pkg}:{v}"))
+        previous = build([listed("a", "1.0.0", "a")], {"a": {}}, None, NOW, [listed("r", "0.1.0", "recipes/r")], {"r": {}})
+        for unattested, code in (("a:1.0.0", 0), ("recipes/r:0.1.0", 0), ("a:1.1.0", 1)):
+            with self.subTest(unattested=unattested):
+                rc, log, *_ = self.publish(unattested=unattested, previous=previous)
+                self.assertEqual(rc, code, log)
+        # The tag moved since the previous index.
+        moved = build([dict(version("a", "1.0.0"), digest=digest("other"))], {"a": {}}, None, NOW)
+        rc, log, *_ = self.publish(unattested="a:1.0.0", previous=moved)
+        self.assertEqual(rc, 1, log)
+        self.assertIn(f"PUB-4: {self.REG}/a:1.0.0 (", log)
 
     def test_any_failed_check_fails_the_job(self):
         cfg = digest(f"config {self.REG}/a:1.1.0")
@@ -829,14 +845,79 @@ exit {renders_rc}
         meta = self.build_recipe(None, declared={"backends": ["omegaconf"], "required": required})[2]
         self.assertEqual((meta["backends"], meta["required"]), (["omegaconf"], required))
 
-    def test_recipe_checks_and_renders_fail_the_build(self):  # REC-12
+    def results(self):
+        """names.json, new.json and failed.json of the last run."""
+        out = []
+        for name in ("names", "new", "failed"):
+            with open(os.path.join(self.tmp, "out", f"{name}.json"), encoding="utf-8") as f:
+                out.append(json.load(f))
+        return out
+
+    def test_recipe_checks_and_renders_leave_the_recipe_out(self):  # REC-12, PUB-18
         p, _, _ = self.build_recipe(None, renders_rc=1)
-        self.assertEqual(p.returncode, 1)
+        self.assertEqual((p.returncode, self.results()), (0, [[], [], ["recipes/demo"]]), p.stderr)
         self.assertIn("REC-12: recipe demo 1.0.0: the renders proof failed", p.stdout)
         p, calls, _ = self.build_recipe(None, rev="failing")
-        self.assertEqual(p.returncode, 1)
+        self.assertEqual((p.returncode, self.results()), (0, [[], [], ["recipes/demo"]]), p.stderr)
         self.assertIn("REC-12: recipe demo 1.0.0: the checks failed", p.stdout)
         self.assertEqual(len(calls), 1)
+
+    def test_failed_version_is_left_out(self):  # PUB-18
+        docker = """#!/usr/bin/env bash
+for a; do [[ $a == type=bind,src=*,dst=/out ]] && out=${a#type=bind,src=} && out=${out%,dst=/out}; done
+for n in demo later tagged; do mkdir -p -- "$out/$n"; echo "{\\"name\\": \\"$n\\", \\"version\\": \\"1.13.0\\"}" >"$out/$n/meta.json"; done
+echo '["demo", "later", "tagged"]' >"$out/names.json"
+"""
+        # The charts of demo do not match; its scan record would fail too, had the subshell gone on.
+        for broken in ("root/gate/fetch-charts", "root/release/scan-record"):
+            with self.subTest(broken=broken):
+                fakes = dict(BUILD_FAKES, **{"bin/docker": docker, "root/gate/fetch-charts": FAKES["root/gate/fetch-charts"],
+                                            "root/generators/later.yaml": FAKES["root/generators/demo.yaml"]})
+                counter = os.path.join(self.tmp, "calls")
+                fakes[broken] = f"#!/usr/bin/env bash\necho x >>{counter}\n(( $(wc -l <{counter}) > 1 )) || exit 1\n" + fakes[broken].split("\n", 1)[1]
+                for rel, text in fakes.items():
+                    path = os.path.join(self.tmp, rel)
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    with open(path, "w", encoding="utf-8") as f:
+                        f.write(text)
+                    os.chmod(path, 0o755)
+                for path in (counter, os.path.join(self.tmp, "out")):
+                    subprocess.run(["rm", "-rf", path], check=True)
+                p = subprocess.run([os.path.join(self.root, "release", "build-all"), os.path.join(self.tmp, "out")], text=True,
+                                   env=dict(self.env, FAKE_TAGGED="ghcr.io/kadet-hub/tagged:1.13.0"), capture_output=True, check=False)
+                self.assertEqual((p.returncode, self.results()), (0, [["later", "tagged"], ["later"], ["demo"]]), p.stdout + p.stderr)
+                self.assertIn("PUB-18: demo 1.13.0: left out of this release", p.stdout)
+
+    def test_unreachable_source_is_left_out(self):  # PUB-18
+        calls = os.path.join(self.tmp, "fetches")
+        for fails, sources in ((2, ["demo", "recipes/demo"]), (3, ["recipes/demo"])):  # the third try succeeds, or the generator stays without a source
+            with self.subTest(fails=fails):
+                with open(os.path.join(self.tmp, "bin", "git"), "w", encoding="utf-8") as f:
+                    f.write(f"#!/usr/bin/env bash\nfor a; do [[ $a == fetch ]] || continue\n  echo x >>{calls}\n"
+                            f"  (( $(wc -l <{calls}) > {fails} )) || exit 128\ndone\n")
+                with open(os.path.join(self.tmp, "bin", "docker"), "w", encoding="utf-8") as f:
+                    f.write("""#!/usr/bin/env bash
+for a; do
+  [[ $a == type=bind,src=*,dst=/src,readonly ]] && src=${a#type=bind,src=} && src=${src%,dst=/src,readonly}
+  [[ $a == type=bind,src=*,dst=/out ]] && out=${a#type=bind,src=} && out=${out%,dst=/out}
+done
+(cd -- "$src" && find . -name rev | sort) >"$out/sources.txt"
+echo '[]' >"$out/names.json"
+""")
+                os.chmod(os.path.join(self.tmp, "bin", "docker"), 0o755)
+                out = os.path.join(self.tmp, "out")
+                for path in (calls, out):
+                    subprocess.run(["rm", "-rf", path], check=True)
+                subprocess.run([os.path.join(self.root, "release", "build-all"), out], env=dict(self.env, ATTESTED_DELAY_SCALE="0"),
+                               check=True, capture_output=True)
+                with open(os.path.join(out, "sources.txt"), encoding="utf-8") as f:
+                    self.assertEqual(f.read().split(), [f"./{s}/rev" for s in sources])
+
+    def test_left_out_entries_turn_only_the_run_red(self):  # PUB-18
+        with open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8") as f:
+            workflow = f.read()
+        self.assertIn("if: needs.build.outputs.failed != '[]'", workflow)
+        self.assertEqual(workflow.count("left-out"), 1)  # no job needs it
 
 
 class ScanRecord(unittest.TestCase):
