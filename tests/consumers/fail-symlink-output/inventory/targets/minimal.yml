@@ -1,0 +1,8 @@
+parameters:
+  kapitan:
+    vars:
+      target: minimal
+    dependencies:
+      - type: https
+        source: https://kadet-hub.org/robots.txt
+        output_path: vendor/kadet-hub-selftest

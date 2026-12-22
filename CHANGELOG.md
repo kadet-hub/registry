@@ -14,6 +14,16 @@ tag is the first commit to pin for them. The sections for #536 and #537
 are older than that and appear in no release notes. Earlier changes are in
 the commit history of the paths above.
 
+## 2026-12-22: fetched dependencies stay inside the project (#NNN)
+
+The workflow fails with a CON-1d finding when a symlink in your project
+leads a dependency's `output_path` out of the project. Before, it deleted
+and replaced the files at the symlink's target. A helm chart now unpacks
+under the same limits as other archives (CON-1c): no links, at most 500 MiB.
+
+If a run fails with CON-1d, replace the symlink with a directory or change
+the `output_path`. Symlinks that stay inside the project keep working.
+
 ## 2026-11-05: included recipes come from the index (#536)
 
 For each recipe the fetch inventory pins, the workflow adds the recipes its
