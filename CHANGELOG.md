@@ -14,7 +14,7 @@ tag is the first commit to pin for them. The sections for #536 and #537
 are older than that and appear in no release notes. Earlier changes are in
 the commit history of the paths above.
 
-## 2026-12-22: fetched dependencies stay inside the project (#NNN)
+## 2026-12-22: fetched dependencies stay inside the project (#817)
 
 The workflow fails with a CON-1d finding when a symlink in your project
 leads a dependency's `output_path` out of the project. Before, it deleted

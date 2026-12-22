@@ -91,7 +91,7 @@ own.
   when it moves the unpacked chart.
 
   - Test: `consumer/test_unpack.py`
-  - Since: #411; charts the consumer flow pulls: this change
+  - Since: #411; charts the consumer flow pulls: #817
 
 - CON-1d: The fetch step MUST fail when a symlink in the project leads a
   dependency's `output_path` out of the project copy, before it deletes or
@@ -104,7 +104,7 @@ own.
   `output_path` itself is replaced, its target is not touched.
 
   - Test: `consumer-selftest` (`fail-symlink-output`)
-  - Since: this change
+  - Since: #817
 
 - CON-1a: The marketplace MUST publish a GitLab CI template that runs the
   same steps with the published sandbox image.
