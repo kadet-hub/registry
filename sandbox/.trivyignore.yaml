@@ -118,7 +118,7 @@ vulnerabilities:
   - id: GO-2026-5932
     paths: [usr/local/bin/conftest]
     expired_at: 2027-02-06
-    statement: conftest v0.71.1, the newest release, links golang.org/x/crypto v0.56.0. No x/crypto tag has the fix yet. govulncheck reports every openpgp package because the binary is stripped. Its .gopclntab holds no function or source file of golang.org/x/crypto/openpgp.
+    statement: conftest v0.71.1, the newest release, links golang.org/x/crypto v0.56.0. x/crypto v0.59.0 has the fix. govulncheck reports every openpgp package because the binary is stripped. Its .gopclntab holds no function or source file of golang.org/x/crypto/openpgp.
   - id: CVE-2026-97044
     paths: [usr/local/bin/etcd]
     expired_at: 2027-03-11
@@ -146,7 +146,7 @@ vulnerabilities:
   - id: GO-2026-5932
     paths: [usr/local/bin/etcd]
     expired_at: 2027-02-06
-    statement: etcd v3.7.4, the newest release, links golang.org/x/crypto v0.58.0. No x/crypto tag has the fix yet. govulncheck reports every openpgp package because the binary is stripped. Its .gopclntab holds no function or source file of golang.org/x/crypto/openpgp.
+    statement: etcd v3.7.4, the newest release, links golang.org/x/crypto v0.58.0. x/crypto v0.59.0 has the fix. govulncheck reports every openpgp package because the binary is stripped. Its .gopclntab holds no function or source file of golang.org/x/crypto/openpgp.
   - id: CVE-2026-97044
     paths: [usr/local/bin/helm]
     expired_at: 2027-03-11
@@ -175,95 +175,47 @@ vulnerabilities:
     paths: [usr/local/bin/helm]
     expired_at: 2027-02-13
     statement: helm v4.3.3, the newest release, links golang.org/x/crypto v0.58.0. govulncheck reports every openpgp package because the binary is stripped. Its .gopclntab holds no function or source file of golang.org/x/crypto/openpgp. helm verifies provenance with github.com/ProtonMail/go-crypto/openpgp.
-  - id: CVE-2026-56851
-    paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links golang.org/x/text v0.40.0. Its .gopclntab holds no function or source file of golang.org/x/text/secure/precis.
-  - id: CVE-2026-56854
-    paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links golang.org/x/crypto v0.54.0. Its .gopclntab holds no function or source file of golang.org/x/crypto/ssh.
-  - id: CVE-2026-56855
-    paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links golang.org/x/crypto v0.54.0. Its .gopclntab holds no function or source file of golang.org/x/crypto/ssh.
-  - id: CVE-2026-78659
-    paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links golang.org/x/net v0.57.0. Its .gopclntab holds golang.org/x/net/http2.(*Framer).readMetaFrame, the HTTP/2 code of GO-2026-6603. apiserver_check.py sends it the compiled output over HTTP/1.1 with Python's http.client. Its only HTTP/2 peers are the image's etcd and kube-apiserver itself, in a container without network.
-  - id: CVE-2026-78660
-    paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links golang.org/x/net v0.57.0. Its .gopclntab holds golang.org/x/net/http2.(*clientConnReadLoop).handleResponse, the HTTP/2 client code of GO-2026-6610. apiserver_check.py sends it the compiled output over HTTP/1.1 with Python's http.client. Its only HTTP/2 peers are the image's etcd and kube-apiserver itself, in a container without network.
-  - id: CVE-2026-78661
-    paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links golang.org/x/net v0.57.0. Its .gopclntab holds the tokenizer of golang.org/x/net/html, none of the parser functions of GO-2026-6860.
-  - id: CVE-2026-78662
-    paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links golang.org/x/crypto v0.54.0. Its .gopclntab holds no function or source file of golang.org/x/crypto/ssh.
-  - id: CVE-2026-78663
-    paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links golang.org/x/net v0.57.0. Its .gopclntab holds the HTTP/2 server functions of GO-2026-6612 in golang.org/x/net/http2, such as (*serverConn).processHeaders. apiserver_check.py sends it the compiled output over HTTP/1.1 with Python's http.client. Its only HTTP/2 peers are the image's etcd and kube-apiserver itself, in a container without network.
-  - id: CVE-2026-78669
-    paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links golang.org/x/net v0.57.0. Its .gopclntab holds the HTTP/2 flow control functions of GO-2026-6611 in golang.org/x/net/http2, such as (*serverConn).processSettingInitialWindowSize. apiserver_check.py sends it the compiled output over HTTP/1.1 with Python's http.client. Its only HTTP/2 peers are the image's etcd and kube-apiserver itself, in a container without network.
   - id: CVE-2026-81870
     paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links go.opentelemetry.io/otel/exporters/otlp/otlptrace, otlptrace/otlptracegrpc and otel/sdk v1.44.0. GO-2026-6505 lists no functions, and its .gopclntab holds code of all three. In GO-2026-6505 an exporter logs its endpoint URL. apiserver_check.py starts kube-apiserver without --tracing-config-file, so no exporter runs.
+    expired_at: 2027-03-22
+    statement: kube-apiserver v1.37.4 links go.opentelemetry.io/otel/exporters/otlp/otlptrace, otlptrace/otlptracegrpc and otel/sdk v1.44.0. v1.38.0, the newest release, has the fix. GO-2026-6505 lists no functions, and its .gopclntab holds code of all three. In GO-2026-6505 an exporter logs its endpoint URL. apiserver_check.py starts kube-apiserver without --tracing-config-file, so no exporter runs.
   - id: CVE-2026-84303
     paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links google.golang.org/grpc v1.82.1. Its .gopclntab holds no function or source file of google.golang.org/grpc/internal/xds/httpfilter/rbac.
+    expired_at: 2027-03-22
+    statement: kube-apiserver v1.37.4 links google.golang.org/grpc v1.82.1. v1.38.0, the newest release, has the fix. Its .gopclntab holds no function or source file of google.golang.org/grpc/internal/xds/httpfilter/rbac.
   - id: CVE-2026-84304
     paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links google.golang.org/grpc v1.82.1. Its .gopclntab holds the transport functions of GO-2026-6348, such as (*http2Client).newStream and (*recvBuffer).put. Its only gRPC peer is the image's etcd on loopback, in a container without network.
+    expired_at: 2027-03-22
+    statement: kube-apiserver v1.37.4 links google.golang.org/grpc v1.82.1. v1.38.0, the newest release, has the fix. Its .gopclntab holds the transport functions of GO-2026-6348, such as (*http2Client).newStream and (*recvBuffer).put. Its only gRPC peer is the image's etcd on loopback, in a container without network.
   - id: CVE-2026-84445
     paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links google.golang.org/grpc v1.82.1. Its .gopclntab holds the client side of google.golang.org/grpc/internal/transport without (*http2Server).operateHeaders, and nothing of google.golang.org/grpc/internal/xds/server.
-  - id: CVE-2026-97032
-    paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links golang.org/x/net v0.57.0. Its .gopclntab holds golang.org/x/net/http2.(*serverConn).processSetting and startFrameWrite, the HTTP/2 server code of GO-2026-6617. apiserver_check.py sends it the compiled output over HTTP/1.1 with Python's http.client. Its only HTTP/2 peers are the image's etcd and kube-apiserver itself, in a container without network.
+    expired_at: 2027-03-22
+    statement: kube-apiserver v1.37.4 links google.golang.org/grpc v1.82.1. v1.38.0, the newest release, has the fix. Its .gopclntab holds the client side of google.golang.org/grpc/internal/transport without (*http2Server).operateHeaders, and nothing of google.golang.org/grpc/internal/xds/server.
   - id: CVE-2026-97044
     paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-03-11
-    statement: kube-apiserver v1.37.2 is built with Go 1.26.10 and links golang.org/x/net v0.57.0, and v1.37.4, the newest release, uses Go 1.26.11 and x/net v0.62.0. Its .gopclntab holds net/http.idnaASCII, net/http.(*Request).write and golang.org/x/net/idna.encode, the hostname conversion of GO-2026-7051. kube-apiserver sends requests to webhooks, aggregated API servers and kubelets, and apiserver_check.py persists none of them. It creates CRDs with conversion None and namespaces, and sends every other document with dryRun=All.
-  - id: CVE-2026-97045
-    paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links golang.org/x/net v0.57.0. Its .gopclntab holds the tokenizer of golang.org/x/net/html, not childTextNodesAreLiteral of GO-2026-6866.
+    expired_at: 2027-03-22
+    statement: kube-apiserver v1.37.4 is built with Go 1.26.11 and links golang.org/x/net v0.62.0. v1.38.0, the newest release, uses Go 1.27.5, which has the fix, and x/net v0.63.0, which does not. Its .gopclntab holds net/http.idnaASCII, net/http.(*Request).write and golang.org/x/net/idna.encode, the hostname conversion of GO-2026-7051. kube-apiserver sends requests to webhooks, aggregated API servers and kubelets, and apiserver_check.py persists none of them. It creates CRDs with conversion None and namespaces, and sends every other document with dryRun=All.
   - id: CVE-2026-97047
     paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-03-11
-    statement: kube-apiserver v1.37.2 is built with Go 1.26.10 and links golang.org/x/net v0.57.0, and v1.37.4, the newest release, uses Go 1.26.11 and x/net v0.62.0. Its .gopclntab holds net/http.(*http2responseWriterState).declareTrailer, promoteUndeclaredTrailers and writeChunk and net/http/httputil.(*ReverseProxy).ServeHTTP, the HTTP/2 server code of GO-2026-7052 and the proxy that feeds it. The trailers come from a backend behind ReverseProxy.ServeHTTP, which kube-apiserver calls for aggregated APIs and for pod, node and service proxies. apiserver_check.py persists none of them and sends the compiled output over HTTP/1.1 with Python's http.client.
+    expired_at: 2027-03-22
+    statement: kube-apiserver v1.37.4 is built with Go 1.26.11 and links golang.org/x/net v0.62.0. v1.38.0, the newest release, uses Go 1.27.5, which has the fix, and x/net v0.63.0, which does not. Its .gopclntab holds net/http.(*http2responseWriterState).declareTrailer, promoteUndeclaredTrailers and writeChunk and net/http/httputil.(*ReverseProxy).ServeHTTP, the HTTP/2 server code of GO-2026-7052 and the proxy that feeds it. The trailers come from a backend behind ReverseProxy.ServeHTTP, which kube-apiserver calls for aggregated APIs and for pod, node and service proxies. apiserver_check.py persists none of them and sends the compiled output over HTTP/1.1 with Python's http.client.
   - id: CVE-2026-97048
     paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-03-11
-    statement: kube-apiserver v1.37.2 is built with Go 1.26.10, and v1.37.4, the newest release, uses Go 1.26.11. Its .gopclntab holds net/http.(*Request).ParseForm and ParseMultipartForm, mime/multipart.(*Reader).ReadForm and net/http/httputil.(*ReverseProxy).ServeHTTP, the header parsing of GO-2026-7037. The fix also changes mime.ParseMediaType, which kube-apiserver calls on the Content-Type of each request. apiserver_check.py sends it the compiled output over HTTP/1.1 with Python's http.client, sets the Content-Type to application/json itself and sends no Content-Disposition. The compiled output fills only the body and the namespace in the path.
+    expired_at: 2027-03-22
+    statement: kube-apiserver v1.37.4 is built with Go 1.26.11. v1.38.0, the newest release, has the fix. Its .gopclntab holds net/http.(*Request).ParseForm and ParseMultipartForm, mime/multipart.(*Reader).ReadForm and net/http/httputil.(*ReverseProxy).ServeHTTP, the header parsing of GO-2026-7037. The fix also changes mime.ParseMediaType, which kube-apiserver calls on the Content-Type of each request. apiserver_check.py sends it the compiled output over HTTP/1.1 with Python's http.client, sets the Content-Type to application/json itself and sends no Content-Disposition. The compiled output fills only the body and the namespace in the path.
   - id: CVE-2026-97049
     paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-03-11
-    statement: kube-apiserver v1.37.2 is built with Go 1.26.10, and v1.37.4, the newest release, uses Go 1.26.11. Its .gopclntab holds mime/multipart.(*Reader).ReadForm and Part.FileName, FormName and parseContentDisposition of GO-2026-7039, which read the Content-Disposition header of a multipart body. apiserver_check.py sends it the compiled output over HTTP/1.1 as application/json, never as a multipart body.
+    expired_at: 2027-03-22
+    statement: kube-apiserver v1.37.4 is built with Go 1.26.11. v1.38.0, the newest release, has the fix. Its .gopclntab holds mime/multipart.(*Reader).ReadForm and Part.FileName, FormName and parseContentDisposition of GO-2026-7039, which read the Content-Disposition header of a multipart body. apiserver_check.py sends it the compiled output over HTTP/1.1 as application/json, never as a multipart body.
   - id: CVE-2026-97053
     paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-03-11
-    statement: kube-apiserver v1.37.2 is built with Go 1.26.10, and v1.37.4, the newest release, uses Go 1.26.11. Its .gopclntab holds net/http.(*Client).Do, (*Transport).RoundTrip, (*Transport).dialConn and (*persistConn).addTLS, the client code of GO-2026-7049. The advisory needs a client that uses an https:// proxy. kube-apiserver sends requests to webhooks, aggregated API servers and kubelets, and apiserver_check.py persists none of them. It creates CRDs with conversion None and namespaces, and sends every other document with dryRun=All, and the image sets no proxy variable.
-  - id: CVE-2026-97054
-    paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-13
-    statement: kube-apiserver v1.37.2, the newest release, is built with Go 1.26.10. Its .gopclntab holds net/http.(*maxBytesReader).Read and (*response).requestTooLarge, the HTTP/1 server code of GO-2026-6859. apiserver_check.py sends it the compiled output over HTTP/1.1, but the race needs a handler that reads the body through MaxBytesReader while another goroutine sets a header. Kubernetes v1.37.2 calls neither MaxBytesReader nor MaxBytesHandler. net/http calls MaxBytesReader only for a request to OPTIONS *, in the goroutine that sets the header, and apiserver_check.py sends only GET and POST.
+    expired_at: 2027-03-22
+    statement: kube-apiserver v1.37.4 is built with Go 1.26.11. v1.38.0, the newest release, has the fix. Its .gopclntab holds net/http.(*Client).Do, (*Transport).RoundTrip, (*Transport).dialConn and (*persistConn).addTLS, the client code of GO-2026-7049. The advisory needs a client that uses an https:// proxy. kube-apiserver sends requests to webhooks, aggregated API servers and kubelets, and apiserver_check.py persists none of them. It creates CRDs with conversion None and namespaces, and sends every other document with dryRun=All, and the image sets no proxy variable.
   - id: CVE-2026-128085
     paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-03-04
-    statement: kube-apiserver v1.37.2 and v1.37.3, the newest release, link go.opentelemetry.io/otel/sdk v1.44.0 and go.opentelemetry.io/otel/trace v1.44.0. Its .gopclntab holds truncate, truncateAttr and truncateValue of sdk/trace, which v1.44.0 has not yet moved to sdk/internal/attrnorm, and autoTracer.Start and truncate of otel/trace's auto.go. kube-apiserver creates the SDK tracer provider only with --tracing-config-file, which apiserver_check.py does not set. The functions of auto.go run only when eBPF auto-instrumentation sets autoInstEnabled, which the image has none of.
+    expired_at: 2027-03-22
+    statement: kube-apiserver v1.37.4 links go.opentelemetry.io/otel/sdk v1.44.0 and go.opentelemetry.io/otel/trace v1.44.0. v1.38.0, the newest release, has the fix. Its .gopclntab holds truncate, truncateAttr and truncateValue of sdk/trace, which v1.44.0 has not yet moved to sdk/internal/attrnorm, and autoTracer.Start and truncate of otel/trace's auto.go. kube-apiserver creates the SDK tracer provider only with --tracing-config-file, which apiserver_check.py does not set. The functions of auto.go run only when eBPF auto-instrumentation sets autoInstEnabled, which the image has none of.
   - id: GO-2026-5932
     paths: [usr/local/bin/kube-apiserver]
-    expired_at: 2027-02-06
-    statement: kube-apiserver v1.37.2, the newest release, links golang.org/x/crypto v0.54.0. No x/crypto tag has the fix yet. govulncheck reports every openpgp package because the binary is stripped. Its .gopclntab holds no function or source file of golang.org/x/crypto/openpgp.
+    expired_at: 2027-03-22
+    statement: kube-apiserver v1.37.4 links golang.org/x/crypto v0.58.0. v1.38.0, the newest release, has the fix. govulncheck reports every openpgp package because the binary is stripped. Its .gopclntab holds no function or source file of golang.org/x/crypto/openpgp.
