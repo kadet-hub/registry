@@ -2,7 +2,7 @@
 # GI-6, GI-10 and GI-15 on the workflows, actions and sandbox image.
 #
 # Usage: tests/workflow-policy [<repository root>]
-# Prints violations; exits 1 on any.
+# Prints violations; exits 1 on any, 2 when GI-15 cannot read a workflow.
 set -euo pipefail
 root=${1:-$(cd -- "$(dirname -- "$0")/.." && pwd)}
 cd -- "$root"
@@ -64,8 +64,14 @@ jobs='. as $w | ($w.on | if type == "object" then keys elif type == "array" then
   | [$f, $job, ($j.environment | if type == "object" then .name else . end // ""), join(", "),
      (if $events | index("pull_request_target") then "pull_request_target" else "" end)] | join("\u001f")'
 repo=${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}
+# Read into a variable: a missing yq or jq, or a file they reject, ends the script here.
+rows=$(for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+  [[ -e $f ]] || continue
+  yq -o json "$f" | jq -r --arg f "${f##*/}" "$jobs" || exit 2
+done)
 declare -A policy=()
 while IFS=$'\x1f' read -r file job env why event; do
+  [[ -n $file ]] || continue
   if [[ -n $event ]]; then
     fail "GI-15: $file job $job holds $why in a $event workflow"
   elif [[ -z $env ]]; then
@@ -78,8 +84,6 @@ while IFS=$'\x1f' read -r file job env why event; do
     [[ ${policy[$env]} == "branch main" ]] \
       || fail "GI-15: $file job $job holds $why in environment $env, which admits ${policy[$env]:-every branch}, not only main"
   fi
-done < <(for f in .github/workflows/*.yml .github/workflows/*.yaml; do
-  [[ -e $f ]] && yq -o json "$f" | jq -r --arg f "${f##*/}" "$jobs"
-done)
+done <<<"$rows"
 
 exit "$status"
