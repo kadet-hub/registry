@@ -135,6 +135,18 @@ which only a maintainer pull request changes (GI-2, REV-1).
     `renders`, not repeated for `pull_request`)
   - Since: #8; `renders`: #389; `pull_request`: this change
 
+- GI-6a: Every download of a tool in `.github/` MUST be tried again when it
+  fails, up to three more times with `curl` and up to two more with
+  `gh release download`.
+
+  One failed request to a release server used to stop the gate or a release
+  run. `curl` retries with `--retry 3 --retry-all-errors`. `gh` has no such
+  option, so a loop on the same line runs it again after 5 seconds. When
+  every try fails, the checksum on the next line (GI-6) stops the job.
+
+  - Test: workflow job `workflow-lint` (`tests/workflow-policy`)
+  - Since: #827
+
 - GI-6: Every third-party action MUST be pinned by full commit SHA and every
   downloaded tool binary by sha256 or by the digest of the image it is
   copied from. A download from GitHub MUST carry the job's `GITHUB_TOKEN`.
@@ -462,9 +474,14 @@ code diff and the output diff, not only the verdict.
   `main` (DEC-14), and block force pushes and deletion. The organization
   MUST require two-factor authentication. The maintainer's own pull
   requests use the admin bypass (RISK-1). Renovate has a bypass in
-  `pull_request` mode for REV-5.
+  `pull_request` mode for REV-5. No other actor may have one.
+
+  On 2026-12-22 the live ruleset also let the app `kadet-hub-bot` bypass
+  it. The maintainer decided to remove that bypass. Until an admin has done
+  so, the check below fails.
+
   - Test: manual: `gh api repos/kadet-hub/registry/rulesets` matches `.github/ruleset.json`
-  - Since: #10; `renders`: #389
+  - Since: #10; `renders`: #389; no other bypass: #837
 
 - REV-2: The gate MUST post the comment described above on every pull request
   that adds or changes an entry.

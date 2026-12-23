@@ -1,6 +1,6 @@
 name: release
 
-# PUB-1 to PUB-16, CMP-4, REC-11 to REC-13, CAT-1, CAT-7, CAT-14, CAT-20, CAT-27. Only this workflow holds publishing permissions:
+# PUB-1 to PUB-18, CMP-4, REC-11 to REC-13, CAT-1, CAT-7, CAT-14, CAT-20, CAT-27. Only this workflow holds publishing permissions:
 # its sign, sandbox, mirror, index and github-release jobs in the release environment,
 # and its pages job in the github-pages environment (GI-8).
 on:
@@ -62,6 +62,7 @@ jobs:
       attestations: read # gh attestation verify in a recipe version's checks (REC-12)
     outputs:
       new: ${{ steps.build.outputs.new }} # PUB-16: the sign matrix
+      failed: ${{ steps.build.outputs.failed }} # PUB-18: the entries left out
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,12 +83,26 @@ jobs:
         run: |
           release/build-all "$RUNNER_TEMP/out"
           echo "new=$(cat "$RUNNER_TEMP/out/new.json")" >>"$GITHUB_OUTPUT"
+          echo "failed=$(cat "$RUNNER_TEMP/out/failed.json")" >>"$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-build
           path: ${{ runner.temp }}/out
           retention-days: 1
+
+  left-out: # PUB-18: turns the run red without stopping the other jobs
+    needs: build
+    if: needs.build.outputs.failed != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Name the entries this release leaves out
+        env:
+          FAILED: ${{ needs.build.outputs.failed }}
+        run: |
+          echo "::error::PUB-18: left out of this release: $FAILED; the build job's log says why"
+          exit 1
 
   sign:
     needs: build
@@ -216,7 +231,7 @@ jobs:
           SYFT_VERSION: v1.55.0
           SYFT_SHA256: bb65249542db5fedeeb4d3f9b018b75e7264dbfbbb10486f044581a92f90490d
         run: |
-          gh release download "$SYFT_VERSION" -R anchore/syft -p "syft_${SYFT_VERSION#v}_linux_amd64.tar.gz" -O "$RUNNER_TEMP/syft.tar.gz"
+          for _ in 1 2 3; do gh release download "$SYFT_VERSION" -R anchore/syft -p "syft_${SYFT_VERSION#v}_linux_amd64.tar.gz" -O "$RUNNER_TEMP/syft.tar.gz" --clobber && break; sleep 5; done
           echo "${SYFT_SHA256}  $RUNNER_TEMP/syft.tar.gz" | sha256sum -c -
           sudo tar -xzf "$RUNNER_TEMP/syft.tar.gz" -C /usr/local/bin syft
 
@@ -427,9 +442,13 @@ jobs:
       - name: Check the built site (CAT-11d)
         run: python3 -I catalog/seo_check.py "$RUNNER_TEMP/site"
 
+      - name: Mark the site with this run (PUB-17)
+        run: echo "$GITHUB_SHA" >"$RUNNER_TEMP/site/deploy-$GITHUB_RUN_ID.txt"
+
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/site
+          retention-days: 14 # PUB-17a: a re-run of the pages job rolls the site back
 
   pages:
     needs: catalog
@@ -439,9 +458,34 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deploy.outputs.page_url }}
     permissions:
       pages: write # deploy the catalog (CAT-1)
       id-token: write # Pages deployment token
     steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  verify-live:
+    needs: [index, pages]
+    # always(): as for catalog above
+    if: always() && needs.pages.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      attestations: read # gh attestation verify on the index
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-oras # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
+
+      - name: The live site and index are those of this run (PUB-17)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_SERIAL: ${{ needs.index.outputs.serial }}
+          SITE: ${{ needs.pages.outputs.url }}
+        run: release/verify-live "$SITE"
