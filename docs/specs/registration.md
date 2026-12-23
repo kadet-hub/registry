@@ -127,7 +127,8 @@ Recipe entries `recipes/<name>.yaml` have the same shape; REC-1 to REC-3 in
   Each entry bump gets its own branch and pull request, named after the
   entry file: `renovate/generators/argocd.yaml`, titled `chore(deps): update
   generator argocd to argocd-v1.0.4`. A recipe entry says `recipe` instead of
-  `generator`. The default branch name would be shared by every entry of one
+  `generator`. A bump that Renovate merges itself (REV-5) comes at any time,
+  the others in the weekly window. The default branch name would be shared by every entry of one
   source repository and major version.
 
   Renovate also bumps the tool pins and, where the source allows it, the

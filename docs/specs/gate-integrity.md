@@ -568,20 +568,27 @@ code diff and the output diff, not only the verdict.
 
 - REV-5: Renovate MUST merge its own pull request once every check on it
   passed, unless the update is a major update, an entry bump (REG-7), or a
-  digest update of a GitHub Action.
+  digest update of a GitHub Action. It MUST also merge an entry bump to a new
+  version, major included, whose `source.repo` is kadet-hub/generators or
+  kadet-hub/recipes.
 
   Renovate merges without GitHub's auto-merge (`platformAutomerge: false`),
   so it waits for every check, including the ones the ruleset does not
   require such as `sandbox-advisories`. It merges through its bypass of the
   `main` ruleset, which is in `pull_request` mode and allows no direct push.
-  An entry bump publishes a third party's new version, which DEC-3 leaves to
-  a maintainer. A digest update of an action under an unchanged version is
+  A bump of a third party's entry publishes a new version nobody here has
+  read, which DEC-3 leaves to a maintainer. In kadet-hub/generators and
+  kadet-hub/recipes the change was approved in its own pull request. Only
+  admins and, in kadet-hub/recipes, the app `kadet-hub-bot` can create a tag
+  there, and nobody can move one. Whoever can create a tag there can therefore
+  publish a version that passes the gate. A moved tag, which appears as a new
+  digest under the same version, is not merged. A digest update of an action under an unchanged version is
   a moved tag, the pattern of a hijacked action, and RISK-11 says it is not
   delayed. The three days of release age still apply to everything else
   that reports a release timestamp.
 
   - Test: manual: `renovate.json` `automerge` rules; `gh api repos/kadet-hub/registry/rulesets` lists Integration 2740 with `bypass_mode: pull_request` on `main`
-  - Since: #441
+  - Since: #441; entry bumps from kadet-hub's own repositories: this change
 
 - REV-6: README.md MUST say how changes are reviewed: that `neat-bot` is
   an automated reviewer whose approval and findings are handled before the

@@ -70,9 +70,12 @@ the build job (RISK-10).
 - DEC-1: The marketplace republishes vetted artifacts, so consumers fetch the
   bytes the gate scanned rather than a third-party repository.
 - DEC-2: Anyone can register a generator.
-- DEC-3: Every new entry and every version bump needs a maintainer's approval.
-  Renovate merges its other pull requests itself once every check passed,
-  except major updates and moved action tags (REV-5).
+- DEC-3: Every new entry needs a maintainer's approval, and so does every
+  version bump of a third party's entry. A version bump from kadet-hub/generators
+  or kadet-hub/recipes merges once every check passed, because the change was
+  reviewed there before it was merged and tagged (decided on 2026-12-22).
+  Renovate merges its other pull requests itself as well, except major updates
+  and moved action tags (REV-5).
 - DEC-4: Kapitan compile is a release gate. The krab result is recorded only,
   until krab has a non-prerelease 2.x version. Security findings under krab
   fail the gate regardless (CMP-4).
