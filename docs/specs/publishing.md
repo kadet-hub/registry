@@ -350,11 +350,12 @@ since the documented package API has no visibility call.
   a digest names the same content forever. On 2026-12-21 the job
   checked all 339 versions again and took 10 minutes.
 
-  An attestation deleted after the release is no longer noticed here for an
-  older version. The sign and verify jobs still check the current version of
-  every entry on every run (PUB-16), and consumers check the digest they
-  pull themselves (CON-2). A version that turns out to be malicious is
-  yanked (INC-1), which does not depend on its attestation.
+  An attestation deleted after the release is not noticed here for an older
+  version, but by the daily check (PUB-4c). The sign and verify jobs still
+  check the current version of every entry on every run (PUB-16), and
+  consumers check the digest they pull themselves (CON-2). A version that
+  turns out to be malicious is yanked (INC-1), which does not depend on its
+  attestation.
 
   When all three lookups fail, the log shows the last error of
   `gh attestation verify`, so an outage of the API does not read like a
@@ -362,6 +363,18 @@ since the documented package API has no visibility call.
 
   - Test: `release/test_release.py` (`PublishIndex.test_only_new_digests_are_checked`, `Attested.test_missing_attestation_still_fails`)
   - Since: #836
+
+- PUB-4c: A daily run MUST check the attestation of every version the live
+  index lists without `yanked`, and MUST fail and name each version that
+  has none.
+
+  The `attestations` job of `scheduled.yml` runs `release/verify-index`. A
+  failure opens or updates the issue of SEC-15a. A yanked version is left
+  out, because it stays listed after its artifact was deleted (INC-1). On
+  2026-12-23 the check of 338 versions took four and a half minutes.
+
+  - Test: `release/test_release.py::VerifyIndex`; manual: a dispatched run of `scheduled.yml`
+  - Since: #843
 
 - PUB-4a: The index job MUST fail when a version the previous index lists
   without `yanked` is missing while its entry still exists.
@@ -618,6 +631,36 @@ since the documented package API has no visibility call.
     `gate-compile`); manual: `gate-compile` with `BACKENDS_RESULT` set
   - Since: #242
 
+- PUB-18: An entry whose source cannot be fetched, or whose new version
+  fails its checks (CMP-4, PUB-7, REC-12), MUST be left out of the release
+  run, and the run MUST still publish the other versions, the yanks and the
+  index. The run MUST end red and name the entries it left out.
+
+  Until this change `release/build-all` stopped at the first failure, so
+  one flaky recipe test or one deleted repository also held back a yank.
+  Each source fetch, in the build job as in the sign and verify jobs, is
+  now tried three times, 5 and 15 seconds apart.
+
+  `release/build.py` lists the entries without a source in `failed.json`.
+  `release/build-all` checks each new version in a subshell, adds the
+  failed ones to `failed.json` and takes them out of `names.json`, so
+  neither a sign job nor the verify job (PUB-16) sees them. The job
+  `left-out` then fails. No other job needs it.
+
+  An entry left out keeps the versions it has published, because the index
+  collects them from the registry (PUB-4). A failed new version gets no tag
+  and is tried again in the next run. While the source of a published
+  version is gone, PUB-1's comparison does not run for it, and every run
+  stays red until the entry is yanked or removed. A yanked version needs no
+  source.
+
+  Findings of `build.py` itself, such as an entry that breaks the schema
+  (GI-9), still stop the run. The gate checked the same commit, so such a
+  finding means that something else is wrong.
+
+  - Test: `release/test_release.py` (`BuildAll.test_failed_version_is_left_out`, `BuildAll.test_unreachable_source_is_left_out`, `BuildAll.test_recipe_checks_and_renders_leave_the_recipe_out`), `release/test_build.py` (`Build.test_entry_without_source`)
+  - Since: #822
+
 - PUB-12: Every release run that publishes a new index serial MUST create
   a GitHub release tagged `index-<serial>` at the run's commit, with the
   assets `index.json`, its Sigstore bundle `index.json.sigstore.json` and
@@ -699,6 +742,40 @@ since the documented package API has no visibility call.
 
   - Test: `release/test_release.py::PublishIndex.test_rerun_of_an_old_commit_does_not_publish`
   - Since: this change
+
+## After the deploy
+
+- PUB-17: The last job of a release run MUST fail unless kadet-hub.org
+  serves the site of this run, and `index:latest` on ghcr.io is attested
+  and has at least the serial of this run.
+
+  GitHub Pages reports a finished deploy, not what visitors get. The
+  catalog job writes `deploy-<run id>.txt` with the run's commit into the
+  site, because the index serial stays the same when only the site
+  changes. `release/verify-live` asks for that file up to 20 times, 30
+  seconds apart, each with its own query string, because GitHub's CDN
+  caches the file or a 404 for a while. The query string also names the
+  run attempt, so a rollback does not get the answer of the first deploy. It reads the index without a login, as a
+  consumer does. A higher serial passes, because after a rollback of the
+  site the index is newer than the run.
+
+  The deploy starts after the merge, so no branch rule can require this
+  job. The run on `main` is red without it.
+
+  - Test: `release/test_release.py` (`VerifyLive`, `PublishIndex.test_unchanged_index_keeps_its_serial`); manual: the first release run after the merge
+  - Since: #819
+
+- PUB-17a: The site package of a release run MUST be kept for 14 days, so
+  that a re-run of its `pages` job deploys that site again.
+
+  The package is about 20 MB per run. Published versions and the index
+  only move forward (INC-1), so the rollback covers the site alone.
+  `docs/incident.md` has the commands. Nothing rolls back on its own: a
+  failed PUB-17 can also be a DNS or CDN problem, which an older site does
+  not fix.
+
+  - Test: manual: on 2026-12-22 a re-run of the `pages` job of run 50886176929 deployed its package again in 12 seconds
+  - Since: #819
 
 ## Mirrored images
 
@@ -788,6 +865,19 @@ fixtures and the end-to-end runs can pull it without credentials.
   - Since: #337
 
 ## Incident response
+
+- INC-1a: Only a maintainer pull request MUST be able to remove an existing
+  `yanked` entry or change its reason. Adding one stays open to the owners.
+
+  Otherwise the owner of a generator could list a version again that a
+  maintainer had yanked as malicious. An owner who yanked a version by
+  mistake asks a maintainer.
+
+  A yank whose artifact was deleted (INC-1) MUST stay. Without it the
+  version is neither found nor yanked, and the index job stops (PUB-4a).
+
+  - Test: `gate/test_check_entry.py::Entry.test_only_a_maintainer_lifts_a_yank`, `release/test_release.py::Index.test_lifted_yank`
+  - Since: #823
 
 - INC-1: A version confirmed malicious MUST be yanked, its artifact deleted,
   and a GitHub security advisory published and listed in the index. The

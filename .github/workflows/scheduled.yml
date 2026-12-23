@@ -2,6 +2,7 @@ name: scheduled
 
 # SEC-15, SEC-16, REC-14: daily rescan of every listed generator and recipe version and its tag;
 # SEC-15a: a failed run opens or updates one issue;
+# PUB-4c: the attestation of every version the index lists;
 # SEC-19: the images they and the recipes at main of kadet-hub/recipes name, for the catalog's security report (CAT-39).
 on:
   schedule:
@@ -104,8 +105,31 @@ jobs:
             fi
           done
 
+  attestations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30 # PUB-4c: about 5 minutes for 338 versions
+    permissions:
+      contents: read
+      packages: read # the index and the versions it lists
+      attestations: read # gh attestation verify on them
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-oras # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
+        with:
+          token: ${{ github.token }}
+
+      - name: Verify the attestation of every listed version (PUB-4c)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REGISTRY: ghcr.io/${{ github.repository_owner }}
+          IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/release.yml@refs/heads/main
+        run: release/verify-index
+
   report:
-    needs: [rescan, images, issues]
+    needs: [rescan, images, issues, attestations]
     if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10

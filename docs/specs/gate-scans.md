@@ -188,6 +188,16 @@ review go into the review comment and do not fail the gate.
   - Test: `scan/test_rescan_issues.py`; manual: fork rehearsal (2026-10-10)
   - Since: #28
 
+- SEC-16a: When `git ls-remote` itself fails, the rescan MUST report
+  `tag lookup: could not check <tag>` with git's last error line, under
+  `rescan: <name> <version>: tag lookup`, and MUST NOT report a tag drift.
+
+  An outage of the source's host used to open the same issue as a deleted
+  tag, "resolves to nothing", which looks like an attack.
+
+  - Test: `scan/test_rescan.py::Rescan.test_failed_tag_lookup_is_no_drift`
+  - Since: #838
+
 - SEC-19: The scheduled workflow MUST scan, once a day, every image that
   CAT-39a lists for a version it rescans and for every recipe at `main`
   of kadet-hub/recipes, with Trivy, and MUST upload the result as the

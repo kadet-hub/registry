@@ -81,17 +81,21 @@ which only a maintainer pull request changes (GI-2, REV-1).
   `.clusterfuzzlite/`, the `requirements.in` and `requirements.txt` under
   `sandbox/`, `sandbox/krab/`, `scan/` and `.clusterfuzzlite/`,
   `scan/static-scan`, `sandbox/gopclntab/check`, `sandbox/gitlab-ci.yml`,
-  `demo/image.env`, `.github/workflows/*.yml` and
-  `.github/actions/*/action.yml`.
+  `demo/image.env`, `demo/src/kadet_try/__init__.py`,
+  `catalog/playground/package.json`, `catalog/playground/package-lock.json`,
+  `.github/workflows/*.yml` and `.github/actions/*/action.yml`.
 
   The gate then passes without an entry, and the selftests run the bumped
   tools. A major update still needs a maintainer's approval and code owner
   review (REV-1); other updates merge once every check passed (REV-5). `renovate.json`, `policy/` and the gate's scripts
   stay maintainer pull requests. `sandbox/gopclntab/check` holds the pin of
   the Go image and runs in `sandbox-advisories`, not in the gate.
+  `demo/src/kadet_try/__init__.py` holds the recipe pin of the demo
+  (CAT-85), which the `try` workflow runs. The `playground` workflow tests
+  the two npm files.
 
   - Test: `gate/test_check_entry.py::Files`
-  - Since: #38, #243; `sandbox/gopclntab/check`, `demo/image.env`: #818
+  - Since: #38, #243; `sandbox/gopclntab/check`, `demo/image.env`: #818; the demo's recipe pin and the playground's npm files: #842
 
 - GI-3: Gate jobs MUST run with `permissions: contents: read`, no secrets and
   no `id-token` permission, and MUST pass no runner environment into the
@@ -134,6 +138,18 @@ which only a maintainer pull request changes (GI-2, REV-1).
   - Test: manual: AC-9 run on #9 (2026-10-08) (partial: not repeated for
     `renders`, not repeated for `pull_request`)
   - Since: #8; `renders`: #389; `pull_request`: this change
+
+- GI-6a: Every download of a tool in `.github/` MUST be tried again when it
+  fails, up to three more times with `curl` and up to two more with
+  `gh release download`.
+
+  One failed request to a release server used to stop the gate or a release
+  run. `curl` retries with `--retry 3 --retry-all-errors`. `gh` has no such
+  option, so a loop on the same line runs it again after 5 seconds. When
+  every try fails, the checksum on the next line (GI-6) stops the job.
+
+  - Test: workflow job `workflow-lint` (`tests/workflow-policy`)
+  - Since: #827
 
 - GI-6: Every third-party action MUST be pinned by full commit SHA and every
   downloaded tool binary by sha256 or by the digest of the image it is
@@ -431,7 +447,10 @@ which only a maintainer pull request changes (GI-2, REV-1).
   OpenTelemetry family together to 1.45.1 and 0.66b1
   (GHSA-xcq7-p3pf-p88h), because semgrep does not load the 1.37 exporters
   with api 1.45, and semgrep and guarddog report the same findings with
-  both sets on the kubernetes generator.
+  both sets on the kubernetes generator. semgrep 1.183.0, and also the
+  newest release 1.190.0, requires `wcmatch~=8.3`; the scan overrides it to
+  13.0.0 or later and below 14 (GHSA-53pm-wgxf-c6qf, GHSA-5fhc-4v76-7q52),
+  because semgrep matches the file names of the scanned tree with it.
   Kapitan uses cryptography only for the key pairs of its `rsa`,
   `rsapublic`, `ed25519` and `publickey` ref functions, and those
   generate and load keys with 50.0.2. semgrep imports `mcp` at startup
@@ -446,7 +465,7 @@ which only a maintainer pull request changes (GI-2, REV-1).
   - Test: workflow job `gate-selftest` (Kapitan renders and semgrep scans
     with the overridden versions); Scorecard's Vulnerabilities check
     (GI-12)
-  - Since: #268, #334
+  - Since: #268, #334; `wcmatch`: #839, #844
 
 ## Review
 
@@ -463,10 +482,6 @@ code diff and the output diff, not only the verdict.
   MUST require two-factor authentication. The maintainer's own pull
   requests use the admin bypass (RISK-1). Renovate has a bypass in
   `pull_request` mode for REV-5. No other actor may have one.
-
-  On 2026-12-22 the live ruleset also let the app `kadet-hub-bot` bypass
-  it. The maintainer decided to remove that bypass. Until an admin has done
-  so, the check below fails.
 
   - Test: manual: `gh api repos/kadet-hub/registry/rulesets` matches `.github/ruleset.json`
   - Since: #10; `renders`: #389; no other bypass: #837
