@@ -231,7 +231,7 @@ jobs:
           SYFT_VERSION: v1.55.0
           SYFT_SHA256: bb65249542db5fedeeb4d3f9b018b75e7264dbfbbb10486f044581a92f90490d
         run: |
-          gh release download "$SYFT_VERSION" -R anchore/syft -p "syft_${SYFT_VERSION#v}_linux_amd64.tar.gz" -O "$RUNNER_TEMP/syft.tar.gz"
+          for _ in 1 2 3; do gh release download "$SYFT_VERSION" -R anchore/syft -p "syft_${SYFT_VERSION#v}_linux_amd64.tar.gz" -O "$RUNNER_TEMP/syft.tar.gz" --clobber && break; sleep 5; done
           echo "${SYFT_SHA256}  $RUNNER_TEMP/syft.tar.gz" | sha256sum -c -
           sudo tar -xzf "$RUNNER_TEMP/syft.tar.gz" -C /usr/local/bin syft
 

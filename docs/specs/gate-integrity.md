@@ -135,6 +135,18 @@ which only a maintainer pull request changes (GI-2, REV-1).
     `renders`, not repeated for `pull_request`)
   - Since: #8; `renders`: #389; `pull_request`: this change
 
+- GI-6a: Every download of a tool in `.github/` MUST be tried again when it
+  fails, up to three more times with `curl` and up to two more with
+  `gh release download`.
+
+  One failed request to a release server used to stop the gate or a release
+  run. `curl` retries with `--retry 3 --retry-all-errors`. `gh` has no such
+  option, so a loop on the same line runs it again after 5 seconds. When
+  every try fails, the checksum on the next line (GI-6) stops the job.
+
+  - Test: workflow job `workflow-lint` (`tests/workflow-policy`)
+  - Since: #827
+
 - GI-6: Every third-party action MUST be pinned by full commit SHA and every
   downloaded tool binary by sha256 or by the digest of the image it is
   copied from. A download from GitHub MUST carry the job's `GITHUB_TOKEN`.
