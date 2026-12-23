@@ -431,7 +431,7 @@ which only a maintainer pull request changes (GI-2, REV-1).
 
   - Test: workflow job `workflow-lint` (`tests/workflow-policy`); manual: with
     `yq` and `jq` off the `PATH` it exits 2
-  - Since: #259; missing tools: this change
+  - Since: #259; missing tools: #846
 
 - GI-16: A lock under `sandbox/` or `scan/` MAY lift a dependency's
   version constraint only to reach a release that fixes a published
