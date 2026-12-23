@@ -702,8 +702,8 @@ cover none of the changed files.
 - RISK-11: a malicious release of an action, tool, Kapitan or krab reaches
   a bump pull request once it is three days old (REG-7). A minor, patch or
   image digest update then merges without a maintainer once every check
-  passed (REV-5); only a major update needs the approval of the single
-  maintainer (GI-2a, REV-1). Inside the published
+  passed (REV-5); of these, only a major update needs the approval of the
+  single maintainer (GI-2a, REV-1). Entry bumps follow DEC-3. Inside the published
   sandbox image a malicious Kapitan writes every consumer's compiled
   output; CON-1b bounds it to the capabilities the consumer accepts.
 

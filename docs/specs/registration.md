@@ -203,9 +203,10 @@ Recipe entries `recipes/<name>.yaml` have the same shape; REC-1 to REC-3 in
   wait (`minimumReleaseAge: null`), because it was reviewed there (REV-5).
   Images outside Docker Hub never carry a timestamp, since their registries
   list tags without dates, and go through at once (`timestamp-optional`).
-  So does an entry bump whose tag Renovate reads without a date. It takes
-  the dates of tags on GitHub from GitHub's API. Security updates are not
-  delayed (RISK-11).
+  A bump of a third party's entry on GitHub waits, because Renovate's
+  `git-tags` datasource reads the dates of GitHub tags from GitHub's API. When
+  Renovate can read a tag only through git, the tag has no date and the bump
+  goes through at once. Security updates are not delayed (RISK-11).
 
   - Test: manual: `renovate --platform=local --dry-run=lookup` with sample
     entries (partial: no CI check). On 2026-10-16 the lookup with
