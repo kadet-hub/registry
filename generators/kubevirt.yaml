@@ -1,6 +1,6 @@
 source:
   repo: https://github.com/kadet-hub/generators.git
   path: kubevirt
-  tag: kubevirt-v1.4.1
-  sha: 31f9fda79aa7e7a625b82382a2c85614421b32d3
+  tag: kubevirt-v1.4.4
+  sha: a489767ccdb538faa3ba6908d6da3850bc4ab436
 owners: [3042152]
