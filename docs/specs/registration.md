@@ -199,10 +199,13 @@ Recipe entries `recipes/<name>.yaml` have the same shape; REC-1 to REC-3 in
   (`minimumReleaseAgeBehaviour: timestamp-required`), so a failed Docker
   Hub lookup delays the update instead of letting it through.
 
-  Two kinds of update never carry a timestamp and go through at once
-  (`timestamp-optional`): the entry bumps themselves, because `git-tags`
-  reads no dates, and images outside Docker Hub, whose registries list
-  tags without dates. Security updates are not delayed (RISK-11).
+  A version bump from kadet-hub/generators or kadet-hub/recipes does not
+  wait (`minimumReleaseAge: null`), because it was reviewed there (REV-5).
+  Images outside Docker Hub never carry a timestamp, since their registries
+  list tags without dates, and go through at once (`timestamp-optional`).
+  So does an entry bump whose tag Renovate reads without a date. It takes
+  the dates of tags on GitHub from GitHub's API. Security updates are not
+  delayed (RISK-11).
 
   - Test: manual: `renovate --platform=local --dry-run=lookup` with sample
     entries (partial: no CI check). On 2026-10-16 the lookup with

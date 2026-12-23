@@ -710,9 +710,9 @@ cover none of the changed files.
   The delay does not cover a moved tag. When an action's existing tag is
   force-pushed to a new commit, the digest update ages from the tag's
   original release and is proposed at once; the reviewer sees a new
-  digest under an unchanged version. Updates without a release timestamp
-  are not delayed either: entry bumps (git tags) and images outside Docker
-  Hub. An action tag without a GitHub release ages from its commit or
+  digest under an unchanged version. Version bumps of kadet-hub's own
+  entries (REV-5) and updates without a release timestamp, such as images
+  outside Docker Hub, are not delayed either. An action tag without a GitHub release ages from its commit or
   tagger date, which the tag's author sets (google/clusterfuzzlite `v1`).
 
   This holds for a new version as well. Renovate's `github-tags`

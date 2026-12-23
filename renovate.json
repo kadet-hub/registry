@@ -140,7 +140,7 @@
       "commitMessageTopic": "{{{replace '^(.*)s/(.*)[.]yaml$' '$1 $2' packageFile}}}"
     },
     {
-      "description": "REG-7: git tags carry no release timestamp",
+      "description": "REG-7: git tags outside GitHub carry no release timestamp",
       "matchDatasources": [
         "git-tags"
       ],
@@ -193,6 +193,7 @@
       "schedule": [
         "at any time"
       ],
+      "minimumReleaseAge": null,
       "automerge": true
     },
     {
