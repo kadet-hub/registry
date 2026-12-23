@@ -219,6 +219,16 @@ class Entry(unittest.TestCase):
         self.assertTrue(has(Case(author=MAINTAINER, base_entries={"demo": entry()}).entry(
             "generators/demo.yaml", adv.replace("GHSA-2345-6789-cfgh", "CVE-2026-1")), "QA-5"))
 
+    def test_only_a_maintainer_lifts_a_yank(self):  # INC-1a
+        yank = 'yanked:\n  "1.0.0": malicious\n'
+        base = {"demo": entry(tag="v1.1.0") + yank}
+        for label, extra, ok in (("removed", "", False), ("reworded", yank.replace("malicious", "typo"), False),
+                                 ("added", yank + '  "1.1.0": broken\n', True)):
+            for author, allowed in ((MAINTAINER, True), (OWNER, ok)):
+                with self.subTest(change=label, author=author):
+                    out = Case(author=author, base_entries=base).entry("generators/demo.yaml", entry(tag="v1.1.0") + extra)
+                    self.assertEqual(has(out, "INC-1a"), not allowed, out)
+
     def test_renovate_bump_needs_same_repo_branch(self):
         bump = entry(tag="v1.1.0")
         self.assertEqual(Case(author=check_entry.RENOVATE_BOT, same_repo=True, base_entries={"demo": entry()}).entry("generators/demo.yaml", bump), [])

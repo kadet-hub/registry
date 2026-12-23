@@ -124,7 +124,8 @@ current head commit. The author fixes each finding or answers it in its
 thread, then asks for a new review. Every push, also an update from
 `main`, needs a new approval. `neat-bot` works through a queue that can
 lag by hours, so a merge can wait for it. The rulesets do not enforce
-this, because `neat-bot` has read access only. It is the process the
+this. They require one approval, but not that it comes from `neat-bot`, and
+the maintainer's admin bypass works without one. It is the process the
 maintainer follows.
 
 No second person reviews the maintainer's own changes or those coding

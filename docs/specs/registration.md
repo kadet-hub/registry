@@ -23,7 +23,7 @@ source:
   sha: <40-character commit SHA>
 owners: [<GitHub user ID>, ...]
 exceptions: []                   # SEC-14
-yanked: {}                       # <version>: <reason>
+yanked: {}                       # <version>: <reason>; only a maintainer lifts one (INC-1a)
 advisories: {}                   # <version>: [GHSA-…], maintainer only (INC-1)
 ```
 

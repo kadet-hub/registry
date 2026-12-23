@@ -14,10 +14,11 @@ while IFS= read -r line; do
   fail "GI-6: not pinned by commit SHA: $line"
 done < <(grep -rnE '^[[:space:]]*(-[[:space:]]*)?uses:' .github | grep -vE 'uses:[[:space:]]*(\./|\$/)|@[0-9a-f]{40}([[:space:]]|$)' || true)
 
-# GI-6: every download in an action or workflow is checked on the next line.
+# GI-6, GI-6a: every download in an action or workflow is tried again and checked on the next line.
 while IFS= read -r file; do
   while IFS=: read -r n _; do
     sed -n "$((n + 1))p" -- "$file" | grep -qE 'sha(256|512)sum -c' || fail "GI-6: download without checksum: $file:$n"
+    sed -n "${n}p" -- "$file" | grep -qE 'curl .*--retry 3 --retry-all-errors|for _ in 1 2 3; do gh release download' || fail "GI-6a: download without a retry: $file:$n"
   done < <(grep -nE '(^|[^[:alnum:]_-])(curl|gh release download)[[:space:]]' -- "$file" || true)
 done < <(find .github -type f \( -name '*.yml' -o -name '*.yaml' \))
 
