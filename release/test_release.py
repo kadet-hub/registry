@@ -705,6 +705,47 @@ class PublishIndex(unittest.TestCase):
                 self.assertIsNone(index)
 
 
+class VerifyIndex(unittest.TestCase):
+    """PUB-4c: release/verify-index with fake oras and gh."""
+
+    REG = "ghcr.io/kadet-hub"
+
+    def verify(self, *unattested):
+        versions = [dict(version("a", v), digest=digest(f"a:{v}")) for v in ("1.0.0", "1.1.0", "1.2.0")]
+        index = build(versions, {"a": {"yanked": {"1.1.0": "broken"}}}, None, NOW, [dict(version("r", "0.1.0"), digest=digest("r"))], {"r": {}})
+        refs = {"index": f"{self.REG}/index@sha256:1", "a:1.0.0": f"{self.REG}/a@{digest('a:1.0.0')}", "a:1.1.0": f"{self.REG}/a@{digest('a:1.1.0')}",
+                "a:1.2.0": f"{self.REG}/a@{digest('a:1.2.0')}", "r": f"{self.REG}/recipes/r@{digest('r')}"}
+        with tempfile.TemporaryDirectory() as tmp:
+            files = {"oras": "case $1 in resolve) echo sha256:1 ;; manifest) echo '{\"layers\": [{\"digest\": \"sha256:2\"}]}' ;;\n"
+                             '  blob) cat -- "$FAKE/index.json" ;; esac',
+                     "gh": '! grep -qxF -- "$3" "$FAKE/unattested"'}
+            files = {name: f"#!/usr/bin/env bash\n{body}\n" for name, body in files.items()}
+            files.update({"index.json": json.dumps(index), "unattested": "".join(f"oci://{refs[k]}\n" for k in unattested)})
+            for name, text in files.items():
+                with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+                os.chmod(os.path.join(tmp, name), 0o755)
+            p = subprocess.run([os.path.join(ROOT, "release", "verify-index")], capture_output=True, text=True, check=False,
+                               env=dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"], FAKE=tmp, REGISTRY=self.REG, IDENTITY="i",
+                                        GITHUB_REPOSITORY="kadet-hub/registry", ATTESTED_DELAY_SCALE="0"))
+            return p.returncode, p.stdout + p.stderr
+
+    def test_attested_index_passes(self):
+        for unattested in ((), ("a:1.1.0",)):  # INC-1: a yanked version's artifact may be gone
+            with self.subTest(unattested=unattested):
+                self.assertEqual(self.verify(*unattested), (0, "PUB-4c: 3 versions have their attestation\n"))
+
+    def test_every_missing_attestation_is_named(self):
+        rc, log = self.verify("a:1.0.0", "r")
+        self.assertEqual(rc, 1, log)
+        for name in ("a:1.0.0", "recipes/r:0.1.0"):
+            self.assertIn(f"PUB-4c: {self.REG}/{name} (sha256:", log)
+        self.assertNotIn("a:1.2.0", log)
+        rc, log = self.verify("index")
+        self.assertEqual(rc, 1, log)
+        self.assertIn("index:latest (sha256:1) has no marketplace attestation", log)
+
+
 class VerifyLive(unittest.TestCase):
     """PUB-17: release/verify-live with fake curl, oras and gh."""
 
