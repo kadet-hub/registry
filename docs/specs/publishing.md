@@ -374,7 +374,7 @@ since the documented package API has no visibility call.
   2026-12-23 the check of 338 versions took four and a half minutes.
 
   - Test: `release/test_release.py::VerifyIndex`; manual: a dispatched run of `scheduled.yml`
-  - Since: this change
+  - Since: #843
 
 - PUB-4a: The index job MUST fail when a version the previous index lists
   without `yanked` is missing while its entry still exists.
