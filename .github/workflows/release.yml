@@ -1,6 +1,6 @@
 name: release
 
-# PUB-1 to PUB-16, PUB-18, CMP-4, REC-11 to REC-13, CAT-1, CAT-7, CAT-14, CAT-20, CAT-27. Only this workflow holds publishing permissions:
+# PUB-1 to PUB-18, CMP-4, REC-11 to REC-13, CAT-1, CAT-7, CAT-14, CAT-20, CAT-27. Only this workflow holds publishing permissions:
 # its sign, sandbox, mirror, index and github-release jobs in the release environment,
 # and its pages job in the github-pages environment (GI-8).
 on:
@@ -442,9 +442,13 @@ jobs:
       - name: Check the built site (CAT-11d)
         run: python3 -I catalog/seo_check.py "$RUNNER_TEMP/site"
 
+      - name: Mark the site with this run (PUB-17)
+        run: echo "$GITHUB_SHA" >"$RUNNER_TEMP/site/deploy-$GITHUB_RUN_ID.txt"
+
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/site
+          retention-days: 14 # PUB-17a: a re-run of the pages job rolls the site back
 
   pages:
     needs: catalog
@@ -454,9 +458,34 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deploy.outputs.page_url }}
     permissions:
       pages: write # deploy the catalog (CAT-1)
       id-token: write # Pages deployment token
     steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  verify-live:
+    needs: [index, pages]
+    # always(): as for catalog above
+    if: always() && needs.pages.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      attestations: read # gh attestation verify on the index
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-oras # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
+
+      - name: The live site and index are those of this run (PUB-17)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_SERIAL: ${{ needs.index.outputs.serial }}
+          SITE: ${{ needs.pages.outputs.url }}
+        run: release/verify-live "$SITE"
