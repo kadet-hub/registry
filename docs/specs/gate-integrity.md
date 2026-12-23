@@ -426,10 +426,12 @@ which only a maintainer pull request changes (GI-2, REV-1).
   deployment branch policies of every environment it names from the API.
   Anything but exactly the branch `main` fails, and so does a missing
   environment. An environment policy changed later in the settings goes
-  unnoticed until the next pull request that changes `.github/`.
+  unnoticed until the next pull request that changes `.github/`. The script
+  exits 2 when `yq` or `jq` is missing or fails on a workflow file.
 
-  - Test: workflow job `workflow-lint` (`tests/workflow-policy`)
-  - Since: #259
+  - Test: workflow job `workflow-lint` (`tests/workflow-policy`); manual: with
+    `yq` and `jq` off the `PATH` it exits 2
+  - Since: #259; missing tools: this change
 
 - GI-16: A lock under `sandbox/` or `scan/` MAY lift a dependency's
   version constraint only to reach a release that fixes a published
