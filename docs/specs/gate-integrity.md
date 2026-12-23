@@ -449,8 +449,8 @@ which only a maintainer pull request changes (GI-2, REV-1).
   with api 1.45, and semgrep and guarddog report the same findings with
   both sets on the kubernetes generator. semgrep 1.183.0, and also the
   newest release 1.190.0, requires `wcmatch~=8.3`; the scan overrides it to
-  11.2 or later and below 12 (GHSA-53pm-wgxf-c6qf), because semgrep matches
-  the file names of the scanned tree with it.
+  13.0.0 or later and below 14 (GHSA-53pm-wgxf-c6qf, GHSA-5fhc-4v76-7q52),
+  because semgrep matches the file names of the scanned tree with it.
   Kapitan uses cryptography only for the key pairs of its `rsa`,
   `rsapublic`, `ed25519` and `publickey` ref functions, and those
   generate and load keys with 50.0.2. semgrep imports `mcp` at startup
@@ -465,7 +465,7 @@ which only a maintainer pull request changes (GI-2, REV-1).
   - Test: workflow job `gate-selftest` (Kapitan renders and semgrep scans
     with the overridden versions); Scorecard's Vulnerabilities check
     (GI-12)
-  - Since: #268, #334; `wcmatch`: #839
+  - Since: #268, #334; `wcmatch`: #839, this change
 
 ## Review
 
