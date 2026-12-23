@@ -703,17 +703,20 @@ cover none of the changed files.
   a bump pull request once it is three days old (REG-7). A minor, patch or
   image digest update then merges without a maintainer once every check
   passed (REV-5); of these, only a major update needs the approval of the
-  single maintainer (GI-2a, REV-1). Entry bumps follow DEC-3. Inside the published
-  sandbox image a malicious Kapitan writes every consumer's compiled
-  output; CON-1b bounds it to the capabilities the consumer accepts.
+  single maintainer (GI-2a, REV-1). Inside the published sandbox image a
+  malicious Kapitan writes every consumer's compiled output; CON-1b bounds
+  it to the capabilities the consumer accepts.
 
   The delay does not cover a moved tag. When an action's existing tag is
   force-pushed to a new commit, the digest update ages from the tag's
   original release and is proposed at once; the reviewer sees a new
-  digest under an unchanged version. Version bumps of kadet-hub's own
-  entries (REV-5) and updates without a release timestamp, such as images
-  outside Docker Hub, are not delayed either. An action tag without a GitHub release ages from its commit or
-  tagger date, which the tag's author sets (google/clusterfuzzlite `v1`).
+  digest under an unchanged version. Updates without a release timestamp,
+  such as images outside Docker Hub, are not delayed either. Nor is a new
+  version of kadet-hub/generators or kadet-hub/recipes (REV-5): a bad one
+  reaches consumers as soon as its checks pass and the release has run.
+
+  An action tag without a GitHub release ages from its commit or tagger
+  date, which the tag's author sets (google/clusterfuzzlite `v1`).
 
   This holds for a new version as well. Renovate's `github-tags`
   datasource takes the committer date of a lightweight tag or the tagger

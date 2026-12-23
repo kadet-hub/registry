@@ -2,7 +2,7 @@
 title: How kadet-hub works
 layout: prose
 description: How a Kapitan generator is gate-checked, published as an attested OCI artifact, verified by consumers, kept current and withdrawn when needed.
-lastmod: 2026-12-13
+lastmod: 2026-12-23
 ---
 
 A [generator](/glossary/#generator) lives in its author's repository. kadet-hub lists it through a
@@ -138,12 +138,14 @@ has the workflow call, the policy file and how to verify by hand.
 1. A new version starts as a newer tag in the author's repository, with
    the same prefix as the listed one. Renovate in the registry opens a
    pull request that updates tag and SHA on Monday mornings (Europe/Berlin),
-   and the author can open the same pull request at any time. Nothing
-   merges on its own.
+   and the author can open the same pull request at any time. For
+   kadet-hub/generators and kadet-hub/recipes Renovate does it at any time.
 2. The bump runs the full gate. The version must increase, repository and
    path stay fixed, and the comment adds the code diff since the approved
    commit and the schema versions before and after. A maintainer approves
-   it as for a new entry, and the release publishes it.
+   it as for a new entry. A new version from kadet-hub/generators or
+   kadet-hub/recipes was reviewed there and merges once every check passed.
+   The release then publishes it.
 3. For the generators in kadet-hub/generators, a workflow checks every
    Monday at 03:00 UTC whether the software they render has a newer stable
    release. It regenerates schemas and CRDs only where regenerating at the
