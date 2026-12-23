@@ -252,7 +252,7 @@ cover none of the changed files.
   on the list: the index job reads it for the release notes (CON-10).
 
   - Test: manual: the release run after the merge of the pull request that introduced this
-  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: #689; `seo-guard.yml`: #735; root Markdown files by name: #723; `seo-gate.yml`: this change; `try.yml`: #796; `lock-freshness.yml`: this change
+  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: #689; `seo-guard.yml`: #735; root Markdown files by name: #723; `seo-gate.yml`: this change; `try.yml`: #796; `lock-freshness.yml`: #847
 
 - CI-3: The `code-lint` job MUST run ruff with its default rules on every
   Python file and shellcheck on every shell script of the registry, on
@@ -617,7 +617,7 @@ cover none of the changed files.
 
   - Test: workflow job `lock-freshness`; manual: a package added to
     `sandbox/krab/requirements.in` without compiling the lock fails it
-  - Since: this change
+  - Since: #847
 
 ## Residual risk
 
