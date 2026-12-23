@@ -81,17 +81,21 @@ which only a maintainer pull request changes (GI-2, REV-1).
   `.clusterfuzzlite/`, the `requirements.in` and `requirements.txt` under
   `sandbox/`, `sandbox/krab/`, `scan/` and `.clusterfuzzlite/`,
   `scan/static-scan`, `sandbox/gopclntab/check`, `sandbox/gitlab-ci.yml`,
-  `demo/image.env`, `.github/workflows/*.yml` and
-  `.github/actions/*/action.yml`.
+  `demo/image.env`, `demo/src/kadet_try/__init__.py`,
+  `catalog/playground/package.json`, `catalog/playground/package-lock.json`,
+  `.github/workflows/*.yml` and `.github/actions/*/action.yml`.
 
   The gate then passes without an entry, and the selftests run the bumped
   tools. A major update still needs a maintainer's approval and code owner
   review (REV-1); other updates merge once every check passed (REV-5). `renovate.json`, `policy/` and the gate's scripts
   stay maintainer pull requests. `sandbox/gopclntab/check` holds the pin of
   the Go image and runs in `sandbox-advisories`, not in the gate.
+  `demo/src/kadet_try/__init__.py` holds the recipe pin of the demo
+  (CAT-85), which the `try` workflow runs. The `playground` workflow tests
+  the two npm files.
 
   - Test: `gate/test_check_entry.py::Files`
-  - Since: #38, #243; `sandbox/gopclntab/check`, `demo/image.env`: #818
+  - Since: #38, #243; `sandbox/gopclntab/check`, `demo/image.env`: #818; the demo's recipe pin and the playground's npm files: this change
 
 - GI-3: Gate jobs MUST run with `permissions: contents: read`, no secrets and
   no `id-token` permission, and MUST pass no runner environment into the
@@ -478,10 +482,6 @@ code diff and the output diff, not only the verdict.
   MUST require two-factor authentication. The maintainer's own pull
   requests use the admin bypass (RISK-1). Renovate has a bypass in
   `pull_request` mode for REV-5. No other actor may have one.
-
-  On 2026-12-22 the live ruleset also let the app `kadet-hub-bot` bypass
-  it. The maintainer decided to remove that bypass. Until an admin has done
-  so, the check below fails.
 
   - Test: manual: `gh api repos/kadet-hub/registry/rulesets` matches `.github/ruleset.json`
   - Since: #10; `renders`: #389; no other bypass: #837
