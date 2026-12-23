@@ -95,7 +95,7 @@ which only a maintainer pull request changes (GI-2, REV-1).
   the two npm files.
 
   - Test: `gate/test_check_entry.py::Files`
-  - Since: #38, #243; `sandbox/gopclntab/check`, `demo/image.env`: #818; the demo's recipe pin and the playground's npm files: this change
+  - Since: #38, #243; `sandbox/gopclntab/check`, `demo/image.env`: #818; the demo's recipe pin and the playground's npm files: #842
 
 - GI-3: Gate jobs MUST run with `permissions: contents: read`, no secrets and
   no `id-token` permission, and MUST pass no runner environment into the
