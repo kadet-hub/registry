@@ -120,7 +120,7 @@ source:
   sha: <40-character commit SHA>
 owners: [<GitHub user ID>, ...]
 exceptions: []
-yanked: {}                       # <version>: <reason>
+yanked: {}                       # <version>: <reason>; only a maintainer lifts one (INC-1a)
 advisories: {}                   # <version>: [GHSA-…], maintainer only (INC-1)
 ```
 
@@ -134,7 +134,7 @@ recipe's README, class files and `recipe.yaml` hold what the index lists
 - REC-1: A recipe entry MUST set `source.repo` to
   `https://github.com/kadet-hub/recipes.git`, `source.path` to its name,
   `source.tag` to `<name>-vX.Y.Z` and `exceptions` to an empty list. The
-  gate MUST apply REG-1, REG-5, REG-6, REG-8, GI-1 and GI-2 to
+  gate MUST apply REG-1, REG-5, REG-6, REG-8, INC-1a, GI-1 and GI-2 to
   `recipes/<name>.yaml` as to `generators/<name>.yaml`.
 
   A non-maintainer pull request still changes exactly one entry file.
@@ -648,8 +648,9 @@ parameters:
 
   For each recipe version without a published tag, `release/build-all`
   runs `gate/recipe-checks` and `gate/recipe-renders`, the scripts of the
-  gate job and the `renders` job, and fails the build with `REC-12: recipe
-  <name> <version>: the checks failed` or `... the renders proof failed`.
+  gate job and the `renders` job, and leaves the version out of the release
+  (PUB-18) with `REC-12: recipe <name> <version>: the checks failed` or
+  `... the renders proof failed`.
   `.github/actions/setup-kind/` installs kind for it, as in the `renders`
   job. The job's timeout is 60 minutes instead of 30, since each recipe
   version adds about what a gate run takes. The rehearsal in the Test line
@@ -710,7 +711,7 @@ parameters:
   `images`, and none is added later (CMP-4). The images are a claim of the
   build job (RISK-10).
 
-  - Test: `release/test_release.py` (`BuildAll.test_recipe_record`, `BuildAll.test_recipe_checks_and_renders_fail_the_build`, `ScanRecord.test_recipe_checks`, `OutputDiff.test_recipe_base`, `Sbom.test_recipe_dependencies`, `Images`); manual: `release/build-all`, `release/sign` and `release/publish-index` on cert-manager at kadet-hub/recipes `a4c9945` against a local registry, with the attestations of its artifacts stubbed, then a bump to 1.1.0 on the same commit and a second run of each (2026-10-26); `pyspdxtools` on a recipe SBOM with generators and images (2026-10-29)
+  - Test: `release/test_release.py` (`BuildAll.test_recipe_record`, `BuildAll.test_recipe_checks_and_renders_leave_the_recipe_out`, `ScanRecord.test_recipe_checks`, `OutputDiff.test_recipe_base`, `Sbom.test_recipe_dependencies`, `Images`); manual: `release/build-all`, `release/sign` and `release/publish-index` on cert-manager at kadet-hub/recipes `a4c9945` against a local registry, with the attestations of its artifacts stubbed, then a bump to 1.1.0 on the same commit and a second run of each (2026-10-26); `pyspdxtools` on a recipe SBOM with generators and images (2026-10-29)
   - Since: #391, #418
 
 - REC-13: The index MUST list recipes under a top-level `recipes` key,
