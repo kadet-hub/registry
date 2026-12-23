@@ -130,7 +130,7 @@
       "versioning": "loose"
     },
     {
-      "description": "Every entry bump is its own pull request for review (DEC-3)",
+      "description": "Every entry bump is its own pull request, which the gate requires (GI-2)",
       "matchFileNames": [
         "generators/*.yaml",
         "recipes/*.yaml"
@@ -175,6 +175,26 @@
         "recipes/*.yaml"
       ],
       "automerge": false
+    },
+    {
+      "description": "REV-5: a new version from kadet-hub's own repositories was reviewed there (DEC-3)",
+      "matchFileNames": [
+        "generators/*.yaml",
+        "recipes/*.yaml"
+      ],
+      "matchPackageNames": [
+        "https://github.com/kadet-hub/generators.git",
+        "https://github.com/kadet-hub/recipes.git"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch"
+      ],
+      "schedule": [
+        "at any time"
+      ],
+      "automerge": true
     },
     {
       "description": "REV-5: a digest update of an action under the same version is a moved tag",
