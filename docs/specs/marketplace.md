@@ -229,6 +229,7 @@ cover none of the changed files.
   | `playground` | `playground.yml` | `catalog/playground/`, `catalog/site/static/playground/`, the page in Chrome: `catalog/site/content/playground.md`, layouts `playground.html` and `baseof.html` with its partials `seo.html` and `icons.html`, `catalog/site/static/style.css`, `site.js` and `theme.js`, `catalog/site/hugo.toml`; `catalog/test_catalog.py` (the `Playground` tests and the site build they run), `catalog/build`, `sandbox/Dockerfile`, `sandbox/requirements.in`, `sandbox/requirements.txt`, actions `setup-hugo`, `setup-oras`; also daily (PG-14) |
   | `try` | `try.yml` | `demo/`, `catalog/site/layouts/try.html` and its partial `snippet.html`, `catalog/site/content/try.md`, `catalog/build`, actions `setup-hugo`, `setup-kind`; also daily (CAT-85c) |
   | `specs` | `specs.yml` | the Markdown files directly in `docs/specs/` (CI-7) |
+  | `lock-freshness` | `lock-freshness.yml` | every `requirements.in`, `requirements.txt` and `overrides.txt` (CI-8) |
   | `code-lint` | `code-lint.yml` | every pull request that changes a file other than Markdown and the entries `generators/*.yaml` and `recipes/*.yaml`, because the Python files and shell scripts it checks share no directory (CI-3) |
 
   Every workflow also lists its own file. `workflow_dispatch` runs a job
@@ -251,7 +252,7 @@ cover none of the changed files.
   on the list: the index job reads it for the release notes (CON-10).
 
   - Test: manual: the release run after the merge of the pull request that introduced this
-  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: #689; `seo-guard.yml`: #735; root Markdown files by name: #723; `seo-gate.yml`: this change; `try.yml`: #796
+  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: #689; `seo-guard.yml`: #735; root Markdown files by name: #723; `seo-gate.yml`: this change; `try.yml`: #796; `lock-freshness.yml`: #847
 
 - CI-3: The `code-lint` job MUST run ruff with its default rules on every
   Python file and shellcheck on every shell script of the registry, on
@@ -605,6 +606,19 @@ cover none of the changed files.
     QA-2 is also defined in `gate-scans.md`
   - Since: this change
 
+- CI-8: The `lock-freshness` job MUST fail when a `requirements.txt` is
+  not what the `uv pip compile` command in its header writes.
+
+  uv keeps the versions and hashes a lock already has and changes only
+  what no longer fits the manifest, the overrides or the constraints. A
+  new release on PyPI therefore does not fail the job. The lock in
+  `.clusterfuzzlite/` takes `sandbox/requirements.txt` as constraints, so
+  an update of the sandbox lock can require compiling both.
+
+  - Test: workflow job `lock-freshness`; manual: a package added to
+    `sandbox/krab/requirements.in` without compiling the lock fails it
+  - Since: #847
+
 ## Residual risk
 
 - RISK-1 (accepted, DEC-13): one maintainer account controls rulesets, policy
@@ -885,6 +899,7 @@ None.
 | `.github/workflows/fuzz.yml`, `.clusterfuzzlite/`, `tests/fuzz/` | GI-14: build image, atheris lock, targets and seeds |
 | `renovate.json` | REG-7, tool and action pins |
 | `.github/workflows/checksum-pins.yml`, `tests/checksum-pins` | REG-7: checksums Renovate cannot update |
+| `.github/workflows/lock-freshness.yml` | CI-8 |
 
 Tool versions (Kapitan, krab, gVisor, gitleaks, GuardDog, semgrep, ruff,
 ClamAV, Trivy, syft, conftest, oras, helm, kube-apiserver, etcd, gh, zizmor, actionlint,

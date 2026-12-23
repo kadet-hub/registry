@@ -1,0 +1,47 @@
+name: lock-freshness
+
+# CI-8: every requirements.txt is what the uv command in its header writes.
+on:
+  pull_request:
+    paths:
+      - "**/requirements.in"
+      - "**/requirements.txt"
+      - "**/overrides.txt"
+      - .github/workflows/lock-freshness.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: # CI-4
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  lock-freshness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # renovate: datasource=github-release-attachments depName=astral-sh/uv
+          UV_VERSION: 0.13.14
+          UV_SHA256: 7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595
+        run: |
+          for _ in 1 2 3; do gh release download "$UV_VERSION" -R astral-sh/uv -p uv-x86_64-unknown-linux-gnu.tar.gz -O "$RUNNER_TEMP/uv.tar.gz" --clobber && break; sleep 5; done
+          echo "${UV_SHA256}  $RUNNER_TEMP/uv.tar.gz" | sha256sum -c -
+          sudo tar -xzf "$RUNNER_TEMP/uv.tar.gz" -C /usr/local/bin --strip-components=1 uv-x86_64-unknown-linux-gnu/uv
+
+      - name: Compile the locks again
+        # A lock without the header leaves args empty, and uv without arguments fails.
+        run: |
+          git ls-files '*requirements.txt' | while IFS= read -r lock; do
+            read -ra args < <(sed -n '2s/^# *uv //p' "$lock") || true
+            uv "${args[@]}" >/dev/null
+          done
+          git diff --exit-code
