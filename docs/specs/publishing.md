@@ -350,11 +350,12 @@ since the documented package API has no visibility call.
   a digest names the same content forever. On 2026-12-21 the job
   checked all 339 versions again and took 10 minutes.
 
-  An attestation deleted after the release is no longer noticed here for an
-  older version. The sign and verify jobs still check the current version of
-  every entry on every run (PUB-16), and consumers check the digest they
-  pull themselves (CON-2). A version that turns out to be malicious is
-  yanked (INC-1), which does not depend on its attestation.
+  An attestation deleted after the release is not noticed here for an older
+  version, but by the daily check (PUB-4c). The sign and verify jobs still
+  check the current version of every entry on every run (PUB-16), and
+  consumers check the digest they pull themselves (CON-2). A version that
+  turns out to be malicious is yanked (INC-1), which does not depend on its
+  attestation.
 
   When all three lookups fail, the log shows the last error of
   `gh attestation verify`, so an outage of the API does not read like a
@@ -362,6 +363,18 @@ since the documented package API has no visibility call.
 
   - Test: `release/test_release.py` (`PublishIndex.test_only_new_digests_are_checked`, `Attested.test_missing_attestation_still_fails`)
   - Since: #836
+
+- PUB-4c: A daily run MUST check the attestation of every version the live
+  index lists without `yanked`, and MUST fail and name each version that
+  has none.
+
+  The `attestations` job of `scheduled.yml` runs `release/verify-index`. A
+  failure opens or updates the issue of SEC-15a. A yanked version is left
+  out, because it stays listed after its artifact was deleted (INC-1). On
+  2026-12-23 the check of 338 versions took four and a half minutes.
+
+  - Test: `release/test_release.py::VerifyIndex`; manual: a dispatched run of `scheduled.yml`
+  - Since: #843
 
 - PUB-4a: The index job MUST fail when a version the previous index lists
   without `yanked` is missing while its entry still exists.
