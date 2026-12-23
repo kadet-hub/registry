@@ -75,7 +75,7 @@ the build job (RISK-10).
   or kadet-hub/recipes merges once every check passed, because the change was
   reviewed there before it was merged and tagged (decided on 2026-12-22).
   Renovate merges its other pull requests itself as well, except major updates
-  and moved action tags (REV-5).
+  and moved tags of entries and actions (REV-5).
 - DEC-4: Kapitan compile is a release gate. The krab result is recorded only,
   until krab has a non-prerelease 2.x version. Security findings under krab
   fail the gate regardless (CMP-4).
