@@ -183,8 +183,7 @@
         "recipes/*.yaml"
       ],
       "matchPackageNames": [
-        "https://github.com/kadet-hub/generators.git",
-        "https://github.com/kadet-hub/recipes.git"
+        "/^https://github\\.com/kadet-hub/(generators|recipes)\\.git$/"
       ],
       "matchUpdateTypes": [
         "major",
