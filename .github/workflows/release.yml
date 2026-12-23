@@ -30,6 +30,7 @@ on:
       - .github/workflows/sandbox-advisories.yml
       - .github/workflows/code-lint.yml
       - .github/workflows/checksum-pins.yml
+      - .github/workflows/lock-freshness.yml
       - .github/workflows/playground.yml
       - .github/workflows/try.yml
       - .github/workflows/seo-guard.yml
