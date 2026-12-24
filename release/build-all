@@ -12,9 +12,9 @@
 # scan/static-scan, sandbox/gate-compile, release/scan-record and
 # release/output-diff need, the main checkout; for a recipe GH_TOKEN, which
 # only gate/recipe-checks gets, and what it and gate/recipe-renders need.
-# Writes the artifacts, their output.diff, names.json and new.json, the names
-# without a published tag for the sign matrix (PUB-16), to <out dir>, a
-# recipe's below <out dir>/recipes/.
+# Writes the artifacts, their output.diff, names.json, new.json, the names
+# without a published tag for the sign matrix (PUB-16), and failed.json, the
+# entries left out (PUB-18), to <out dir>, a recipe's below <out dir>/recipes/.
 set -euo pipefail
 root=$(cd -- "$(dirname -- "$0")/.." && pwd)
 image=${SANDBOX_IMAGE:-kadet-hub/sandbox}
@@ -24,6 +24,9 @@ unset GH_TOKEN
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 mkdir -p -- "$work/src/recipes" "$work/recipes" "$out"
+echo '[]' >"$out/failed.json"
+# shellcheck source=release/common.sh
+. "$root/release/common.sh"
 
 export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 for f in "$root"/generators/*.yaml; do
@@ -32,7 +35,8 @@ for f in "$root"/generators/*.yaml; do
   repo=$(yq -r .source.repo "$f") path=$(yq -r .source.path "$f") sha=$(yq -r .source.sha "$f")
   gitc=(git -c protocol.allow=never -c protocol.https.allow=always --git-dir="$work/$name.git")
   "${gitc[@]}" init -q --bare
-  "${gitc[@]}" fetch -q --depth=1 --no-tags -- "$repo" "$sha"
+  # PUB-18: build.py leaves out an entry without a source.
+  retry "${gitc[@]}" fetch -q --depth=1 --no-tags -- "$repo" "$sha" || continue
   python3 "$root/gate/fetch_tree.py" --git-dir "$work/$name.git" --rev "$sha" --path "$path" --out "$work/src/$name"
   # PUB-15: the repository root's LICENSE, which build.py ships when the tree has none.
   "${gitc[@]}" cat-file blob "$sha:LICENSE" >"$work/src/$name.LICENSE" 2>/dev/null || rm -f -- "$work/src/$name.LICENSE"
@@ -44,7 +48,7 @@ for f in "$root"/recipes/*.yaml; do
   repo=$(yq -r .source.repo "$f") sha=$(yq -r .source.sha "$f")
   gitc=(git -c protocol.allow=never -c protocol.https.allow=always --git-dir="$work/recipes/$name.git")
   "${gitc[@]}" init -q --bare
-  "${gitc[@]}" fetch -q --depth=1 --no-tags -- "$repo" "$sha"
+  retry "${gitc[@]}" fetch -q --depth=1 --no-tags -- "$repo" "$sha" || continue
   python3 "$root/gate/fetch_tree.py" --git-dir "$work/recipes/$name.git" --rev "$sha" --recipe "$name" --out "$work/src/recipes/$name"
   "${gitc[@]}" cat-file blob "$sha:LICENSE" >"$work/src/recipes/$name/LICENSE" 2>/dev/null || rm -f -- "$work/src/recipes/$name/LICENSE"
 done
@@ -54,9 +58,6 @@ docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
   --mount "type=bind,src=$work/src,dst=/src,readonly" \
   --mount "type=bind,src=$(cd -- "$out" && pwd),dst=/out" \
   "$image" python -I /base/release/build.py --base /base --sources /src --out /out
-
-# shellcheck source=release/common.sh
-. "$root/release/common.sh"
 
 # REC-12: the recipe checks of the gate job and the renders proof of its renders job on
 # recipes/<name> <version>, then the record of REC-13, with the scan record and the output diff.
@@ -103,21 +104,9 @@ print(json.dumps({"source": source, "level": level, "kinds": tag_check.kinds(out
   cp -- "$work/meta.json" "$dest/meta.json"
 }
 
-new=()
-while IFS= read -r name; do
-  meta=$out/$name/meta.json
-  version=$(jq -r .version -- "$meta")
-  rc=0; lookup oras resolve -- "$REGISTRY/$name:$version" >/dev/null || rc=$?
-  ((rc < 2)) || exit 1
-  if ((rc == 0)); then
-    echo "$name $version: published, not compiled"
-    continue
-  fi
-  new+=("$name")
-  if [[ $name == recipes/* ]]; then
-    build_recipe "${name#recipes/}" "$version"
-    continue
-  fi
+# CMP-4, PUB-7: the gate's checks on generator <name> <version>, their results merged into its meta.json.
+build_generator() {
+  local name=$1 version=$2 meta=$out/$1/meta.json rc
   echo "## $name $version: compile gate"
   "$root/gate/fetch-charts" "$work/src/$name" "$work/charts-$name" \
     || { echo "SEC-8: $name $version: the charts do not match"; exit 1; }
@@ -145,5 +134,33 @@ while IFS= read -r name; do
     '.krab = $krab | .scan = $scan[0] | .compatibility = $compat[0] | .output_diff = $diff[0] | .kinds = $kinds[0] | .backends = $backends' \
     -- "$meta" >"$work/meta.json"
   cp -- "$work/meta.json" "$meta"
+}
+
+new=()
+while IFS= read -r name; do
+  version=$(jq -r .version -- "$out/$name/meta.json")
+  rc=0; lookup oras resolve -- "$REGISTRY/$name:$version" >/dev/null || rc=$?
+  ((rc < 2)) || exit 1
+  if ((rc == 0)); then
+    echo "$name $version: published, not compiled"
+    continue
+  fi
+  # PUB-18: a failed version stops only itself. Not in an if or before ||, where bash ignores set -e inside the subshell.
+  set +e
+  (
+    set -e
+    if [[ $name == recipes/* ]]; then build_recipe "${name#recipes/}" "$version"; else build_generator "$name" "$version"; fi
+  )
+  rc=$?
+  set -e
+  if ((rc == 0)); then
+    new+=("$name")
+  else
+    echo "PUB-18: $name $version: left out of this release"
+    jq -c --arg n "$name" '. + [$n]' -- "$out/failed.json" >"$work/failed.json"
+    cp -- "$work/failed.json" "$out/failed.json"
+  fi
 done < <(jq -r '.[]' -- "$out/names.json")
 jq -cn '$ARGS.positional' --args "${new[@]}" >"$out/new.json"
+jq -c --slurpfile failed "$out/failed.json" '. - $failed[0]' -- "$out/names.json" >"$work/names.json"
+cp -- "$work/names.json" "$out/names.json"

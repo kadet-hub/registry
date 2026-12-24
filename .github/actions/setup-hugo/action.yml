@@ -11,6 +11,6 @@ runs:
         HUGO_VERSION: v0.168.0
         HUGO_SHA256: fada83ad56bb27ed4cb7dd81590303bdac16140f944ac4e66fc248117e2d5594
       run: |
-        gh release download "$HUGO_VERSION" -R gohugoio/hugo -p "hugo_${HUGO_VERSION#v}_linux-amd64.tar.gz" -O "$RUNNER_TEMP/hugo.tar.gz"
+        for _ in 1 2 3; do gh release download "$HUGO_VERSION" -R gohugoio/hugo -p "hugo_${HUGO_VERSION#v}_linux-amd64.tar.gz" -O "$RUNNER_TEMP/hugo.tar.gz" --clobber && break; sleep 5; done
         echo "${HUGO_SHA256}  $RUNNER_TEMP/hugo.tar.gz" | sha256sum -c -
         sudo tar -xzf "$RUNNER_TEMP/hugo.tar.gz" -C /usr/local/bin hugo

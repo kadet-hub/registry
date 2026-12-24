@@ -35,7 +35,7 @@ jq -e --arg n "$base" --arg v "$version" --arg r "$repo" --arg p "$path" --arg s
 export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 gitc=(git -c protocol.allow=never -c protocol.https.allow=always --git-dir="$work/src.git")
 "${gitc[@]}" init -q --bare
-"${gitc[@]}" fetch -q --depth=1 --filter=blob:none --no-tags -- "$repo" "$sha"
+retry "${gitc[@]}" fetch -q --depth=1 --filter=blob:none --no-tags -- "$repo" "$sha"
 if [[ $path == . ]]; then rev="$sha^{tree}"; else rev=$sha:$path; fi
 listing() { "${gitc[@]}" ls-tree -z --end-of-options "$rev" | if [[ $type == recipe ]]; then grep -zv $'\ttests$' || true; else cat; fi; }
 if [[ $type == recipe ]]; then
