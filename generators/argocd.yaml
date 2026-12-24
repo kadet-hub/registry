@@ -1,6 +1,6 @@
 source:
   repo: https://github.com/kadet-hub/generators.git
   path: argocd
-  tag: argocd-v1.2.0
-  sha: e86d61aaf646dbc6b5401dce2247a0053eaa9b35
+  tag: argocd-v1.4.1
+  sha: fe1974600759af7f705b7109e5ac6071fcaaf344
 owners: [3042152]

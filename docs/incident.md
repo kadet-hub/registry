@@ -64,3 +64,28 @@ oras resolve "ghcr.io/kadet-hub/<name>:<version>"   # must fail
 
 Publish the advisory. If a newer version of the same generator is affected
 too, repeat from step 2 for it.
+
+## Roll back the website
+
+For a broken page on kadet-hub.org after a release. Deploy the site of the
+last good release run again (PUB-17a):
+
+```sh
+gh run list -R kadet-hub/registry --workflow release.yml --branch main
+job=$(gh run view <run id> -R kadet-hub/registry --json jobs \
+  --jq '.jobs[] | select(.name == "pages") | .databaseId')
+gh run rerun -R kadet-hub/registry --job "$job"
+```
+
+`gh run rerun --job` works on a completed run: on 2026-12-22 it deployed the
+site of run 50886176929 again, 14 hours after that run had ended.
+
+Then revert the bad commit on `main`, because the next release run, at the
+latest the next scheduled one, deploys `main` again.
+
+The site package of a run expires after 14 days. If no good run is that
+recent, only revert the bad commit. The push starts a release run, which
+builds the site from `main` and deploys it.
+
+Published versions and the index are never rolled back. Yank a bad version
+as described above.

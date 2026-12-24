@@ -1,8 +1,8 @@
 source:
   repo: https://github.com/kadet-hub/recipes.git
   path: paperless-ngx
-  tag: paperless-ngx-v2.0.0
-  sha: 929ad5a475fce82987f6cba308284009ef116d6c
+  tag: paperless-ngx-v2.0.1
+  sha: deb1f40ed4e89a12cb8934f4d5dec991e13594b7
 owners: [3042152]
 exceptions: []
 yanked:

@@ -136,12 +136,13 @@ class Files(unittest.TestCase):
         pins = [{"filename": f, "status": "modified"} for f in
                 ("sandbox/Dockerfile", "scan/requirements.in", "scan/requirements.txt", ".github/workflows/gate.yml",
                  ".github/actions/setup-oras/action.yml", "sandbox/krab/requirements.txt", "sandbox/gitlab-ci.yml",
-                 ".clusterfuzzlite/Dockerfile", ".clusterfuzzlite/requirements.txt")]
+                 ".clusterfuzzlite/Dockerfile", ".clusterfuzzlite/requirements.txt", "sandbox/gopclntab/check", "demo/image.env",
+                 "demo/src/kadet_try/__init__.py", "catalog/playground/package.json", "catalog/playground/package-lock.json")]
         bot = Case(author=check_entry.RENOVATE_BOT, same_repo=True)
         self.assertEqual(bot.files(*pins), ([], ""))
         for extra in ({"filename": "policy/imports.txt", "status": "modified"}, {"filename": "renovate.json", "status": "modified"},
-                      {"filename": "gate/run", "status": "modified"}, {"filename": ".github/workflows/x.yml", "status": "added"},
-                      {"filename": ".clusterfuzzlite/build.sh", "status": "modified"},
+                      {"filename": "gate/run", "status": "modified"}, {"filename": "catalog/playground/check", "status": "modified"}, {"filename": ".github/workflows/x.yml", "status": "added"},
+                      {"filename": ".clusterfuzzlite/build.sh", "status": "modified"}, {"filename": "sandbox/gopclntab/classify.py", "status": "modified"},
                       {"filename": "sandbox/Dockerfile", "status": "removed"}):
             self.assertTrue(has(bot.files(*pins, extra)[0], "GI-2"), extra)
         self.assertTrue(has(Case(author=check_entry.RENOVATE_BOT).files(*pins)[0], "GI-2"))
@@ -218,6 +219,16 @@ class Entry(unittest.TestCase):
         self.assertEqual(Case(author=MAINTAINER, base_entries={"demo": entry()}).entry("generators/demo.yaml", adv), [])
         self.assertTrue(has(Case(author=MAINTAINER, base_entries={"demo": entry()}).entry(
             "generators/demo.yaml", adv.replace("GHSA-2345-6789-cfgh", "CVE-2026-1")), "QA-5"))
+
+    def test_only_a_maintainer_lifts_a_yank(self):  # INC-1a
+        yank = 'yanked:\n  "1.0.0": malicious\n'
+        base = {"demo": entry(tag="v1.1.0") + yank}
+        for label, extra, ok in (("removed", "", False), ("reworded", yank.replace("malicious", "typo"), False),
+                                 ("added", yank + '  "1.1.0": broken\n', True)):
+            for author, allowed in ((MAINTAINER, True), (OWNER, ok)):
+                with self.subTest(change=label, author=author):
+                    out = Case(author=author, base_entries=base).entry("generators/demo.yaml", entry(tag="v1.1.0") + extra)
+                    self.assertEqual(has(out, "INC-1a"), not allowed, out)
 
     def test_renovate_bump_needs_same_repo_branch(self):
         bump = entry(tag="v1.1.0")
