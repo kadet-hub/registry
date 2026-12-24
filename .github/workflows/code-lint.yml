@@ -36,9 +36,9 @@ jobs:
           SHELLCHECK_VERSION: v0.11.0
           SHELLCHECK_SHA256: b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6
         run: |
-          gh release download "$RUFF_VERSION" -R astral-sh/ruff -p ruff-x86_64-unknown-linux-gnu.tar.gz -O "$RUNNER_TEMP/ruff.tar.gz"
+          for _ in 1 2 3; do gh release download "$RUFF_VERSION" -R astral-sh/ruff -p ruff-x86_64-unknown-linux-gnu.tar.gz -O "$RUNNER_TEMP/ruff.tar.gz" --clobber && break; sleep 5; done
           echo "${RUFF_SHA256}  $RUNNER_TEMP/ruff.tar.gz" | sha256sum -c -
-          gh release download "$SHELLCHECK_VERSION" -R koalaman/shellcheck -p "shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.gz" -O "$RUNNER_TEMP/shellcheck.tar.gz"
+          for _ in 1 2 3; do gh release download "$SHELLCHECK_VERSION" -R koalaman/shellcheck -p "shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.gz" -O "$RUNNER_TEMP/shellcheck.tar.gz" --clobber && break; sleep 5; done
           echo "${SHELLCHECK_SHA256}  $RUNNER_TEMP/shellcheck.tar.gz" | sha256sum -c -
           sudo tar -xzf "$RUNNER_TEMP/ruff.tar.gz" -C /usr/local/bin --strip-components=1 ruff-x86_64-unknown-linux-gnu/ruff
           sudo tar -xzf "$RUNNER_TEMP/shellcheck.tar.gz" -C /usr/local/bin --strip-components=1 "shellcheck-${SHELLCHECK_VERSION}/shellcheck"

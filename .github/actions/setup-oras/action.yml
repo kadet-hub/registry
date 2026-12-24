@@ -16,7 +16,7 @@ runs:
         ORAS_VERSION: v1.3.5
         ORAS_SHA256: f48a73ea6d026a862c3919fc773da9a8c86fc259c2c737d5baed3b8b9614ad22
       run: |
-        gh release download "$ORAS_VERSION" -R oras-project/oras -p "oras_${ORAS_VERSION#v}_linux_amd64.tar.gz" -O "$RUNNER_TEMP/oras.tar.gz"
+        for _ in 1 2 3; do gh release download "$ORAS_VERSION" -R oras-project/oras -p "oras_${ORAS_VERSION#v}_linux_amd64.tar.gz" -O "$RUNNER_TEMP/oras.tar.gz" --clobber && break; sleep 5; done
         echo "${ORAS_SHA256}  $RUNNER_TEMP/oras.tar.gz" | sha256sum -c -
         sudo tar -xzf "$RUNNER_TEMP/oras.tar.gz" -C /usr/local/bin oras
 
