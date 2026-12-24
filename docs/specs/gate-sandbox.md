@@ -245,6 +245,16 @@ Rules from other files that apply:
     run: #636; entries for advisories the compiled output reaches: this
     change
 
+- SEC-18a: When a weekly or dispatched run of `sandbox-advisories` does not
+  succeed, the workflow MUST open the issue "The sandbox advisories check
+  fails" with a link to the run, or update the open issue with that title.
+
+  Five of the eight weekly runs from 2026-11-02 to 2026-12-21 failed, and
+  nobody was told. A failed pull request run shows on its pull request.
+
+  - Test: manual: a dispatched run on a branch with an outdated ignore entry
+  - Since: #820
+
 - SEC-10: The gate MUST fail when the gVisor syscall trace of a fixture
   compile shows any of:
 
@@ -456,7 +466,7 @@ flowchart TD
 
   The release build job repeats the gate compile, including krab, for every
   version not yet published and writes the result into the metadata; a
-  finding fails the build. Published versions keep their metadata, since
+  finding leaves the version out of the release (PUB-18). Published versions keep their metadata, since
   the sign job skips them.
 
   Run on 2026-10-09 in the rehearsal fork: the build job compiled a new

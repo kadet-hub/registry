@@ -10,7 +10,8 @@ root LICENSE where it has one. Writes
 <out>/<name>/<name>.tar and meta.json for every entry whose current version
 is not yanked, with schemas.json when the manifest names `schemas`,
 <out>/recipes/<name>/ for a recipe, and <out>/names.json, which names a
-recipe recipes/<name>. Prints findings and exits 1 on any.
+recipe recipes/<name>. An entry without a directory in DIR goes to
+<out>/failed.json instead (PUB-18). Prints findings and exits 1 on any.
 """
 
 import argparse
@@ -46,7 +47,7 @@ def main():
     reserved = set(lines(os.path.join(policy, "reserved-names.txt")))
     gen_dir = os.path.join(a.base, "generators")
     files = sorted(os.listdir(gen_dir)) if os.path.isdir(gen_dir) else []
-    findings, names = [], []
+    findings, names, failed = [], [], []
     seen = {squash(r): r for r in reserved}
     for fname in files:
         m = ENTRY_PATH.match("generators/" + fname)
@@ -71,6 +72,10 @@ def main():
             print(f"{name} {version}: yanked, not built")
             continue
         tree = os.path.join(a.sources, name)
+        if not os.path.isdir(tree):  # PUB-18
+            print(f"{name} {version}: no source, left out of this release")
+            failed.append(name)
+            continue
         with open(os.path.join(tree, "kapitan-generator.yaml"), encoding="utf-8") as f:
             manifest = yaml.safe_load(f)
         errors = schema_errors(manifest, os.path.join(policy, "manifest.schema.json"))
@@ -137,6 +142,10 @@ def main():
         if version in entry.get("yanked", {}):
             print(f"recipe {name} {version}: yanked, not built")
             continue
+        if not os.path.isdir(os.path.join(a.sources, "recipes", name)):  # PUB-18
+            print(f"recipe {name} {version}: no source, left out of this release")
+            failed.append(f"recipes/{name}")
+            continue
         # The shipped tree: the recipe directory without tests/ (REC-4).
         content = {p: f for p, f in read_dir(os.path.join(a.sources, "recipes", name, name)).items() if p.split("/")[0] != "tests"}
         shipped = with_license(content, os.path.join(a.sources, "recipes", name, "LICENSE"))
@@ -153,6 +162,8 @@ def main():
         names.append(f"recipes/{name}")
     with open(os.path.join(a.out, "names.json"), "w", encoding="utf-8") as f:
         json.dump(names, f)
+    with open(os.path.join(a.out, "failed.json"), "w", encoding="utf-8") as f:
+        json.dump(failed, f)
     if findings:
         print("\n".join(findings))
     return 1 if findings else 0

@@ -59,10 +59,11 @@ collect() {
   public "${pkg#"$REGISTRY"/}"
 }
 # verify <package> <artifact type> <version> <file>: the attested version's line for the index, written to <file>.
+# A digest the attested previous index lists for the version was checked when it was added (PUB-4b).
 verify() {
   local digest cfg
   digest=$(oras resolve -- "$1:$3")
-  attested "$1@$digest" || { echo "PUB-4: $1:$3 ($digest) has no marketplace attestation"; exit 1; }
+  grep -qxF -- "$1:$3@$digest" "$KNOWN" || attested "$1@$digest" || { echo "PUB-4: $1:$3 ($digest) has no marketplace attestation"; exit 1; }
   cfg=$(oras manifest fetch -- "$1@$digest" | jq -er --arg t "application/vnd.kadet-hub.$2.v1" 'select(.artifactType == $t) | .config.digest') \
     || { echo "PUB-4: $1:$3 is not a marketplace artifact"; exit 1; }
   oras blob fetch --output - -- "$1@$cfg" | jq -c --arg d "$digest" '{digest: $d, meta: .}' >"$4"
@@ -76,17 +77,9 @@ verify_all() {
   awk '{print $4}' "$1.n" | xargs -r cat -- >"$2"
 }
 
-: >"$work/tasks"
-entries generators ""
-for name in "${names[@]}"; do collect "$REGISTRY/$name" generator "$work/tasks"; done
-verify_all "$work/tasks" "$work/versions.jsonl"
-# REC-13: recipes publish to recipes/<name>; a reserved name blocks both namespaces (REC-2).
-: >"$work/recipe-tasks"
-entries recipes recipe-
-for name in "${names[@]}"; do collect "$REGISTRY/recipes/$name" recipe "$work/recipe-tasks"; done
-verify_all "$work/recipe-tasks" "$work/recipe-versions.jsonl"
-
 previous=()
+export KNOWN=$work/known
+: >"$KNOWN"
 rc=0; latest=$(lookup oras resolve -- "$ref:latest") || rc=$?
 ((rc < 2)) || exit 1
 if ((rc == 0)); then
@@ -94,6 +87,9 @@ if ((rc == 0)); then
   layer=$(oras manifest fetch -- "$ref@$latest" | jq -er '.layers[0].digest')
   oras blob fetch --output "$work/previous.json" -- "$ref@$layer"
   previous=(--previous "$work/previous.json")
+  # PUB-4b: what the attested index lists, one <package>:<version>@<digest> per line.
+  jq -r --arg r "$REGISTRY" '{"": .generators, "recipes/": .recipes} | to_entries[] | .key as $p | (.value // {}) | to_entries[]
+    | .key as $n | .value | to_entries[] | "\($r)/\($p)\($n):\(.key)@\(.value.digest)"' "$work/previous.json" >"$KNOWN"
   # CON-10: CHANGELOG.md at the newest index release, which a serial without a release (PUB-12) does not hide.
   if [[ -f $root/CHANGELOG.md ]] && release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name) \
       && gh api -H "Accept: application/vnd.github.raw+json" \
@@ -104,11 +100,21 @@ if ((rc == 0)); then
   fi
 fi
 
+: >"$work/tasks"
+entries generators ""
+for name in "${names[@]}"; do collect "$REGISTRY/$name" generator "$work/tasks"; done
+verify_all "$work/tasks" "$work/versions.jsonl"
+# REC-13: recipes publish to recipes/<name>; a reserved name blocks both namespaces (REC-2).
+: >"$work/recipe-tasks"
+entries recipes recipe-
+for name in "${names[@]}"; do collect "$REGISTRY/recipes/$name" recipe "$work/recipe-tasks"; done
+verify_all "$work/recipe-tasks" "$work/recipe-versions.jsonl"
+
 rc=0
 python3 "$root/release/index.py" --versions "$work/versions.jsonl" --entries "$work/entries.json" \
   --recipe-versions "$work/recipe-versions.jsonl" --recipe-entries "$work/recipe-entries.json" \
   "${previous[@]}" --out "$work/index.json" --notes "$NOTES_OUT" || rc=$?
-if ((rc == 3)); then cp -- "$work/previous.json" "$INDEX_OUT"; public index; out "publish=false"; exit 0; fi
+if ((rc == 3)); then cp -- "$work/previous.json" "$INDEX_OUT"; public index; out "serial=$(jq .serial "$work/previous.json")"; out "publish=false"; exit 0; fi
 ((rc == 0)) || exit 1
 
 printf '{}' >"$work/empty.json"

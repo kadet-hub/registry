@@ -72,6 +72,7 @@ def distance(a, b):
 
 # GI-2a: files a Renovate pull request may change instead of an entry.
 RENOVATE_PINS = re.compile(r"(sandbox|\.clusterfuzzlite)/Dockerfile|(sandbox|sandbox/krab|scan|\.clusterfuzzlite)/requirements\.(in|txt)|scan/static-scan"
+                           r"|sandbox/gopclntab/check|demo/image\.env|demo/src/kadet_try/__init__\.py|catalog/playground/package(-lock)?\.json"
                            r"|sandbox/gitlab-ci\.yml|\.github/workflows/[^/]+\.yml|\.github/actions/[^/]+/action\.yml")
 
 
@@ -165,6 +166,8 @@ def step_entry(a):
     if not maintainer and (entry.get("advisories") or {}) != ((old or {}).get("advisories") or {}):
         findings.append("INC-1: advisories change only in a maintainer pull request")
     if old is not None:
+        if not maintainer and any((entry.get("yanked") or {}).get(v) != reason for v, reason in (old.get("yanked") or {}).items()):
+            findings.append("INC-1a: only a maintainer removes a yank or changes its reason")
         if not maintainer and (old["source"]["repo"], old["source"]["path"]) != (entry["source"]["repo"], entry["source"]["path"]):
             findings.append("REG-8: only a maintainer changes source.repo or source.path")
         old_tag = TAG.match(old["source"]["tag"])

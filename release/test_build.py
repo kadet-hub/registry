@@ -73,6 +73,18 @@ class Build(unittest.TestCase):
                     names = json.load(f)
             return p, names, built
 
+    def test_entry_without_source(self):  # PUB-18
+        gone = {f"src/recipes/gone/{p}": None for p in ("LICENSE", "other/init.yml", *(f"gone/{r}" for r in RECIPE))}
+        gone.update({"src/demo/kapitan-generator.yaml": None})
+        p, names, built = self.build(["gone", "here"], files_extra=gone)
+        self.assertEqual((p.returncode, names, list(built)), (0, ["recipes/here"], ["recipes/here"]), p.stdout)
+        self.assertIn("recipe gone 2.0.0: no source, left out of this release", p.stdout)
+        # A yanked version needs no source and is no failure.
+        yanked = "exceptions: []\nyanked:\n  2.0.0: broken\n"
+        p, names, _ = self.build(["gone"], extra={"gone": yanked}, files_extra=gone)
+        self.assertEqual((p.returncode, names), (0, []))
+        self.assertNotIn("no source, left out of this release", p.stdout.replace("demo 1.0.0: no source", ""))
+
     def test_recipe_artifact(self):
         p, names, built = self.build(["demo"])
         self.assertEqual((p.returncode, names), (0, ["demo", "recipes/demo"]), p.stdout)

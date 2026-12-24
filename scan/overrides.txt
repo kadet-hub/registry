@@ -12,3 +12,5 @@ opentelemetry-instrumentation==0.66b1
 opentelemetry-instrumentation-requests==0.66b1
 opentelemetry-instrumentation-threading==0.66b1
 opentelemetry-util-http==0.66b1
+# GI-16: semgrep requires wcmatch~=8.3 (GHSA-53pm-wgxf-c6qf, GHSA-5fhc-4v76-7q52).
+wcmatch>=13.0.0,<14
