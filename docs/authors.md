@@ -365,7 +365,8 @@ Schemas cannot ([QA-11, QA-12](specs/gate-quality.md#quality-gate)). Kinds
 without a CRD get a review line.
 
 To withdraw a version, add it under `yanked` with a reason. The catalog
-then shows the reason instead of the inventory entry. A version that is
+then shows the reason instead of the inventory entry. Only a maintainer can
+remove a yank or change its reason (INC-1a). A version that is
 malicious is reported as described in [SECURITY.md](../SECURITY.md).
 
 ## Badge
