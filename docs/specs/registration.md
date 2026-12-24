@@ -127,7 +127,8 @@ Recipe entries `recipes/<name>.yaml` have the same shape; REC-1 to REC-3 in
   Each entry bump gets its own branch and pull request, named after the
   entry file: `renovate/generators/argocd.yaml`, titled `chore(deps): update
   generator argocd to argocd-v1.0.4`. A recipe entry says `recipe` instead of
-  `generator`. The default branch name would be shared by every entry of one
+  `generator`. A bump that Renovate merges itself (REV-5) comes at any time,
+  the others in the weekly window. The default branch name would be shared by every entry of one
   source repository and major version.
 
   Renovate also bumps the tool pins and, where the source allows it, the
@@ -198,10 +199,14 @@ Recipe entries `recipes/<name>.yaml` have the same shape; REC-1 to REC-3 in
   (`minimumReleaseAgeBehaviour: timestamp-required`), so a failed Docker
   Hub lookup delays the update instead of letting it through.
 
-  Two kinds of update never carry a timestamp and go through at once
-  (`timestamp-optional`): the entry bumps themselves, because `git-tags`
-  reads no dates, and images outside Docker Hub, whose registries list
-  tags without dates. Security updates are not delayed (RISK-11).
+  A version bump from kadet-hub/generators or kadet-hub/recipes does not
+  wait (`minimumReleaseAge: null`), because it was reviewed there (REV-5).
+  Images outside Docker Hub never carry a timestamp, since their registries
+  list tags without dates, and go through at once (`timestamp-optional`).
+  A bump of a third party's entry on GitHub waits, because Renovate's
+  `git-tags` datasource reads the dates of GitHub tags from GitHub's API. When
+  Renovate can read a tag only through git, the tag has no date and the bump
+  goes through at once. Security updates are not delayed (RISK-11).
 
   - Test: manual: `renovate --platform=local --dry-run=lookup` with sample
     entries (partial: no CI check). On 2026-10-16 the lookup with
