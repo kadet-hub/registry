@@ -106,7 +106,9 @@ review go into the review comment and do not fail the gate.
   The gate runs `freshclam` in the digest-pinned `clamav/clamav` image,
   which updates incrementally from the database the image ships. When the
   update fails, for example because ClamAV rate limits cloud IP ranges, the
-  scan uses the shipped database and the age check warns.
+  scan uses the database it has and the age check warns. The Docker volume
+  `clamav-db` keeps the updated database for the next scan on the same
+  machine, so a rescan of all entries downloads the update once.
 
   - Test: workflow job `gate-selftest`
   - Since: #4
@@ -166,6 +168,17 @@ review go into the review comment and do not fail the gate.
   - Test: `scan/test_rescan_issues.py`; manual: fork rehearsal (2026-10-10)
   - Since: #28
 
+- SEC-15a: When a job of the scheduled workflow fails or is cancelled, the
+  workflow MUST open the issue "The daily rescan fails" with a link to the
+  run, or update the open issue with that title.
+
+  GitHub may count a job stopped by its time limit as cancelled. The
+  `rescan` job took 54.3 of its 60 minutes on 2026-12-21, so its limit is
+  now 120 minutes.
+
+  - Test: manual: a dispatched run with the `rescan` limit set to 1 minute
+  - Since: #815
+
 - SEC-16: The scheduled workflow MUST open an issue when an entry's
   `source.tag` no longer resolves to `source.sha`.
 
@@ -174,6 +187,16 @@ review go into the review comment and do not fail the gate.
 
   - Test: `scan/test_rescan_issues.py`; manual: fork rehearsal (2026-10-10)
   - Since: #28
+
+- SEC-16a: When `git ls-remote` itself fails, the rescan MUST report
+  `tag lookup: could not check <tag>` with git's last error line, under
+  `rescan: <name> <version>: tag lookup`, and MUST NOT report a tag drift.
+
+  An outage of the source's host used to open the same issue as a deleted
+  tag, "resolves to nothing", which looks like an attack.
+
+  - Test: `scan/test_rescan.py::Rescan.test_failed_tag_lookup_is_no_drift`
+  - Since: #838
 
 - SEC-19: The scheduled workflow MUST scan, once a day, every image that
   CAT-39a lists for a version it rescans and for every recipe at `main`

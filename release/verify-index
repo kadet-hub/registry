@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Attestations job of the daily rescan (PUB-4c): every version the live index
+# lists without `yanked` still carries its attestation. Checks four at a time
+# and fails after all ran when any of them has none.
+#
+# Usage: verify-index
+# Needs: REGISTRY, IDENTITY, GITHUB_REPOSITORY, GH_TOKEN.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")/.." && pwd)
+# shellcheck source=release/common.sh
+. "$root/release/common.sh"
+ref=$REGISTRY/index
+latest=$(oras resolve -- "$ref:latest")
+attested "$ref@$latest" || { echo "PUB-4c: $ref:latest ($latest) has no marketplace attestation"; exit 1; }
+layer=$(oras manifest fetch -- "$ref@$latest" | jq -er '.layers[0].digest')
+# INC-1: a yanked version stays listed after its artifact was deleted.
+versions=$(oras blob fetch --output - -- "$ref@$layer" | jq -er --arg r "$REGISTRY" '[{"": .generators, "recipes/": .recipes} | to_entries[]
+  | .key as $p | .value | to_entries[] | .key as $n | .value | to_entries[] | select(.value.yanked | not)
+  | "\($r)/\($p)\($n):\(.key) \(.value.digest)"] | if . == [] then error("no versions") else .[] end')
+check() { attested "${1%:*}@$2" || { echo "PUB-4c: $1 ($2) has no marketplace attestation"; exit 1; }; }
+export -f check attested
+xargs -P 4 -L 1 bash -c 'check "$@"' _ <<<"$versions" || exit 1
+echo "PUB-4c: $(wc -l <<<"$versions") versions have their attestation"

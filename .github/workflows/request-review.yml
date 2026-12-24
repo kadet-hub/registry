@@ -1,7 +1,7 @@
 name: request review
 
-# neat-bot is not a code owner, so this repository's own token requests it
-# (REV-4). Pull requests from forks get a read-only token and are skipped;
+# neat-bot is a code owner of some paths only (.github/CODEOWNERS), so this
+# repository's own token requests it on every pull request (REV-4). Pull requests from forks get a read-only token and are skipped;
 # request the bot on those by hand after a look at them.
 on:
   pull_request:

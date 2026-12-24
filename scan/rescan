@@ -38,10 +38,13 @@ for f in "$root"/generators/*.yaml "$root"/recipes/*.yaml; do
 
   # SEC-16
   # As REG-1 in gate/run: the exact ref, peeled first, not a ref that only ends in refs/tags/<tag>.
-  resolved=$("${gitc[@]}" ls-remote -- "$repo" "refs/tags/$tag" "refs/tags/$tag^{}" 2>/dev/null \
-    | awk -v t="refs/tags/$tag" '$2 == t "^{}" {p = $1} $2 == t {l = $1} END {print (p != "" ? p : l)}') || true
-  if [[ $resolved != "$sha" ]]; then
-    emit drift "$name" "$tag" "tag $tag resolves to ${resolved:-nothing}, the entry pins $sha"
+  if refs=$("${gitc[@]}" ls-remote -- "$repo" "refs/tags/$tag" "refs/tags/$tag^{}" 2>"$work/lookup.log"); then
+    resolved=$(awk -v t="refs/tags/$tag" '$2 == t "^{}" {p = $1} $2 == t {l = $1} END {print (p != "" ? p : l)}' <<<"$refs")
+    if [[ $resolved != "$sha" ]]; then
+      emit drift "$name" "$tag" "tag $tag resolves to ${resolved:-nothing}, the entry pins $sha"
+    fi
+  else # SEC-16a
+    emit rescan "$name" "$version" "tag lookup: could not check $tag: $(tail -n 1 -- "$work/lookup.log")"
   fi
 
   # SEC-15: the pinned tree, without checkout, through the static scan.
