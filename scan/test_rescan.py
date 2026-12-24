@@ -26,6 +26,9 @@ for a; do
     d=${last#*:}; d=${d%/init.yml}
     [[ " $FAKE_RECIPES " == *" $d "* ]]
     exit
+  elif [[ $a == ls-remote && -n ${FAKE_OUTAGE:-} ]]; then
+    printf 'warning: x\\nfatal: unable to access the host\\n' >&2
+    exit 128
   elif [[ $a == ls-remote ]]; then
     tag=${*: -2:1}; tag=${tag#refs/tags/}
     awk -v t="$tag" '{r = "refs/tags/" $1} $1 == t || substr(r, length(r) - length(t) - 10) == "/refs/tags/" t {print $2 "\\t" r}' <<<"$FAKE_TAGS" | sort -k2
@@ -55,7 +58,7 @@ exit 1
 class Rescan(unittest.TestCase):
     """SEC-15, SEC-16, REC-14, SEC-19: scan/rescan with fake git, fetch and scan."""
 
-    def rescan(self, tags):
+    def rescan(self, tags, outage=""):
         """Runs scan/rescan over three entries; returns its findings rows, the pinned images and the fetch log."""
         with tempfile.TemporaryDirectory() as tmp:
             root = os.path.join(tmp, "root")
@@ -77,7 +80,7 @@ class Rescan(unittest.TestCase):
                 os.chmod(path, 0o755)
             log, findings, images = os.path.join(tmp, "log"), os.path.join(tmp, "findings.tsv"), os.path.join(tmp, "images.tsv")
             env = dict(os.environ, PATH=os.path.join(tmp, "bin") + os.pathsep + os.environ["PATH"], FAKE_LOG=log,
-                       FAKE_TAGS=tags, FAKE_MAIN=MAIN, FAKE_RECIPES="alpha beta")
+                       FAKE_TAGS=tags, FAKE_MAIN=MAIN, FAKE_RECIPES="alpha beta", FAKE_OUTAGE=outage)
             subprocess.run([os.path.join(root, "scan", "rescan"), findings, images], env=env, check=True, capture_output=True)
             with open(findings, encoding="utf-8") as f:
                 rows = [ln.rstrip("\n").split("\t") for ln in f]
@@ -114,6 +117,13 @@ class Rescan(unittest.TestCase):
         # Only the suffix ref exists: the tag does not resolve.
         rows, _, _ = self.rescan(f"x/refs/tags/v1.0.0 {SHA}\ndemo-v2.0.0 {SHA}\n")
         self.assertIn(["drift", "demo", "v1.0.0", f"tag v1.0.0 resolves to nothing, the entry pins {SHA}"], rows)
+
+    def test_failed_tag_lookup_is_no_drift(self):  # SEC-16a
+        rows, _, _ = self.rescan("", outage="1")
+        self.assertNotIn("drift", [r[0] for r in rows])
+        self.assertIn(["rescan", "demo", "1.0.0", "tag lookup: could not check v1.0.0: fatal: unable to access the host"], rows)
+        # The pinned commit is still scanned.
+        self.assertIn(["rescan", "demo", "1.0.0", "tree: banned file demo.gitattributes"], rows)
 
 
 if __name__ == "__main__":
