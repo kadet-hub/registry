@@ -23,7 +23,7 @@ source:
   sha: <40-character commit SHA>
 owners: [<GitHub user ID>, ...]
 exceptions: []                   # SEC-14
-yanked: {}                       # <version>: <reason>
+yanked: {}                       # <version>: <reason>; only a maintainer lifts one (INC-1a)
 advisories: {}                   # <version>: [GHSA-…], maintainer only (INC-1)
 ```
 
@@ -142,6 +142,10 @@ Recipe entries `recipes/<name>.yaml` have the same shape; REC-1 to REC-3 in
     the bare number strip the `v` with `${X#v}`, which BuildKit also
     expands in `ADD`. The sha256 MUST be that of the downloaded file, not
     of a file inside it, or Renovate keeps the old hash without an error.
+    aquasecurity's IP allow list refuses requests that carry a token (GI-6),
+    so two `hostRules` read trivy's releases and assets anonymously. Their
+    `matchHost` stays below the repository path: Renovate lists the versions
+    through GitHub's GraphQL API, which needs the token.
   - Image: kube-apiserver comes from the Kubernetes project's image on
     registry.k8s.io, Terraform from `hashicorp/terraform` on Docker Hub
     (verified publisher HashiCorp), both pinned as `tag@sha256:digest`.
@@ -213,10 +217,14 @@ Recipe entries `recipes/<name>.yaml` have the same shape; REC-1 to REC-3 in
     Renovate 44.188.2 skipped the `scan/`, `sandbox/` and
     `.clusterfuzzlite/` locks with "pip-compile error" and extracted all
     four once their headers used `--option=value`. The lookup then
-    proposed ruff 0.17.3 and semgrep 1.183.0 for the scan.
+    proposed ruff 0.17.3 and semgrep 1.183.0 for the scan. Trivy: on
+    2026-12-23 the digest lookup of Renovate 45.49.5 ran against GitHub with
+    an invalid platform token. It failed on the token without the two
+    `hostRules`, and with them returned the published sha256 of v0.77.0.
   - Since: #6; release age: #259; checksums: #292; timestamps required:
     #306; recipe entries: #378; branch and title per entry: #381; kind,
-    kubectl and uv: #389; golang: #581; lock headers: #633
+    kubectl and uv: #389; golang: #581; lock headers: #633; trivy
+    without a token: #845
 
 - REG-8: `source.repo` and `source.path` MUST NOT change after registration
   unless the pull request is authored by a maintainer.

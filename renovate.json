@@ -4,7 +4,6 @@
     "config:recommended",
     "helpers:pinGitHubActionDigests"
   ],
-  "dependencyDashboard": true,
   "timezone": "Europe/Berlin",
   "schedule": ["* 0-5 * * 1"],
   "automerge": false,
@@ -74,6 +73,20 @@
         "(?<depName>clamav/clamav)@(?<currentDigest>sha256:[0-9a-f]{64}) # (?<currentValue>\\S+)"
       ],
       "datasourceTemplate": "docker"
+    }
+  ],
+  "hostRules": [
+    {
+      "description": "REG-7: aquasecurity's IP allow list refuses the token; the version list comes from GraphQL, which needs it, so the path stays below the repository",
+      "hostType": "github-release-attachments",
+      "matchHost": "https://api.github.com/repos/aquasecurity/trivy/releases/",
+      "token": ""
+    },
+    {
+      "description": "REG-7: trivy's checksum file, for the same reason",
+      "hostType": "github-release-attachments",
+      "matchHost": "https://github.com/aquasecurity/trivy/releases/",
+      "token": ""
     }
   ],
   "packageRules": [
