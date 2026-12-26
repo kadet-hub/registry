@@ -54,7 +54,7 @@ def main(url, out):
             with urllib.request.urlopen(source(url, token), timeout=60) as r, open(out, "wb") as f:
                 shutil.copyfileobj(r, f)
             return
-        except (OSError, ValueError, http.client.HTTPException) as e:  # ValueError: a lookup that is no JSON
+        except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException) as e:  # the middle three: a lookup that is no release
             if attempt == 3:
                 raise
             print(f"github_fetch.py: {e}, trying again", file=sys.stderr)
