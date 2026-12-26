@@ -41,7 +41,7 @@ def get(url, digest=None, **headers):
 
 def pull(source, directory):
     """Unpack the layer of an OCI artifact, checked against the digest in its pin. Kapitan's image lacks oras for its own fetch."""
-    repository, digest = re.fullmatch(r"ghcr\.io/([^:@]+):[^@]+@(sha256:[0-9a-f]{64})", source).groups()  # ty: ignore[missing-union-attribute]
+    repository, digest = re.fullmatch(r"ghcr\.io/([^:@]+):[^@]+@(sha256:[0-9a-f]{64})", source).groups()
     say(f"Fetching {source}")
     token = json.loads(get(f"https://ghcr.io/token?scope=repository:{repository}:pull"))["token"]
     registry, login = f"https://ghcr.io/v2/{repository}", {"Authorization": f"Bearer {token}"}

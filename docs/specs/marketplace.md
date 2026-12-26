@@ -632,6 +632,8 @@ cover none of the changed files.
   finding is fixed, or silenced on its line with `# ty: ignore[rule]`. The
   lines silenced when the job was added are values that an earlier check or
   the file format guarantees, and dicts read from JSON without annotations.
+  One file under `demo/` is silenced in `ty.toml`, because a change to
+  `demo/` moves the commit that `/try/` pins (CAT-85).
 
   - Test: workflow job `code-lint`; manual: a function call with a wrong
     argument type fails it
