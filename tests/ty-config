@@ -18,6 +18,8 @@ expect() {
   if [[ $found != "$1" ]]; then
     echo "$2: expected $1 findings, got $found"
     status=1
+  else
+    echo "ok: $2: $found findings"
   fi
 }
 

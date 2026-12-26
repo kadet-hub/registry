@@ -163,6 +163,10 @@ class Files(unittest.TestCase):
         path = "recipes/cert-manager.yaml"
         self.assertEqual(Case().files({"filename": path, "status": "modified"}), ([], path))
         self.assertEqual(Case(author=MAINTAINER).files({"filename": path, "status": "removed"}), ([], "removed:" + path))
+        # A removed path that names no entry is a finding, so step_entry never gets it.
+        findings, out = Case(author=MAINTAINER).files({"filename": "generators/Demo.yaml", "status": "removed"})
+        self.assertTrue(has(findings, "REG-2"))
+        self.assertEqual(out, "")
         self.assertTrue(has(Case().files({"filename": path, "status": "added"}, {"filename": "policy/imports.txt", "status": "modified"})[0], "GI-2"))
         self.assertTrue(has(Case().files({"filename": path, "status": "removed"})[0], "GI-2"))
         self.assertTrue(has(Case(author=MAINTAINER).files({"filename": path, "status": "added"},

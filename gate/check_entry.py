@@ -97,14 +97,12 @@ def step_files(a):
     path = ""
     if not findings and entries:
         e = entries[0]
-        if e["status"] == "removed":
-            path = "removed:" + e["filename"]
-        elif e["status"] == "renamed":
+        if e["status"] == "renamed":
             findings.append("GI-2: renaming an entry is a removal plus a new entry")
         elif not ENTRY_PATH.match(e["filename"]):
             findings.append(f"REG-2: entry path must match generators/<name>.yaml or recipes/<name>.yaml: {e['filename'][:100]!r}")
         else:
-            path = e["filename"]
+            path = ("removed:" if e["status"] == "removed" else "") + e["filename"]
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(path)
     return findings
