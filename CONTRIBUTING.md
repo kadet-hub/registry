@@ -51,9 +51,17 @@ tests/consumer-selftest   # the consumer workflow against its samples
 tests/workflow-policy     # pinned actions and permissions
 ```
 
-The code linters are ruff with `ruff.toml` (`ruff check` at the
-repository root) and shellcheck on every shell script, in the versions
-`.github/workflows/code-lint.yml` pins.
+The code linters are ruff with `ruff.toml` (`ruff check`), ty with
+`ty.toml` (`ty check`), both at the repository root, and shellcheck on every
+shell script, in the versions `.github/workflows/code-lint.yml` pins.
+
+Set up the pre-commit hooks once, which scan the staged changes for secrets
+and run ruff:
+
+```sh
+uv tool install pre-commit
+pre-commit install
+```
 
 The recipe sample `pass-recipe-gateway-api` runs cloud-provider-kind, which
 manages every kind cluster on the Docker host, so run the selftest where no

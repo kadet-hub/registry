@@ -1,6 +1,6 @@
 name: code-lint
 
-# CI-3: ruff and shellcheck on every pull request that changes more than
+# CI-3, CI-9: ruff, shellcheck and ty on every pull request that changes more than
 # Markdown and entries; the scripts share no directory a paths filter could name.
 on:
   pull_request:
@@ -26,25 +26,34 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install ruff and shellcheck
+      - name: Install ruff, ty and shellcheck
         env:
           GH_TOKEN: ${{ github.token }}
           # renovate: datasource=github-release-attachments depName=astral-sh/ruff
           RUFF_VERSION: 0.17.7
           RUFF_SHA256: 1dedddb9cf7cf14b1e15192a5b8fc916a0fcab9517ada3a1a861f9cbcdd3a3cf
+          # renovate: datasource=github-release-attachments depName=astral-sh/ty
+          TY_VERSION: 1.5.0
+          TY_SHA256: de0fbbcdecc1de7c6afc6f27719e342786113836ee1dc493c998b5a311e95e2e
           # renovate: datasource=github-release-attachments depName=koalaman/shellcheck
           SHELLCHECK_VERSION: v0.11.0
           SHELLCHECK_SHA256: b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6
         run: |
           for _ in 1 2 3; do gh release download "$RUFF_VERSION" -R astral-sh/ruff -p ruff-x86_64-unknown-linux-gnu.tar.gz -O "$RUNNER_TEMP/ruff.tar.gz" --clobber && break; sleep 5; done
           echo "${RUFF_SHA256}  $RUNNER_TEMP/ruff.tar.gz" | sha256sum -c -
+          for _ in 1 2 3; do gh release download "$TY_VERSION" -R astral-sh/ty -p ty-x86_64-unknown-linux-gnu.tar.gz -O "$RUNNER_TEMP/ty.tar.gz" --clobber && break; sleep 5; done
+          echo "${TY_SHA256}  $RUNNER_TEMP/ty.tar.gz" | sha256sum -c -
           for _ in 1 2 3; do gh release download "$SHELLCHECK_VERSION" -R koalaman/shellcheck -p "shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.gz" -O "$RUNNER_TEMP/shellcheck.tar.gz" --clobber && break; sleep 5; done
           echo "${SHELLCHECK_SHA256}  $RUNNER_TEMP/shellcheck.tar.gz" | sha256sum -c -
           sudo tar -xzf "$RUNNER_TEMP/ruff.tar.gz" -C /usr/local/bin --strip-components=1 ruff-x86_64-unknown-linux-gnu/ruff
+          sudo tar -xzf "$RUNNER_TEMP/ty.tar.gz" -C /usr/local/bin --strip-components=1 ty-x86_64-unknown-linux-gnu/ty
           sudo tar -xzf "$RUNNER_TEMP/shellcheck.tar.gz" -C /usr/local/bin --strip-components=1 "shellcheck-${SHELLCHECK_VERSION}/shellcheck"
 
       - name: ruff
         run: ruff check --no-cache --output-format github
+
+      - name: ty
+        run: ty check --output-format github
 
       - name: shellcheck
         # Tracked files named *.sh or with an sh, bash or dash shebang.

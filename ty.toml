@@ -1,0 +1,34 @@
+# CI-9: ty over the registry's own Python.
+[environment]
+python-version = "3.11" # as ruff.toml
+
+[src]
+# The gate samples stay as the gate has to see them; the tests are not typed.
+exclude = ["tests/samples", "tests/consumers", "**/test_*.py"]
+
+[rules]
+# Third-party packages live in the sandbox image and the scanner venv; code-lint installs neither.
+import-not-found = "ignore"
+# The checkers read parsed YAML and regex matches, which may be None or a union.
+missing-union-attribute = "ignore"
+not-subscriptable = "ignore"
+
+[[overrides]]
+# Dicts assembled from JSON without annotations.
+include = ["catalog/view.py"]
+rules = { invalid-argument-type = "ignore", invalid-assignment = "ignore", no-matching-overload = "ignore", not-iterable = "ignore" }
+
+[[overrides]]
+# Int and float coordinate lists are appended to each other.
+include = ["catalog/harbour_scene.py"]
+rules = { unsupported-operator = "ignore" }
+
+[[overrides]]
+# Replaces multiprocessing.Pool and Manager, which Pyodide cannot run.
+include = ["catalog/site/static/playground/kapitan_wasm.py"]
+rules = { invalid-assignment = "ignore" }
+
+[[overrides]]
+# The match argument is a str by the schema.
+include = ["release/sbom.py"]
+rules = { no-matching-overload = "ignore" }

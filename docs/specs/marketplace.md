@@ -625,13 +625,11 @@ cover none of the changed files.
   Python files and MUST fail on any finding.
 
   `ty.toml` leaves out the tests and gate samples, and third-party imports,
-  which the job does not install. It switches off the three rules on a
-  value that may be `None` or of a union type
-  (`possibly-missing-attribute` family): the checkers read parsed YAML and
-  regex matches, where these rules reported some 200 findings on working
-  code. Three files with dynamic data or monkeypatching switch off single
-  rules; each entry gives its reason. A rule is switched on again once its
-  findings are fixed.
+  which the job does not install. It switches off `missing-union-attribute`
+  and `not-subscriptable`: the checkers read parsed YAML and regex matches,
+  where these two reported about 160 findings on working code. Four files
+  switch off single rules; each entry gives its reason. A rule is switched
+  on again once its findings are fixed.
 
   - Test: workflow job `code-lint`; manual: a function call with a wrong
     argument type fails it

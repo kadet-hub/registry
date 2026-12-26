@@ -15,6 +15,10 @@ on:
       - TERMS.md
       - renovate.json
       - ruff.toml
+      - ty.toml
+      - .gitleaks.toml
+      - .pre-commit-config.yaml
+      - .github/workflows/secret-scan.yml
       - .github/ISSUE_TEMPLATE/**
       - .github/pull_request_template.md
       - .github/CODEOWNERS

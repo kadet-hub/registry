@@ -12,6 +12,9 @@
   "minimumReleaseAgeBehaviour": "timestamp-required",
   "internalChecksFilter": "strict",
   "rebaseWhen": "behind-base-branch",
+  "pre-commit": {
+    "enabled": true
+  },
   "pip-compile": {
     "managerFilePatterns": [
       "/(^|/)requirements\\.txt$/"
