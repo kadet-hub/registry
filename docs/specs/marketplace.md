@@ -205,9 +205,12 @@ consumer selftests, 16 to 27 minutes of gVisor runs for checks that
 cover none of the changed files.
 
 - CI-1: Each pull request test job MUST run exactly when the change
-  touches one of its inputs below, and MUST NOT run otherwise; the
-  required `gate` check runs on every pull request (GI-1), and so do
-  `seo-guard` (CI-5), `seo-gate` (CI-5a) and `secret-scan` (CI-10).
+  touches one of its inputs below, and MUST NOT run otherwise.
+
+  The exceptions run on every pull request: `gate` (GI-1), `seo-guard`
+  (CI-5), `seo-gate` (CI-5a) and `secret-scan` (CI-10). This says nothing
+  about which checks block a merge. The ruleset requires `gate` and
+  `renders` only.
 
   The inputs are the job's own files plus every file outside them that
   its scripts call or read, taken from the scripts themselves. A script
