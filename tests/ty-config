@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# CI-9: what ty.toml excludes, overrides and checks, run with the pinned ty on
+# a copy of the configuration.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")/.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+status=0
+demo=demo/src/kadet_try/__init__.py
+
+# expect <number of findings> <path>: a file that calls .group() on an Optional match
+expect() {
+  rm -rf -- "$work/tree"
+  mkdir -p -- "$work/tree/$(dirname -- "$2")"
+  cp -- "$root/ty.toml" "$work/tree/"
+  printf 'import re\n\nre.match("a", "b").group()\n' >"$work/tree/$2"
+  found=$(cd -- "$work/tree" && ty check --output-format github 2>/dev/null | grep -c '^::error' || true)
+  if [[ $found != "$1" ]]; then
+    echo "$2: expected $1 findings, got $found"
+    status=1
+  fi
+}
+
+expect 1 gate/a.py
+# [src] exclude holds for a bare `ty check`.
+expect 0 gate/test_a.py
+expect 0 tests/samples/a.py
+# The override of the demo package.
+expect 0 $demo
+
+exit "$status"

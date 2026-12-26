@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# CI-10: what .gitleaks.toml lets pass and what it still reports, run with the
+# pinned gitleaks. Values are assembled here, so this file holds no finding.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")/.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+status=0
+blog=catalog/site/content/blog/convert-helm-chart-to-kapitan.md
+hex=0123456789abcdef
+md5=$(printf x | md5sum | cut -d' ' -f1)
+sha=$(printf x | sha256sum | cut -d' ' -f1)
+
+# expect <number of findings> <path> <line>
+expect() {
+  rm -rf -- "$work/tree" "$work/report.json"
+  mkdir -p -- "$work/tree/$(dirname -- "$2")"
+  cp -- "$root/.gitleaks.toml" "$work/tree/"
+  printf '%s\n' "$3" >"$work/tree/$2"
+  git init -q "$work/tree"
+  git -C "$work/tree" add -A
+  # As the hook and CI scan: `git`. `dir` skips a whole file that an allowlist's paths name.
+  (cd -- "$work/tree" && gitleaks git --staged --no-banner --log-level error --redact --exit-code 0 --report-format json --report-path "$work/report.json" .)
+  found=$(jq length "$work/report.json")
+  if [[ $found != "$1" ]]; then
+    echo "$2: '${3%%[:=]*}': expected $1 findings, got $found"
+    status=1
+  fi
+}
+
+# A planted key is reported.
+expect 1 a.env "aws_access_key_id = \"AKIA${md5:0:0}Z7QK3MPX7RTV2WYB\""
+# Checksum annotations of either length and checksum pins pass.
+expect 0 a.yml "        checksum/secret: $md5"
+expect 0 a.yml "        checksum/secret: $sha"
+expect 0 Dockerfile "ARG KUBE_APISERVER_SHA256=$sha"
+# The tutorial's placeholders pass in the tutorial, as the values follow a key.
+expect 0 $blog "  cookieSecret: $hex$hex"
+expect 0 $blog "        oauth2_proxy__cookie_secret: $(printf %s "$hex$hex" | base64 -w0)"
+expect 0 $blog "  clientSecret: my-client-secret"
+# The same value elsewhere, and another value in the tutorial, are reported.
+expect 1 other.md "  cookieSecret: $hex$hex"
+expect 1 $blog "  cookieSecret: ${sha:0:32}"
+
+exit "$status"

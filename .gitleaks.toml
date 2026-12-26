@@ -8,7 +8,7 @@ description = "checksum pins and checksum/<name> pod template annotations"
 regexTarget = "line"
 regexes = [
   '''[A-Z0-9_]+_SHA(256|512)[=:] ?"?[0-9a-f]{64,128}"?\s*\\?$''',
-  '''^\s*checksum/[\w.-]+: [0-9a-f]{64}\s*$''',
+  '''^\s*checksum/[\w.-]+: ([0-9a-f]{32}|[0-9a-f]{64})\s*$''',
 ]
 
 [[allowlists]]
