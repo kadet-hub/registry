@@ -635,7 +635,8 @@ cover none of the changed files.
   One file under `demo/` is silenced in `ty.toml`, because a change to
   `demo/` moves the commit that `/try/` pins (CAT-85).
 
-  - Test: workflow job `code-lint`; manual: a function call with a wrong
+  - Test: workflow job `code-lint`, with `tests/ty-config` for the
+    exclusions and the override; manual: a function call with a wrong
     argument type fails it
   - Since: #852
 
@@ -643,13 +644,13 @@ cover none of the changed files.
   of the checked out pull request on every pull request and MUST fail on a
   finding.
 
-  `.gitleaks.toml` allows checksum pins, `checksum/` annotations and the
-  placeholder values of one tutorial. It is read by this scan and the hook
+  `.gitleaks.toml` allows checksum pins, `checksum/` annotations of 32 or
+  64 hex digits and the placeholder values of one tutorial. It is read by this scan and the hook
   of CI-11. The gate's scan of a generator tree uses
   `policy/gitleaks.toml` (SEC-4). The job is no required check.
 
-  - Test: workflow job `secret-scan`; manual: `gitleaks git` exits 1 on a
-    commit that adds a key
+  - Test: workflow job `secret-scan`, with `tests/scan-config` for a planted
+    key and what the configuration lets pass
   - Since: #852
 
 - CI-11: `.pre-commit-config.yaml` MUST run gitleaks on the staged changes
@@ -659,7 +660,8 @@ cover none of the changed files.
   Renovate's `pre-commit` manager moves the pins. shellcheck stays in CI
   only.
 
-  - Test: manual: `pre-commit run --all-files` passes
+  - Test: workflow job `code-lint` (`pre-commit run --all-files` with the
+    pinned hooks)
   - Since: #852
 
 ## Residual risk
