@@ -64,6 +64,10 @@ class Fetch(unittest.TestCase):
         self.assertEqual((len(requests), data), (3, b"text"))
         with self.assertRaises(urllib.error.HTTPError):
             self.fetch(RAW, None, busy, busy, busy, b"text")
+        # A release lookup that is no JSON is a failed download too.
+        release = json.dumps({"assets": [{"name": "a.tgz", "url": API}]}).encode()
+        requests, data = self.fetch(ASSET, "t", b"[object Object]", release, b"asset")
+        self.assertEqual((len(requests), data), (3, b"asset"))
 
     def test_missing_asset_fails(self):
         with self.assertRaises(SystemExit):
