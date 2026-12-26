@@ -866,10 +866,10 @@ coverage is named at each:
 
 ## Open questions
 
-- OQ-45: Keep the copyleft dependencies listed in [legal.md](legal.md) under
-  "Third-party licences" for commercial use? None can be swapped without
-  replacing Kapitan, a scanner or the playground. Pyodide is also served to
-  visitors without a notice of where its source is. Owner decision.
+- OQ-45: Keep the non-permissive components listed in [legal.md](legal.md)
+  under "Third-party licences" for commercial use? The table gives the reason
+  for each. Pyodide is also served to visitors without a notice of where its
+  source is. Owner decision.
 
 ## Implementation inventory
 

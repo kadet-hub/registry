@@ -134,7 +134,8 @@ addresses are the role addresses `contact@`, `privacy@`, `abuse@` and
 ## Third-party licences
 
 These third-party components are under a licence that is not permissive. The
-list covers the Python locks, the npm lock and the tools the workflows run.
+list covers the Python locks, the npm lock and the tools the workflows
+download or run.
 It leaves out the images of DEC-16 and the Debian packages of the sandbox
 image's base. Whether they stay for commercial use is OQ-45 in
 [marketplace.md](marketplace.md).
@@ -151,6 +152,8 @@ image's base. Whether they stay for commercial use is OQ-45 in
 | Pyodide | MPL-2.0 | served by kadet-hub.org | runs Kapitan's CPython packages in the browser (DEC-40) |
 | ClamAV | GPL-2.0 | static scan, as its own container | virus scan of the generator tree |
 | shellcheck | GPL-3.0 | `code-lint` job | shell linter (CI-3) |
+| `terraform` | BUSL-1.1 | `tf-schema-verify` job | reads provider schemas (QA-9); OpenTofu is MPL-2.0 |
+| CodeQL engine | GitHub CodeQL Terms and Conditions | `codeql` workflow | code scanning, free for public repositories |
 
 The name, mark and drawings of the site are reserved and outside the
 Apache-2.0 licence, as `NOTICE` says (DEC-52).
