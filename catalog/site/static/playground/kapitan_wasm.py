@@ -74,8 +74,8 @@ class _Manager:
         return {}
 
 
-multiprocessing.Pool = _Pool
-multiprocessing.Manager = _Manager
+multiprocessing.Pool = _Pool  # ty: ignore[invalid-assignment]
+multiprocessing.Manager = _Manager  # ty: ignore[invalid-assignment]
 
 
 class _Stubs(importlib.abc.MetaPathFinder, importlib.abc.Loader):

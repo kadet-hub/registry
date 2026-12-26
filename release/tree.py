@@ -69,7 +69,7 @@ def read_tar(path):
         for m in tar.getmembers():
             if not m.isreg():
                 raise ValueError(f"not a regular file in the tar: {m.name!r}")
-            files[m.name] = (bool(m.mode & 0o111), tar.extractfile(m).read())
+            files[m.name] = (bool(m.mode & 0o111), tar.extractfile(m).read())  # ty: ignore[missing-union-attribute]
     return files
 
 

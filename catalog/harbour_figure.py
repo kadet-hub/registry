@@ -24,8 +24,8 @@ SITE = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__
 RUN = SITE / "assets" / "harbour" / "run"
 OUT = SITE / "layouts" / "_partials"
 README = (RUN / "README.md").read_text()
-DATE = re.search(r"Recorded on (\d{4}-\d\d-\d\d)\.", README).group(1)
-KAPITAN = re.search(r"Kapitan (\d+\.\d+\.\d+)", README).group(1)
+DATE = re.search(r"Recorded on (\d{4}-\d\d-\d\d)\.", README).group(1)  # ty: ignore[missing-union-attribute]
+KAPITAN = re.search(r"Kapitan (\d+\.\d+\.\d+)", README).group(1)  # ty: ignore[missing-union-attribute]
 log = (RUN / "session.log").read_text().rstrip("\n").split("\n")
 files = {p: (RUN / p).read_text().rstrip("\n").split("\n") for p in (
     "inventory/targets/prod.yml", "inventory/classes/generators.yml", "compiled/prod/manifests/shop/web-cm.yml",

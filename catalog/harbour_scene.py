@@ -881,8 +881,8 @@ def unload(css, v, key, fall, drops, shift=0, advance=0, fade=False):
         css.append(f".h-{v}-load-{i} {{ transform: translateY({drop}px); }}")
         run(css, v, f"{v}-sp-{i}", f"sp-{i}", timed(D, [(t, d.format(*box)) for t, d in down + up]), f"{D}s linear")
         run(css, v, f"{v}-loadc-{i}", f"loadc-{i}", timed(D, [(t, d.format(*rope)) for t, d in down + up]), f"{D}s linear")
-        rest += [(te, "opacity: 0; transform: none"), (te + .01, f"opacity: 1; transform: none{ease}")]
-        rest += [(T2ND, f"opacity: 1; transform: {back}"), (T2ND + .01, f"opacity: 0; transform: {back}")] if i == 1 else [(D, "opacity: 1; transform: none")]
+        rest += [(te, "opacity: 0; transform: none"), (te + .01, f"opacity: 1; transform: none{ease}")]  # ty: ignore[unsupported-operator]
+        rest += [(T2ND, f"opacity: 1; transform: {back}"), (T2ND + .01, f"opacity: 0; transform: {back}")] if i == 1 else [(D, "opacity: 1; transform: none")]  # ty: ignore[unsupported-operator]
         trolley += [(t0, f"transform: {back}"), (tb, f"transform: {back}{ease}"), (tc, "transform: none"), (te, f"transform: none{ease}")]
     (a1, _b1, e1), (a2, b2, _e2) = turns
     for cls, rows in (("park", park), ("parkc", parkc), ("rest", rest), ("trolley", trolley + [(D, "transform: none")])):

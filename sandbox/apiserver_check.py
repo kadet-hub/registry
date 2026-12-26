@@ -148,13 +148,13 @@ def crd_files(schemas):
             docs = []
         crd = docs[0] if len(docs) == 1 and isinstance(docs[0], dict) else {}
         spec = crd.get("spec") if isinstance(crd.get("spec"), dict) else {}
-        names = spec.get("names") if isinstance(spec.get("names"), dict) else {}
+        names = spec.get("names") if isinstance(spec.get("names"), dict) else {}  # ty: ignore[missing-union-attribute]
         if (crd.get("apiVersion"), crd.get("kind")) != ("apiextensions.k8s.io/v1", "CustomResourceDefinition"):
             findings.append(f"QA-12: {rel}: does not hold exactly one apiextensions.k8s.io/v1 CustomResourceDefinition")
-        elif spec.get("group") != parts[0]:
-            findings.append(f"QA-12: {rel}: CRD of group {spec.get('group')}, not {parts[0]}")
-        elif len(parts) != 3 or parts[2] not in (f"{names.get('plural')}.yaml", f"{names.get('plural')}.json"):
-            findings.append(f"QA-12: {rel}: not named {parts[0]}/crds/{names.get('plural')}.yaml or .json")
+        elif spec.get("group") != parts[0]:  # ty: ignore[missing-union-attribute]
+            findings.append(f"QA-12: {rel}: CRD of group {spec.get('group')}, not {parts[0]}")  # ty: ignore[missing-union-attribute]
+        elif len(parts) != 3 or parts[2] not in (f"{names.get('plural')}.yaml", f"{names.get('plural')}.json"):  # ty: ignore[missing-union-attribute]
+            findings.append(f"QA-12: {rel}: not named {parts[0]}/crds/{names.get('plural')}.yaml or .json")  # ty: ignore[missing-union-attribute]
         elif not (isinstance(sources, dict) and isinstance(sources.get(parts[0]), dict)):
             findings.append(f"QA-12: {rel}: group {parts[0]} has no entry in sources.yaml")
         else:

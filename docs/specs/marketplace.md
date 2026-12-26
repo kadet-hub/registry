@@ -628,11 +628,10 @@ cover none of the changed files.
   Python files and MUST fail on any finding.
 
   `ty.toml` leaves out the tests and gate samples, and third-party imports,
-  which the job does not install. It switches off `missing-union-attribute`
-  and `not-subscriptable`: the checkers read parsed YAML and regex matches,
-  where these two reported about 160 findings on working code. Four files
-  switch off single rules; each entry gives its reason. A rule is switched
-  on again once its findings are fixed.
+  which the job does not install. Every rule stays on for the rest. A
+  finding is fixed, or silenced on its line with `# ty: ignore[rule]`. The
+  lines silenced when the job was added are values that an earlier check or
+  the file format guarantees, and dicts read from JSON without annotations.
 
   - Test: workflow job `code-lint`; manual: a function call with a wrong
     argument type fails it

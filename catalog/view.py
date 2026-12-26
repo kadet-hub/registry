@@ -67,7 +67,7 @@ def readme(path, name="README.md"):
             m = next((m for m in t.getmembers() if m.isfile() and m.name.removeprefix("./") == name), None)
             if m is None or m.size > README_MAX:
                 return None
-            return t.extractfile(m).read().decode("utf-8", errors="replace")
+            return t.extractfile(m).read().decode("utf-8", errors="replace")  # ty: ignore[missing-union-attribute]
     except (OSError, tarfile.TarError):
         return None
 
@@ -93,7 +93,7 @@ def changelog_sections(text, versions):
                 found[current[0]] = []
             continue
         if h:
-            line = "#" * min(6, 3 + len(h.group(1)) - current[1]) + line[h.end():]
+            line = "#" * min(6, 3 + len(h.group(1)) - current[1]) + line[h.end():]  # ty: ignore[not-subscriptable]
         if current:
             found[current[0]].append(line)
     return {v: "\n".join(lines).strip("\n") for v, lines in found.items() if "".join(lines).strip()}
@@ -252,20 +252,20 @@ def view(index, owner, lookup, artifacts=None, sboms=None, rekor=None, discussio
                    for v, r in sorted(versions.items(), key=lambda kv: semver(kv[0]), reverse=True)]
         for r in ordered:  # CAT-15: one entry per software and version, the first source wins
             first = {}
-            for c in r.get("compatibility") or []:
+            for c in r.get("compatibility") or []:  # ty: ignore[not-iterable]
                 first.setdefault((c["software"], c["version"]), c)
             if first:
                 r["compatibility"] = list(first.values())
         latest = next((r for r in ordered if not r.get("yanked")), None)
         shown = latest or ordered[0]
-        repo = shown["source"]["repo"]
+        repo = shown["source"]["repo"]  # ty: ignore[not-subscriptable]
         m = GITHUB.match(repo)
         stars = None
         if m:
             data = lookup(f"/repos/{m.group(1)}/{m.group(2)}")
             stars = str(data["stargazers_count"]) if data and "stargazers_count" in data else None  # 0 must show
         owners = []
-        for uid in shown.get("owners", []):
+        for uid in shown.get("owners", []):  # ty: ignore[not-iterable]
             data = lookup(f"/user/{uid}")
             owners.append({"id": str(uid), "login": data.get("login") if data else None})
         tar = os.path.join(artifacts, f"{name}.tar") if artifacts and latest else None
@@ -277,7 +277,7 @@ def view(index, owner, lookup, artifacts=None, sboms=None, rekor=None, discussio
         entries = sources or {}
         flagged = any(r.get("yanked") or r.get("advisories") for r in ordered)
         lastmod = newest(*(r.get("published") for r in ordered), changed(f"generators/{name}.yaml") if flagged else None)
-        for tag in {t for r in ordered for t in r.get("tags", [])}:
+        for tag in {t for r in ordered for t in r.get("tags", [])}:  # ty: ignore[not-iterable]
             tag_dates[tag] = newest(tag_dates.get(tag), lastmod)
         for group, kind, version in {*kinds, *(k for r in ordered for k in rendered_kinds(r) or [])}:
             dates = kind_dates.setdefault(section_of(group, version), {})
@@ -572,8 +572,8 @@ def security(report, generators, recipes):
                            "repository": repository, "page": page})
         scanned = [i for i in images if not i["missing"]]  # a tag no registry serves names no image
         failed = sum(i["error"] is not None for i in scanned)
-        counts = None if failed or not scanned else {s: sum(i["counts"][s] for i in scanned) for s in SEVERITIES}
-        return {"images": images, "count": len(scanned), "tagged": sum(i["tag"] for i in scanned), "failed": failed, "counts": counts,
+        counts = None if failed or not scanned else {s: sum(i["counts"][s] for i in scanned) for s in SEVERITIES}  # ty: ignore[invalid-argument-type, not-subscriptable]
+        return {"images": images, "count": len(scanned), "tagged": sum(i["tag"] for i in scanned), "failed": failed, "counts": counts,  # ty: ignore[no-matching-overload]
                 "total": sum(counts.values()) if counts else None, "grade": grade(counts) if counts else None}
 
     listed = set()
@@ -585,7 +585,7 @@ def security(report, generators, recipes):
             versions = report["pages"].get(f"{kind}/{e['name']}")
             refs = versions.get(e["latest"]["version"]) if isinstance(versions, dict) else None
             if isinstance(refs, list):
-                out[kind][e["name"]] = dict(page(refs), version=e["latest"]["version"])
+                out[kind][e["name"]] = dict(page(refs), version=e["latest"]["version"])  # ty: ignore[invalid-assignment]
     for key, versions in report["pages"].items():  # CAT-39: a recipe page without a listed version is built from main
         name = key.removeprefix("recipes/")
         if key.startswith("recipes/") and ("recipes", name) not in listed and isinstance(versions, dict):
