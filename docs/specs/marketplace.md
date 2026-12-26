@@ -254,7 +254,7 @@ cover none of the changed files.
   on the list: the index job reads it for the release notes (CON-10).
 
   - Test: manual: the release run after the merge of the pull request that introduced this
-  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: #689; `seo-guard.yml`: #735; root Markdown files by name: #723; `seo-gate.yml`: this change; `try.yml`: #796; `lock-freshness.yml`: #847; secret scan, hook and type check files: this change
+  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: #689; `seo-guard.yml`: #735; root Markdown files by name: #723; `seo-gate.yml`: this change; `try.yml`: #796; `lock-freshness.yml`: #847; secret scan, hook and type check files: #852
 
 - CI-3: The `code-lint` job MUST run ruff with its default rules on every
   Python file and shellcheck on every shell script of the registry, on
@@ -633,7 +633,7 @@ cover none of the changed files.
 
   - Test: workflow job `code-lint`; manual: a function call with a wrong
     argument type fails it
-  - Since: this change
+  - Since: #852
 
 - CI-10: The `secret-scan` job MUST run the pinned gitleaks over the history
   of the checked out pull request on every pull request and MUST fail on a
@@ -646,7 +646,7 @@ cover none of the changed files.
 
   - Test: workflow job `secret-scan`; manual: `gitleaks git` exits 1 on a
     commit that adds a key
-  - Since: this change
+  - Since: #852
 
 - CI-11: `.pre-commit-config.yaml` MUST run gitleaks on the staged changes
   and ruff on the staged Python files, with each hook repository pinned by
@@ -656,7 +656,7 @@ cover none of the changed files.
   only.
 
   - Test: manual: `pre-commit run --all-files` passes
-  - Since: this change
+  - Since: #852
 
 ## Residual risk
 

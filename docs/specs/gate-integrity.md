@@ -159,7 +159,7 @@ which only a maintainer pull request changes (GI-2, REV-1).
   run. The Dockerfile's checksum still decides what is accepted.
 
   - Test: `sandbox/test_github_fetch.py` (`Fetch.test_failed_download_is_tried_again`)
-  - Since: this change
+  - Since: #852
 
 - GI-6: Every third-party action MUST be pinned by full commit SHA and every
   downloaded tool binary by sha256 or by the digest of the image it is
