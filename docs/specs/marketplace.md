@@ -1,7 +1,7 @@
 # Kapitan generator marketplace
 
 Status: Approved
-Code: `generators/`, `recipes/`, `gate/`, `policy/`, `sandbox/`, `scan/`, `release/`, `consumer/`, `catalog/`, `tests/`, `docs/consumers.md`, `docs/authors.md`, `docs/incident.md`, `README.md`, `.github/`, `renovate.json`, `ruff.toml`
+Code: `.pre-commit-config.yaml`, `.gitleaks.toml`, `ty.toml`, `generators/`, `recipes/`, `gate/`, `policy/`, `sandbox/`, `scan/`, `release/`, `consumer/`, `catalog/`, `tests/`, `docs/consumers.md`, `docs/authors.md`, `docs/incident.md`, `README.md`, `.github/`, `renovate.json`, `ruff.toml`
 Verified against: main @ 970a5d4
 
 ## Problem
@@ -207,7 +207,7 @@ cover none of the changed files.
 - CI-1: Each pull request test job MUST run exactly when the change
   touches one of its inputs below, and MUST NOT run otherwise; the
   required `gate` check runs on every pull request (GI-1), and so do
-  `seo-guard` (CI-5) and `seo-gate` (CI-5a).
+  `seo-guard` (CI-5), `seo-gate` (CI-5a) and `secret-scan` (CI-10).
 
   The inputs are the job's own files plus every file outside them that
   its scripts call or read, taken from the scripts themselves. A script
@@ -229,6 +229,7 @@ cover none of the changed files.
   | `playground` | `playground.yml` | `catalog/playground/`, `catalog/site/static/playground/`, the page in Chrome: `catalog/site/content/playground.md`, layouts `playground.html` and `baseof.html` with its partials `seo.html` and `icons.html`, `catalog/site/static/style.css`, `site.js` and `theme.js`, `catalog/site/hugo.toml`; `catalog/test_catalog.py` (the `Playground` tests and the site build they run), `catalog/build`, `sandbox/Dockerfile`, `sandbox/requirements.in`, `sandbox/requirements.txt`, actions `setup-hugo`, `setup-oras`; also daily (PG-14) |
   | `try` | `try.yml` | `demo/`, `catalog/site/layouts/try.html` and its partial `snippet.html`, `catalog/site/content/try.md`, `catalog/build`, actions `setup-hugo`, `setup-kind`; also daily (CAT-85c) |
   | `specs` | `specs.yml` | the Markdown files directly in `docs/specs/` (CI-7) |
+  | `secret-scan` | `secret-scan.yml` | every pull request, because any file can hold a secret (CI-10) |
   | `lock-freshness` | `lock-freshness.yml` | every `requirements.in`, `requirements.txt` and `overrides.txt` (CI-8) |
   | `code-lint` | `code-lint.yml` | every pull request that changes a file other than Markdown and the entries `generators/*.yaml` and `recipes/*.yaml`, because the Python files and shell scripts it checks share no directory (CI-3) |
 
@@ -241,7 +242,8 @@ cover none of the changed files.
 - CI-2: A push to `main` MUST NOT start the release workflow when it
   changes only files that no release job reads: `docs/`, `tests/`,
   `README.md`, `CONTRIBUTING.md`, `SECURITY.md` and `TERMS.md` at the
-  repository root, `renovate.json`, `ruff.toml`, issue and pull
+  repository root, `renovate.json`, `ruff.toml`, `ty.toml`,
+  `.gitleaks.toml`, `.pre-commit-config.yaml`, `secret-scan.yml`, issue and pull
   request templates, `CODEOWNERS`, the rulesets `.github/ruleset*.json`,
   the test-only workflows of CI-1, CI-5 and CI-5a, the `scorecard`, `codeql` and `fuzz`
   workflows and `.clusterfuzzlite/` (GI-12 to GI-14).
@@ -252,7 +254,7 @@ cover none of the changed files.
   on the list: the index job reads it for the release notes (CON-10).
 
   - Test: manual: the release run after the merge of the pull request that introduced this
-  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: #689; `seo-guard.yml`: #735; root Markdown files by name: #723; `seo-gate.yml`: this change; `try.yml`: #796; `lock-freshness.yml`: #847
+  - Since: #58, #237, #243; `checksum-pins.yml` and `playground.yml`: #689; `seo-guard.yml`: #735; root Markdown files by name: #723; `seo-gate.yml`: this change; `try.yml`: #796; `lock-freshness.yml`: #847; secret scan, hook and type check files: this change
 
 - CI-3: The `code-lint` job MUST run ruff with its default rules on every
   Python file and shellcheck on every shell script of the registry, on
@@ -619,6 +621,45 @@ cover none of the changed files.
     `sandbox/krab/requirements.in` without compiling the lock fails it
   - Since: #847
 
+- CI-9: The `code-lint` job MUST run the pinned `ty` over the registry's
+  Python files and MUST fail on any finding.
+
+  `ty.toml` leaves out the tests and gate samples, and third-party imports,
+  which the job does not install. It switches off the three rules on a
+  value that may be `None` or of a union type
+  (`possibly-missing-attribute` family): the checkers read parsed YAML and
+  regex matches, where these rules reported some 200 findings on working
+  code. Three files with dynamic data or monkeypatching switch off single
+  rules; each entry gives its reason. A rule is switched on again once its
+  findings are fixed.
+
+  - Test: workflow job `code-lint`; manual: a function call with a wrong
+    argument type fails it
+  - Since: this change
+
+- CI-10: The `secret-scan` job MUST run the pinned gitleaks over the history
+  of the checked out pull request on every pull request and MUST fail on a
+  finding.
+
+  `.gitleaks.toml` allows checksum pins, `checksum/` annotations and the
+  placeholder values of one tutorial. It is read by this scan and the hook
+  of CI-11. The gate's scan of a generator tree uses
+  `policy/gitleaks.toml` (SEC-4). The job is no required check.
+
+  - Test: workflow job `secret-scan`; manual: `gitleaks git` exits 1 on a
+    commit that adds a key
+  - Since: this change
+
+- CI-11: `.pre-commit-config.yaml` MUST run gitleaks on the staged changes
+  and ruff on the staged Python files, with each hook repository pinned by
+  commit SHA.
+
+  Renovate's `pre-commit` manager moves the pins. shellcheck stays in CI
+  only.
+
+  - Test: manual: `pre-commit run --all-files` passes
+  - Since: this change
+
 ## Residual risk
 
 - RISK-1 (accepted, DEC-13): one maintainer account controls rulesets, policy
@@ -824,7 +865,10 @@ coverage is named at each:
 
 ## Open questions
 
-None.
+- OQ-45: Keep the copyleft dependencies listed in [legal.md](legal.md) under
+  "Third-party licences" for commercial use? None can be swapped without
+  replacing Kapitan, a scanner or the playground. Pyodide is also served to
+  visitors without a notice of where its source is. Owner decision.
 
 ## Implementation inventory
 
@@ -859,6 +903,9 @@ None.
 | `.github/workflows/{consumer-selftest,catalog-tests,release-tests}.yml` | CI-1: `consumer-selftest`, `catalog-tests`, `release-tests` |
 | `.github/workflows/code-lint.yml`, `ruff.toml` | CI-3 |
 | `.github/workflows/specs.yml` | CI-7 |
+| `.github/workflows/code-lint.yml`, `ty.toml` | CI-9 |
+| `.github/workflows/secret-scan.yml`, `.gitleaks.toml` | CI-10 |
+| `.pre-commit-config.yaml` | CI-11 |
 | `demo/`, `.github/workflows/try.yml` | CAT-85 to CAT-85e: the demo package, `image.env` with uv's image, and `check`, which runs the page's commands |
 | `.github/workflows/seo-guard.yml`, `catalog/seo_check.py`, `catalog/lastmod_check.py`, `catalog/seo_rules.json` | CI-5, CAT-11d, CAT-83a, CAT-83b: the SEO and lastmod checkers and their rules |
 | `.github/workflows/seo-gate.yml`, `gate/seo_gate.py` | CI-5a: the result of `seo-guard` as a check that fork registrations pass |

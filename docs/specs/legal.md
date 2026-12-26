@@ -130,3 +130,27 @@ addresses are the role addresses `contact@`, `privacy@`, `abuse@` and
   - Test: manual: `gh api -H 'Accept: application/vnd.github.raw' repos/kadet-hub/.github/contents/SECURITY.md`
     prints a file that says all four points. It did on 2026-10-29.
   - Since: #414; the file: kadet-hub/.github#7
+
+## Third-party licences
+
+These third-party components are under a licence that is not permissive. The
+list covers the Python locks, the npm lock and the tools the workflows run.
+It leaves out the images of DEC-16 and the Debian packages of the sandbox
+image's base. Whether they stay for commercial use is OQ-45 in
+[marketplace.md](marketplace.md).
+
+| Component | Licence | Used in | Why it is there |
+|---|---|---|---|
+| `jinja2-ansible-filters` | GPL-3.0 | sandbox image | `copier` needs it, and Kapitan 0.36.3 needs `copier` |
+| `yamllint` | GPL-3.0-or-later | sandbox image | Kapitan 0.36.3 needs it |
+| `pathspec` | MPL-2.0 | sandbox image | `copier` and `yamllint` need it |
+| `certifi` | MPL-2.0 | sandbox image, gate scanners | CA bundle of `requests` and `semgrep` |
+| `kapicorp-reclass` | Artistic-2.0 | sandbox image | Kapitan 0.36.3 needs it |
+| `semgrep` | LGPL-2.1-or-later | gate scanners | the SEC-3 rules are written for it |
+| `pygit2` | GPL-2.0 with linking exception | gate scanners | `guarddog` needs it (SEC-2) |
+| Pyodide | MPL-2.0 | served by kadet-hub.org | runs Kapitan's CPython packages in the browser (DEC-40) |
+| ClamAV | GPL-2.0 | static scan, as its own container | virus scan of the generator tree |
+| shellcheck | GPL-3.0 | `code-lint` job | shell linter (CI-3) |
+
+The name, mark and drawings of the site are reserved and outside the
+Apache-2.0 licence, as `NOTICE` says (DEC-52).
