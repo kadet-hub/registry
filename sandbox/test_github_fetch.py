@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+import urllib.error
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -23,11 +24,14 @@ class Fetch(unittest.TestCase):
 
         def urlopen(req, timeout):
             requests.append(req)
-            return io.BytesIO(bodies.pop(0))
+            body = bodies.pop(0)
+            if isinstance(body, Exception):
+                raise body
+            return io.BytesIO(body)
 
         env = {k: v for k, v in os.environ.items() if k != "GH_TOKEN"} | ({"GH_TOKEN": token} if token else {})
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, env, clear=True), \
-                mock.patch.object(github_fetch.urllib.request, "urlopen", urlopen):
+                mock.patch.object(github_fetch.urllib.request, "urlopen", urlopen), mock.patch("time.sleep"):
             out = os.path.join(d, "out")
             github_fetch.main(url, out)
             with open(out, "rb") as f:
@@ -53,6 +57,18 @@ class Fetch(unittest.TestCase):
             requests, data = self.fetch(url, None, b"body")
             self.assertEqual([(r.full_url, r.unredirected_hdrs, r.headers) for r in requests], [(url, {}, {})])
             self.assertEqual(data, b"body")
+
+    def test_failed_download_is_tried_again(self):
+        busy = urllib.error.HTTPError(RAW, 503, "Backend.max_conn reached", {}, None)
+        requests, data = self.fetch(RAW, None, busy, busy, b"text")
+        self.assertEqual((len(requests), data), (3, b"text"))
+        with self.assertRaises(urllib.error.HTTPError):
+            self.fetch(RAW, None, busy, busy, busy, b"text")
+        # A release lookup that is no release is a failed download too.
+        release = json.dumps({"assets": [{"name": "a.tgz", "url": API}]}).encode()
+        for body in (b"[object Object]", b'{"message": "busy"}', b'"busy"'):
+            requests, data = self.fetch(ASSET, "t", body, release, b"asset")
+            self.assertEqual((len(requests), data), (3, b"asset"))
 
     def test_missing_asset_fails(self):
         with self.assertRaises(SystemExit):

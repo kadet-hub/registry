@@ -1,0 +1,24 @@
+# CI-10, CI-11: the scan of this repository. The gate scans a generator tree
+# with policy/gitleaks.toml (SEC-4).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "checksum pins and checksum/<name> pod template annotations"
+regexTarget = "line"
+regexes = [
+  '''[A-Z0-9_]+_SHA(256|512)[=:] ?"?[0-9a-f]{64,128}"?\s*\\?$''',
+  '''^\s*checksum/[\w.-]+: ([0-9a-f]{32}|[0-9a-f]{64})\s*$''',
+]
+
+[[allowlists]]
+description = "placeholder values of the Helm conversion tutorial and their base64"
+# The regexes match the detected secret (no regexTarget), so ^ and $ anchor at
+# the value. AND joins `paths` with any one of them. tests/scan-config checks it.
+condition = "AND"
+paths = ['''^catalog/site/content/blog/convert-helm-chart-to-kapitan\.md$''']
+regexes = [
+  '''^my-client-(id|secret)$''',
+  '''^0123456789abcdef(0123456789abcdef|01234567)$''',
+  '''^(MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=|MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3|bXktY2xpZW50LXNlY3JldA==|bXktY2xpZW50LWlk)$''',
+]

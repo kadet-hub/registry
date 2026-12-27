@@ -151,6 +151,16 @@ which only a maintainer pull request changes (GI-2, REV-1).
   - Test: workflow job `workflow-lint` (`tests/workflow-policy`)
   - Since: #827
 
+- GI-6b: A download of `sandbox/github_fetch.py` that fails MUST be tried
+  up to two more times.
+
+  The sandbox image build fetches its tools with this script, outside the
+  reach of GI-6a. On 2026-12-25 one HTTP 503 from GitHub failed a release
+  run. The Dockerfile's checksum still decides what is accepted.
+
+  - Test: `sandbox/test_github_fetch.py` (`Fetch.test_failed_download_is_tried_again`)
+  - Since: #852
+
 - GI-6: Every third-party action MUST be pinned by full commit SHA and every
   downloaded tool binary by sha256 or by the digest of the image it is
   copied from. A download from GitHub MUST carry the job's `GITHUB_TOKEN`.

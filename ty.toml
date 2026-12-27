@@ -1,0 +1,17 @@
+# CI-9: ty over the registry's own Python. A finding is fixed, or silenced on
+# its line with `# ty: ignore[rule]`.
+[environment]
+python-version = "3.11" # as ruff.toml
+
+[src]
+# The gate samples stay as the gate has to see them; the tests are not typed.
+exclude = ["tests/samples", "tests/consumers", "**/test_*.py"]
+
+[rules]
+# Third-party packages live in the sandbox image and the scanner venv; code-lint installs neither.
+import-not-found = "ignore"
+
+[[overrides]]
+# Silenced here: a change to demo/ moves the commit that /try/ pins (CAT-85).
+include = ["demo/src/kadet_try/__init__.py"]
+rules = { missing-union-attribute = "ignore" }

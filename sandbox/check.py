@@ -115,7 +115,7 @@ def judge_exec(args, rules, allow):
     parsed = parse_argv(m.group(2)) if m else None
     if not parsed or not re.match(rf", {ADDR} \[", parsed[1]):
         return "unparseable"
-    exe, argv = m.group(1), parsed[0]
+    exe, argv = m.group(1), parsed[0]  # ty: ignore[missing-union-attribute]
     return None if exec_allowed(exe, argv, rules, allow) else f"exec {exe} {argv}"
 
 

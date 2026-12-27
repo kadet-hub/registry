@@ -93,7 +93,7 @@ def layer(ref, digest, artifact_type, work):
     with tarfile.open(tar) as t:
         for m in t.getmembers():
             if m.isfile():
-                files[m.name.removeprefix("./")] = t.extractfile(m).read().decode("utf-8")
+                files[m.name.removeprefix("./")] = t.extractfile(m).read().decode("utf-8")  # ty: ignore[missing-union-attribute]
     os.remove(tar)
     return files
 
@@ -108,8 +108,8 @@ def helm_binary(work):
     """helm as sandbox/Dockerfile pins it, so the gate and the page render with the same version."""
     with open(os.path.join(ROOT, "sandbox", "Dockerfile"), encoding="utf-8") as f:
         text = f.read()
-    version = re.search(r"^ARG HELM_VERSION=(\S+)", text, re.MULTILINE).group(1)
-    sha = re.search(r"^ARG HELM_SHA256=([0-9a-f]{64})", text, re.MULTILINE).group(1)
+    version = re.search(r"^ARG HELM_VERSION=(\S+)", text, re.MULTILINE).group(1)  # ty: ignore[missing-union-attribute]
+    sha = re.search(r"^ARG HELM_SHA256=([0-9a-f]{64})", text, re.MULTILINE).group(1)  # ty: ignore[missing-union-attribute]
     tgz = os.path.join(work, "helm.tgz")
     fetch(f"https://get.helm.sh/helm-{version}-linux-amd64.tar.gz", {sha}, tgz)
     with tarfile.open(tgz) as t:
@@ -174,7 +174,7 @@ def examples(index, work):
         entry.update(files=files, libs=refs)
         if helm:
             with tempfile.TemporaryDirectory(dir=work) as tmp:
-                entry["helm"] = helm_template(record["chart"], helm, os.path.join(HERE, "examples", ex["dir"], helm["values"]), tmp)
+                entry["helm"] = helm_template(record["chart"], helm, os.path.join(HERE, "examples", ex["dir"], helm["values"]), tmp)  # ty: ignore[not-subscriptable]
         out.append(entry)
     return {"libs": libs, "examples": out}
 
