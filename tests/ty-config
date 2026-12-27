@@ -8,12 +8,14 @@ trap 'rm -rf -- "$work"' EXIT
 status=0
 demo=demo/src/kadet_try/__init__.py
 
-# expect <number of findings> <path>: a file that calls .group() on an Optional match
+# expect <number of findings> <path> [source]; without source, a file that calls
+# .group() on an Optional match
 expect() {
+  local source=${3-'import re\n\nre.match("a", "b").group()\n'}
   rm -rf -- "$work/tree"
   mkdir -p -- "$work/tree/$(dirname -- "$2")"
   cp -- "$root/ty.toml" "$work/tree/"
-  printf 'import re\n\nre.match("a", "b").group()\n' >"$work/tree/$2"
+  printf '%b' "$source" >"$work/tree/$2"
   found=$(cd -- "$work/tree" && ty check --output-format github 2>/dev/null | grep -c '^::error' || true)
   if [[ $found != "$1" ]]; then
     echo "$2: expected $1 findings, got $found"
@@ -27,6 +29,8 @@ expect 1 gate/a.py
 # [src] exclude holds for a bare `ty check`.
 expect 0 gate/test_a.py
 expect 0 tests/samples/a.py
+# A missing third-party package is no finding.
+expect 0 gate/b.py 'import no_such_package\n'
 # The override of the demo package.
 expect 0 $demo
 
