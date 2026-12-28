@@ -41,7 +41,7 @@ def schema_package(key, entry, files):
     package = {
         "name": e["software"] if isinstance(e.get("software"), str) else key,
         "SPDXID": "SPDXRef-Package-" + hashlib.sha256(key.encode()).hexdigest()[:16],
-        "downloadLocation": source if re.fullmatch(r"https?://\S+", source) else "NOASSERTION",
+        "downloadLocation": source if re.fullmatch(r"https?://\S+", source) else "NOASSERTION",  # ty: ignore[no-matching-overload]
         "filesAnalyzed": True,
         "packageVerificationCode": verification_code(files),
         "licenseConcluded": "NOASSERTION",
@@ -99,7 +99,7 @@ def sbom(tar, meta, ref, digest, now, schemas=None):
     files = []
     with tarfile.open(tar) as t:
         for m in sorted((m for m in t.getmembers() if m.isfile()), key=lambda m: m.name):
-            data = t.extractfile(m).read()
+            data = t.extractfile(m).read()  # ty: ignore[missing-union-attribute]
             name = m.name.removeprefix("./")
             files.append({
                 "fileName": f"./{name}",
@@ -114,7 +114,7 @@ def sbom(tar, meta, ref, digest, now, schemas=None):
     sources = schemas["sources"] if schemas else {}
     for f in files:
         path = f["fileName"][2:]
-        rel = path[len(schemas["dir"]) + 1:] if schemas and path.startswith(schemas["dir"] + "/") else ""
+        rel = path[len(schemas["dir"]) + 1:] if schemas and path.startswith(schemas["dir"] + "/") else ""  # ty: ignore[missing-union-attribute]
         if "/" in rel:
             groups.setdefault(schema_key(rel, sources), []).append(f)
         else:

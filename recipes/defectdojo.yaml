@@ -1,7 +1,7 @@
 source:
   repo: https://github.com/kadet-hub/recipes.git
   path: defectdojo
-  tag: defectdojo-v1.0.0
-  sha: 0e17f2d3255a7977b80e690498b31fe4b7901167
+  tag: defectdojo-v1.0.1
+  sha: deb1f40ed4e89a12cb8934f4d5dec991e13594b7
 owners: [3042152]
 exceptions: []

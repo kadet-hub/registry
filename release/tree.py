@@ -69,7 +69,10 @@ def read_tar(path):
         for m in tar.getmembers():
             if not m.isreg():
                 raise ValueError(f"not a regular file in the tar: {m.name!r}")
-            files[m.name] = (bool(m.mode & 0o111), tar.extractfile(m).read())
+            f = tar.extractfile(m)
+            if f is None:  # not for a regular file; narrows the type
+                raise ValueError(f"unreadable file in the tar: {m.name!r}")
+            files[m.name] = (bool(m.mode & 0o111), f.read())
     return files
 
 

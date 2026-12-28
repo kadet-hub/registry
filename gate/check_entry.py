@@ -97,14 +97,12 @@ def step_files(a):
     path = ""
     if not findings and entries:
         e = entries[0]
-        if e["status"] == "removed":
-            path = "removed:" + e["filename"]
-        elif e["status"] == "renamed":
+        if e["status"] == "renamed":
             findings.append("GI-2: renaming an entry is a removal plus a new entry")
         elif not ENTRY_PATH.match(e["filename"]):
             findings.append(f"REG-2: entry path must match generators/<name>.yaml or recipes/<name>.yaml: {e['filename'][:100]!r}")
         else:
-            path = e["filename"]
+            path = ("removed:" if e["status"] == "removed" else "") + e["filename"]
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(path)
     return findings
@@ -118,12 +116,12 @@ def step_entry(a):
     reserved_main = set(lines(os.path.join(a.base, "policy", "reserved-names.txt")))
     if path.startswith("removed:"):
         # REG-9: a removal reserves the name in the same pull request.
-        name = ENTRY_PATH.match(path[len("removed:"):]).group(1)
+        name = ENTRY_PATH.match(path[len("removed:"):]).group(1)  # ty: ignore[missing-union-attribute]
         reserved_head = set(lines(a.reserved)) if os.path.exists(a.reserved) else set()
         with open(a.out, "w", encoding="utf-8") as f:
             json.dump({"removed": name}, f)
         return [] if name in reserved_head else [f"REG-9: removing {name} must add it to policy/reserved-names.txt"]
-    name = ENTRY_PATH.match(path).group(1)
+    name = ENTRY_PATH.match(path).group(1)  # ty: ignore[missing-union-attribute]
     kind = os.path.dirname(path)
     if os.path.getsize(a.head) > MAX_ENTRY:
         return ["GI-1: entry file too large"]
@@ -148,7 +146,7 @@ def step_entry(a):
     tag = TAG.match(entry["source"]["tag"])
     src = entry["source"]
     if kind == "recipes" and (src["repo"], src["path"], src["tag"], entry.get("exceptions")) \
-            != (RECIPES_REPO, name, f"{name}-v{tag.group('version')}", []):
+            != (RECIPES_REPO, name, f"{name}-v{tag.group('version')}", []):  # ty: ignore[missing-union-attribute]
         findings.append(f"REC-1: a recipe entry sets source.repo {RECIPES_REPO}, source.path {name}, source.tag {name}-vX.Y.Z and exceptions []")
     if old is None:
         if kind == "recipes" and not maintainer:
@@ -173,12 +171,12 @@ def step_entry(a):
         old_tag = TAG.match(old["source"]["tag"])
         if (old["source"]["tag"], old["source"]["sha"]) == (entry["source"]["tag"], entry["source"]["sha"]):
             pass  # not a bump: yanked, advisories, exceptions or owners changed
-        elif old_tag.group("prefix") != tag.group("prefix"):
+        elif old_tag.group("prefix") != tag.group("prefix"):  # ty: ignore[missing-union-attribute]
             findings.append("REG-6: the tag prefix must not change")
-        elif tuple(map(int, tag.group("version").split("."))) <= tuple(map(int, old_tag.group("version").split("."))):
-            findings.append(f"REG-6: {tag.group('version')} is not newer than {old_tag.group('version')}")
+        elif tuple(map(int, tag.group("version").split("."))) <= tuple(map(int, old_tag.group("version").split("."))):  # ty: ignore[missing-union-attribute]
+            findings.append(f"REG-6: {tag.group('version')} is not newer than {old_tag.group('version')}")  # ty: ignore[missing-union-attribute]
     with open(a.out, "w", encoding="utf-8") as f:
-        json.dump({"name": name, "new": old is None, "version": tag.group("version"), **entry["source"],
+        json.dump({"name": name, "new": old is None, "version": tag.group("version"), **entry["source"],  # ty: ignore[missing-union-attribute]
                    "owners": entry["owners"], "exceptions": entry.get("exceptions", []),
                    "previous_sha": old["source"]["sha"] if old else None}, f)
     return findings
@@ -204,7 +202,7 @@ def quality(tree, manifest, entry, root_license, policy):
         findings.append("QA-1: README.md missing")
     elif not any("parameters:" in m.group(2) for m in FENCE.finditer(readme)):
         findings.append("QA-1: README.md has no inventory example (a fenced block with parameters:)")
-    version = re.search(r"(\d+\.\d+\.\d+)$", entry["tag"]).group(1)
+    version = re.search(r"(\d+\.\d+\.\d+)$", entry["tag"]).group(1)  # ty: ignore[missing-union-attribute]
     changelog = read_text(os.path.join(tree, "CHANGELOG.md"))
     entry_line = re.compile(rf"(?<![\w.])v?{re.escape(version)}(?![\w.-])")
     if changelog is None:
@@ -220,7 +218,7 @@ def quality(tree, manifest, entry, root_license, policy):
     for node in body:
         if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__version__" for t in node.targets) \
                 and not (isinstance(node.value, ast.Constant) and node.value.value == version):
-            findings.append(f"QA-1a: __init__.py sets __version__ to {ast.get_source_segment(init, node.value)[:100]!r}, the tag is {version}")
+            findings.append(f"QA-1a: __init__.py sets __version__ to {ast.get_source_segment(init, node.value)[:100]!r}, the tag is {version}")  # ty: ignore[not-subscriptable]
             break
     text = read_text(os.path.join(tree, "LICENSE"), LICENSE_HEAD)
     if text is None and root_license:

@@ -131,6 +131,9 @@ Recipe entries `recipes/<name>.yaml` have the same shape; REC-1 to REC-3 in
   the others in the weekly window. The default branch name would be shared by every entry of one
   source repository and major version.
 
+  Renovate's `pre-commit` manager is switched on for the hook pins of
+  CI-11.
+
   Renovate also bumps the tool pins and, where the source allows it, the
   checksum in the same pull request. Each pin uses one of three
   mechanisms:

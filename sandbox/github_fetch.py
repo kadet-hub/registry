@@ -9,11 +9,13 @@ its download URL, and a raw file with the token. Without GH_TOKEN the URL is
 fetched as it is. The Dockerfile checks the SHA-256.
 """
 
+import http.client
 import json
 import os
 import re
 import shutil
 import sys
+import time
 import urllib.request
 
 RELEASE = re.compile(r"https://github\.com/([^/]+/[^/]+)/releases/download/([^/]+)/([^/]+)")
@@ -47,8 +49,16 @@ def source(url, token):
 def main(url, out):
     token = os.environ.get("GH_TOKEN")
     print(f"github_fetch.py: {url} {'with the token' if token else 'anonymously'}", file=sys.stderr)
-    with urllib.request.urlopen(source(url, token), timeout=60) as r, open(out, "wb") as f:
-        shutil.copyfileobj(r, f)
+    for attempt in (1, 2, 3):  # GI-6b
+        try:
+            with urllib.request.urlopen(source(url, token), timeout=60) as r, open(out, "wb") as f:
+                shutil.copyfileobj(r, f)
+            return
+        except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException) as e:  # the middle three: a lookup that is no release
+            if attempt == 3:
+                raise
+            print(f"github_fetch.py: {e}, trying again", file=sys.stderr)
+            time.sleep(5)
 
 
 if __name__ == "__main__":
