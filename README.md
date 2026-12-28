@@ -132,5 +132,6 @@ No second person reviews the maintainer's own changes or those coding
 agents make for the maintainer. They merge through the maintainer's admin
 bypass once `neat-bot` approved. Pull requests from anyone else also need
 the maintainer's approval. Renovate merges most of its own dependency
-updates once every check passed, without `neat-bot`. The rules are in
+updates once every check passed, without `neat-bot`, and so it does with
+new versions from kadet-hub/generators and kadet-hub/recipes. The rules are in
 [docs/specs/gate-integrity.md](docs/specs/gate-integrity.md#review).
