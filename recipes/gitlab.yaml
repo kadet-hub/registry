@@ -1,0 +1,7 @@
+source:
+  repo: https://github.com/kadet-hub/recipes.git
+  path: gitlab
+  tag: gitlab-v1.0.1
+  sha: a88bcfab7ebe97dd4d65d1552f0d338298f5b3d2
+owners: [3042152]
+exceptions: []
