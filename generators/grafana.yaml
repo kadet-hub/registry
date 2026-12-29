@@ -1,6 +1,6 @@
 source:
   repo: https://github.com/kadet-hub/generators.git
   path: grafana
-  tag: grafana-v1.0.3
-  sha: d713c09aa9d175f362ab50bd68f7991102d9308a
+  tag: grafana-v1.0.5
+  sha: bd70476204765a5964c7e9334deece9baaf72538
 owners: [3042152]
