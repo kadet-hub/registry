@@ -218,9 +218,12 @@ try {
     const menu = page.locator("#menu"), nav = page.locator("#site-nav");
     if (width <= 768) {
       if (await nav.isVisible()) fail(`CAT-9i: closed menu is visible at ${width}px`);
-      await menu.focus();
+      // The nav precedes both buttons in DOM order, so start on the brand to test its closed tab stops.
+      await page.locator("header.site .brand").focus();
       await page.keyboard.press("Tab");
-      if (await page.evaluate(() => !!document.activeElement.closest("nav"))) fail(`CAT-9i: hidden menu has a tab stop at ${width}px`);
+      if (await page.evaluate(() => document.activeElement.id) !== "theme") fail(`CAT-9i: hidden menu interrupts focus from brand to theme at ${width}px`);
+      await page.keyboard.press("Tab");
+      if (await page.evaluate(() => document.activeElement.id) !== "menu") fail(`CAT-9i: focus did not reach closed menu button at ${width}px`);
       await menu.focus();
       await page.keyboard.press("Enter");
       for (const label of ["Quickstart", "Generators", "Recipes", "Stacks", "Guides", "More"]) {
@@ -233,7 +236,7 @@ try {
       await page.keyboard.press("Enter");
       await page.keyboard.press("Tab");
       await page.keyboard.press("Escape");
-      if (await page.locator(".nav-more").getAttribute("open") !== null || await menu.getAttribute("aria-expanded") !== "true" ||
+      if (await page.locator(".nav-more[open]").count() !== 0 || await menu.getAttribute("aria-expanded") !== "true" ||
           await page.evaluate(() => document.activeElement.textContent) !== "More") fail(`CAT-9i: Escape did not close More first at ${width}px`);
       await page.keyboard.press("Escape");
       if (await nav.isVisible() || await page.evaluate(() => document.activeElement.id) !== "menu") fail(`CAT-9i: Escape did not restore menu focus at ${width}px`);
