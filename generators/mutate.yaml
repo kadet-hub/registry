@@ -1,6 +1,6 @@
 source:
   repo: https://github.com/kadet-hub/generators.git
   path: mutate
-  tag: mutate-v0.2.1
-  sha: c4dc628fea58f3adeae561d3c5d3449b8dbc1039
+  tag: mutate-v0.2.3
+  sha: 762d1d69ffdb5e05ce4e402a4ba762098a049d44
 owners: [3042152]
