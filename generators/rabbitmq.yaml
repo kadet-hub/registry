@@ -1,6 +1,6 @@
 source:
   repo: https://github.com/kadet-hub/generators.git
   path: rabbitmq
-  tag: rabbitmq-v1.1.2
-  sha: ce5ef36216af01b1b13b8bc16549aa2d8a40892f
+  tag: rabbitmq-v1.1.5
+  sha: a951b38503dbf9e680a819bc97849f8928d9fedf
 owners: [3042152]
