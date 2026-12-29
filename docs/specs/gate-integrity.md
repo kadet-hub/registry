@@ -73,7 +73,7 @@ which only a maintainer pull request changes (GI-2, REV-1).
   - Test: manual: AC-9 run on #9 (2026-10-08, `pull_request_target`);
     workflow job `gate` on the pull request that moved it to `pull_request`;
     queue activation: AC-17
-  - Since: #8; `pull_request` and the base checkout: this change
+  - Since: #8; `pull_request` and the base checkout: this change; queue activation: not implemented
 
 - GI-2: A pull request from a non-maintainer MUST add or modify exactly one
   file, `generators/<name>.yaml` with `<name>` equal to the entry's `name`.
@@ -153,7 +153,7 @@ which only a maintainer pull request changes (GI-2, REV-1).
 
   - Test: manual: AC-9 run on #9 (2026-10-08) (partial: not repeated for
     `renders`, not repeated for `pull_request`); queue activation: AC-17
-  - Since: #8; `renders`: #389; `pull_request`: this change
+  - Since: #8; `renders`: #389; `pull_request`: this change; queue activation: not implemented
 
 - GI-6a: Every download of a tool in `.github/` MUST be tried again when it
   fails, up to three more times with `curl` and up to two more with
@@ -515,7 +515,7 @@ code diff and the output diff, not only the verdict.
   enforced for Renovate. No other actor may have one.
 
   - Test: manual: `gh api repos/kadet-hub/registry/rulesets` matches `.github/ruleset.json`; queue activation: AC-17
-  - Since: #10; `renders`: #389; no other bypass: #837
+  - Since: #10; `renders`: #389; no other bypass: #837; queue activation: not implemented
 
 - REV-2: The gate MUST post the comment described above on every pull request
   that adds or changes an entry.
@@ -636,7 +636,7 @@ code diff and the output diff, not only the verdict.
   timestamp.
 
   - Test: manual: `renovate.json` `automerge` rules; `gh api repos/kadet-hub/registry/rulesets` lists Integration 2740 with `bypass_mode: pull_request` on `main`; `release tags` in `gh api repos/kadet-hub/recipes/rulesets` and `gh api repos/kadet-hub/generators/rulesets` has the rules `update` and `deletion` and no bypass; queue activation: AC-17
-  - Since: #441; entry bumps from kadet-hub's own repositories: this change
+  - Since: #441; entry bumps from kadet-hub's own repositories: this change; queue activation: not implemented
 
 - REV-6: README.md MUST say how changes are reviewed: that `neat-bot` is
   an automated reviewer whose approval and findings are handled before the
