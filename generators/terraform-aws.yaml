@@ -1,6 +1,6 @@
 source:
   repo: https://github.com/kadet-hub/generators.git
   path: terraform-aws
-  tag: terraform-aws-v0.1.5
-  sha: 75731f173960a0d9d4e14ce92d7e6bc9bf8f0678
+  tag: terraform-aws-v0.1.6
+  sha: ebd30f5ba97096011178a81ffe1c0190023e8fc6
 owners: [3042152]
