@@ -503,7 +503,7 @@ unused.
   be absent from the tab order.
 
   - Test: `catalog/browser.mjs` (CAT-9i)
-  - Since: this change
+  - Since: #866
 
 - CAT-9d: Below 48rem the tag chips of `/generators/` MUST be collapsed
   behind a "Filter by tag" button that counts the selected tags.

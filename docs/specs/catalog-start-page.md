@@ -280,7 +280,7 @@ CAT-62, CAT-63, CAT-65.
   with normal text and at 200% text size.
 
   - Test: `catalog/browser.mjs` (CAT-67n)
-  - Since: this change
+  - Since: #866
 
 ## The live edit
 

@@ -550,7 +550,7 @@ screen readers left the name out.
   during worker loading or after an unsuccessful compile.
 
   - Test: `browser.mjs` (PG-32)
-  - Since: this change
+  - Since: #866
 
 - PG-33: Editing a file or changing the example or backend MUST invalidate
   the compiled output, log and parameter sources. The page MUST hide those
@@ -560,7 +560,7 @@ screen readers left the name out.
   the loading status stays visible (PG-27).
 
   - Test: `browser.mjs` (PG-33)
-  - Since: this change
+  - Since: #866
 
 ## Verification
 
