@@ -1,6 +1,6 @@
 source:
   repo: https://github.com/kadet-hub/generators.git
   path: flux
-  tag: flux-v1.1.0
-  sha: cca18f9c91c74892b720ed194ad0d2facb7646a2
+  tag: flux-v1.1.4
+  sha: 1fb0e4476cb323e1335de9c23395bb0a53e40ef5
 owners: [3042152]
