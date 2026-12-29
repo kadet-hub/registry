@@ -591,20 +591,21 @@ screen readers left the name out.
   shows the first output with tokens, and gets back the same text from a
   highlighted 2,000-line YAML, a JSON and a Markdown file; Prism's licence
   is served; the catalog tests find every token colour at 4.5:1 or more.
-- AC-48 (PG-26 to PG-31): Chrome finds focus on the example selector right
+- AC-48 (PG-26 to PG-33): Chrome finds focus on the example selector right
   after the start, the Compile button disabled, Ctrl+Enter without effect
   and the progress bar shown before the worker is ready, the progress bar
   hidden after, the status of the YAML error in the warning style and that
   of a successful compile without it, and a start whose `packages.json` or
   `pyodide.mjs` fails to load as a warning that says to reload; the catalog
   tests find the project files as a named group and the link to the output
-  below 60rem.
+  below 60rem. Chrome switches examples before the worker is ready and
+  after editing multiple files, finds the edits on return, and compiles
+  the retained inputs. It also checks that edits hide previous output,
+  logs and parameter sources, an outdated reply cannot restore them, and
+  a compile of the latest inputs restores their current results or error.
 
-  Partial: the Chrome part runs in the `playground` workflow, which a pull
-  request starts only when it changes one of the workflow's `paths`. A pull
-  request that changes only `catalog/test_catalog.py` or
-  `catalog/site/static/style.css` does not run it; the next daily run on
-  main does.
+  The Chrome part runs in the `playground` workflow on pull requests
+  touching its listed paths and on the daily run on main.
 
 ## Alternatives
 
@@ -639,10 +640,10 @@ screen readers left the name out.
 | `catalog/playground/test_provenance.py` | Unit tests of the replay against fixture inventories, run in the sandbox image (PG-15 to PG-19) |
 | `catalog/playground/check` | Compiles every example in the sandbox image and compares (PG-6) |
 | `catalog/playground/report` | Opens or updates the issue of a failed scheduled run (PG-14) |
-| `catalog/playground/browser.mjs` | The page in Chrome (PG-3, PG-7 to PG-11, PG-15, PG-17 to PG-19, PG-21 to PG-24, PG-26 to PG-28, PG-30) |
+| `catalog/playground/browser.mjs` | The page in Chrome (PG-3, PG-7 to PG-11, PG-15, PG-17 to PG-19, PG-21 to PG-24, PG-26 to PG-28, PG-30, PG-32, PG-33) |
 | `catalog/playground/examples.json`, `examples/` | The examples (PG-21) |
 | `catalog/playground/package.json`, `package-lock.json` | Pyodide, Prism and playwright-core pins; Renovate's npm manager moves them (PG-24) |
-| `catalog/site/static/playground/` | `playground.js` (page, PG-26 to PG-28, PG-30), `worker.js`, `kapitan_wasm.py` (PG-2, PG-3, PG-15 to PG-19), `syntax.js` (PG-23) |
+| `catalog/site/static/playground/` | `playground.js` (page, PG-26 to PG-28, PG-30, PG-32, PG-33), `worker.js`, `kapitan_wasm.py` (PG-2, PG-3, PG-15 to PG-19), `syntax.js` (PG-23) |
 | `catalog/site/layouts/playground.html`, `content/playground.md` | The page (PG-4, PG-9, PG-11, PG-13, PG-15 to PG-18, PG-22, PG-27 to PG-29, PG-31) |
 | `catalog/build` | Runs `build.py` online, copies `$CATALOG_PLAYGROUND` offline (PG-13) |
 | `.github/workflows/playground.yml` | AC-40, AC-41, AC-44 to AC-46, AC-48, PG-14 |

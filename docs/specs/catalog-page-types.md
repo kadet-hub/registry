@@ -381,13 +381,17 @@ unused.
     cards side by side in each of these lists at 1440 px, one at 375 px
   - Since: #711
 
-- AC-50 (CAT-9h, CAT-54, CAT-59, CAT-71, CAT-71a, CAT-72, CAT-73,
-  CAT-76, CAT-79): the implementation pull request adds a script that
+- AC-50 (CAT-9h, CAT-9i, CAT-54, CAT-59, CAT-67n, CAT-71, CAT-71a,
+  CAT-72, CAT-73, CAT-76, CAT-79): the implementation pull request adds a script that
   renders one page of every type above with the repository's headless
   Chrome, through playwright-core as `catalog/playground/browser.mjs`
   does, in the light and the dark theme. On each rendered page it finds
   no text below 4.5:1 against its background, and it runs the rendered
-  checks that CAT-9h, CAT-76 and CAT-79 name. The pull request attaches 20 screenshots for review: the start page,
+  checks that CAT-9h, CAT-76 and CAT-79 name. At 320, 375, 768 and 1440 px
+  the script checks that the start page and its search fit the viewport,
+  including at 320 px with 200% text size. On narrow screens it checks the
+  closed menu's tab order, focus in the open menu and Escape closing More
+  before the outer menu. The pull request attaches 20 screenshots for review: the start page,
   `/generators/`, one generator page, one guide and one recipe page, each
   at 375 and 1440 px in both themes. Check: the script, run in the pull
   request; manual: the review of the screenshots.

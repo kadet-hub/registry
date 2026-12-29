@@ -83,18 +83,19 @@ try {
     const select = $("pg-example");
     const change = (index) => { select.selectedIndex = index; select.dispatchEvent(new Event("change")); };
     const edit = (value) => { editor.value = value; editor.dispatchEvent(new Event("input")); };
-    edit(original + "\n# edited while loading");
+    const draft = original + "\n# edited while loading";
+    edit(draft);
     change(1);
+    const switched = $("pg-editor").value !== draft;
     change(0);
-    const kept = editor.value === original + "\n# edited while loading";
-    edit(original);
-    return { ...seen, kept, status: $("pg-status").textContent };
+    const kept = $("pg-editor").value === draft;
+    return { ...seen, switched, kept, status: $("pg-status").textContent };
   });
   release();
   if (early.ready) fail("PG-27, PG-28: the worker was ready although Pyodide was held back");
   if (!early.disabled) fail("PG-27: Compile is enabled before the worker is ready");
   if (!early.progress) fail("PG-28: no progress bar while the worker loads");
-  if (!early.kept || !early.status.startsWith("Loading")) fail("PG-27, PG-32: switching while loading loses edits or loading status");
+  if (!early.switched || !early.kept || !early.status.startsWith("Loading")) fail("PG-27, PG-32: switching while loading loses edits or loading status");
   // An extra compile would shift every run number the steps below wait for.
   if (early.status.startsWith("Compiling")) throw new Error("PG-27: Ctrl+Enter compiled before the worker was ready");
   const options = await page.$$eval("#pg-example option", (os) => os.map((o) => o.value));
@@ -102,6 +103,7 @@ try {
   let r = await step(runs, options[0]);
   console.log(`first output ${((Date.now() - t0) / 1000).toFixed(1)} s after the start`);
   if (r.exit !== "0" || r.files === 0) fail(`${options[0]}: no output`);
+  if (!(await page.inputValue("#pg-editor")).endsWith("\n# edited while loading")) fail("PG-32: draft was lost when the worker became ready");
   if (await page.isVisible("#pg-progress")) fail("PG-28: the progress bar stays after the worker is ready");
   if (await page.$eval("#pg-status", (s) => s.classList.contains("warning"))) fail("PG-30: a successful compile is shown as a warning");
   // The first example is basics: dev lists apps.web, which lists common, and each sets app.replicas.
