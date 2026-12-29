@@ -105,11 +105,54 @@ the build job (RISK-10).
 - DEC-13: The marketplace starts with one maintainer (RISK-1) and without
   first-party entries; the gate is validated with the samples in
   `tests/samples/`.
-- DEC-14: Pull requests merge only when up to date with `main`, so the gate
-  verdict reflects the current policy. There is no merge queue: its
-  `merge_group` checks run the workflow from the queued branch, which breaks
-  GI-1. Authors update their own branches; a maintainer who updates a branch
-  becomes the last pusher and cannot approve it (REV-1).
+- DEC-14: Changes merge only after the gate has checked them against the
+  current policy on `main`. Until AC-17 passes, pull requests must be up to
+  date with `main` and the merge queue remains disabled. Authors update
+  their own branches; a maintainer who updates a branch becomes the last
+  pusher and cannot approve it (REV-1).
+
+  Proposed queue design, pending AC-17: `pull_request` and `merge_group`
+  events start a signal workflow. A `workflow_run` workflow on `main`
+  independently identifies the pull request or live queue candidate and
+  its author through the GitHub API, including `MergeQueueEntry` for the
+  queue. It verifies that the candidate's tree contains exactly that pull
+  request's changes against the current base. It runs the gate and renders
+  checks using scripts, policy and actions from the verified base commit
+  (GI-1, GI-3). Queue content is data, including any workflow files.
+  A missing, ambiguous or superseded candidate fails the check. The initial
+  queue sets `max_entries_to_build` and `max_entries_to_merge` to one, with
+  `ALLGREEN` grouping, so the existing single-entry gate can
+  validate each pull request against its own current base.
+
+  A dedicated GitHub App reports the trusted check results for both pull
+  request and queue commits. The required `gate`, `renders` and `pr-checks`
+  contexts use the App as their sole expected source (GI-5, REV-5). The App
+  has only check-writing and the read permissions it needs. Its credential
+  stays in a `main`-only environment
+  (GI-15), in a reporting job separate from the gate jobs. The trusted
+  workflow consumes neither artifacts nor conclusions from the signal
+  workflow. This prevents a queued workflow from supplying its own passing
+  verdict. The gate and renders results bind to the exact candidate SHA.
+
+  After AC-17 passes, a separate queue and status-check ruleset may replace
+  the strict up-to-date check. Renovate must have no bypass of that ruleset.
+  Its review bypass stays limited to the review ruleset,
+  and REV-4 and REV-5 continue to govern which pull requests may merge.
+  At queue activation, eligible Renovate automerges switch to
+  `platformAutomerge: true`, so GitHub auto-merge enqueues them
+  ([Renovate merge queue documentation](https://docs.renovatebot.com/key-concepts/automerge/#github-merge-queue)).
+  GitHub waits for required checks, so the App's required `pr-checks`
+  result must enforce REV-5's all-checks requirement before enqueue and
+  again on the queue candidate. AC-17 must demonstrate enqueueing with
+  the existing review bypass. The bypass remains in `pull_request` mode
+  and allows no direct push to `main`.
+
+  GitHub permits organization-owned public repositories to use the queue;
+  private repositories require Enterprise Cloud ([GitHub merge queue documentation](https://docs.github.com/en/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)).
+  On 2026-12-29, creating and reading rulesets in a private test repository
+  on the organization's Free plan returned `FORBIDDEN` despite repository
+  admin access. The queue could not be exercised there. Validation requires
+  an eligible, non-publishing test repository before any live rule change.
 - DEC-15: The marketplace lists no generator that renders a chart named in
   the consumer's inventory. SEC-8 pins and scans only the charts a manifest
   declares, so the gate cannot vouch for a chart it never fetched, and the
@@ -600,6 +643,25 @@ cover none of the changed files.
   published), `release/test_release.py` (`BuildAll.test_recipe_record` for
   the record), `consumer/test_consumer.py` (`Includes` for the consumer
   checks), `consumer-selftest` (not written).
+
+- AC-17 (GI-1, GI-2, GI-3, GI-5, GI-15, REV-1, REV-4, REV-5): before
+  enabling the merge queue, exercise the proposed DEC-14 design in an
+  eligible non-publishing test repository. Two independent Renovate entry
+  bumps pass their pull request checks, enter the queue without a human
+  approval under the existing review bypass, and merge in order without
+  rebasing the second branch. A direct Renovate merge is refused. A recipe
+  bump needs a successful renders proof; a failing one stays out of `main`.
+  With `platformAutomerge: true`, a pending, missing or failed applicable
+  pull request check such as `sandbox-advisories` prevents enqueue or merge.
+  A third-party entry and a change to gate policy still need their existing
+  approvals. Repeat with a queued change to the gate workflow and a forged
+  successful `gate`, `renders` or `pr-checks` from GitHub Actions. Neither
+  can supply the required App checks. When `main` changes while a candidate
+  waits, the result for the old candidate cannot authorize the new one.
+  Check: manual: observe
+  the pull request and queue check SHAs, App identities, gate base commits,
+  denied merges and resulting `main` history. Not run: the private test
+  repository did not support rulesets on the Free plan.
 
 - CI-7: The `specs` job MUST fail when the specs define an ID more than
   once.
