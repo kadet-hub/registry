@@ -496,6 +496,15 @@ unused.
     opens and closes
   - Since: #309
 
+- CAT-9i: Opening the narrow site menu MUST move focus to its first
+  link so forward keyboard navigation follows the revealed navigation.
+  Escape MUST close the open More disclosure before the outer menu and
+  return focus to the control that opened it. A closed menu's links MUST
+  be absent from the tab order.
+
+  - Test: `catalog/browser.mjs` (CAT-9i)
+  - Since: this change
+
 - CAT-9d: Below 48rem the tag chips of `/generators/` MUST be collapsed
   behind a "Filter by tag" button that counts the selected tags.
 

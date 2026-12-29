@@ -545,6 +545,23 @@ screen readers left the name out.
   - Test: `catalog/test_catalog.py` (`Playground.test_project_files_are_a_named_group`)
   - Since: this change
 
+- PG-32: The playground MUST keep edits to every file of each example in
+  memory until the page is reloaded, including when switching examples
+  during worker loading or after an unsuccessful compile.
+
+  - Test: `browser.mjs` (PG-32)
+  - Since: this change
+
+- PG-33: Editing a file or changing the example or backend MUST invalidate
+  the compiled output, log and parameter sources. The page MUST hide those
+  results while they are invalid and announce that a compile is needed or
+  underway. Only the result of the latest compile of the current inputs
+  may restore them, including after a failed compile. During worker loading,
+  the loading status stays visible (PG-27).
+
+  - Test: `browser.mjs` (PG-33)
+  - Since: this change
+
 ## Verification
 
 - AC-40 (PG-1, PG-2, PG-5, PG-6, PG-12): the `playground` workflow builds the
