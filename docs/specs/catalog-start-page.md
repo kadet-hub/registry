@@ -275,6 +275,13 @@ CAT-62, CAT-63, CAT-65.
     manual: 393 by 852 px, the search field on the first screen
   - Since: #710
 
+- CAT-67n: The start page MUST fit a 320 CSS px viewport without document
+  horizontal scrolling, including the hero and its search controls, both
+  with normal text and at 200% text size.
+
+  - Test: `catalog/browser.mjs` (CAT-67n)
+  - Since: #866
+
 ## The live edit
 
 The example sets `bucket` and `region` once, in the target, and both

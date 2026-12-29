@@ -1,8 +1,10 @@
-// The playground page (PG-4, PG-9, PG-11, PG-15 to PG-19, PG-26 to PG-28, PG-30). Nothing loads until
+// The playground page (PG-4, PG-9, PG-11, PG-15 to PG-19, PG-26 to PG-28, PG-30, PG-32, PG-33). Nothing loads until
 // the visitor starts it; then a module worker compiles with Kapitan in Pyodide.
 const $ = (id) => document.getElementById(id);
 const app = $("pg-app");
 let worker, examples, current, files = {}, path = "", runs = 0, prov = null, syntax, ready = false;
+const drafts = new Map();
+let revision = 0, requestedRevision = 0;
 
 // PG-30: a failed compile or start is shown as a warning.
 const status = (text, failed = false) => {
@@ -13,7 +15,6 @@ const status = (text, failed = false) => {
 const editable = (p) => !p.startsWith("lib/") && /\.(ya?ml|py|j2|md|txt|json)$/.test(p) && !/(^|\/)(README\.md|LICENSE)$/.test(p);
 
 function show(p) {
-  if (path) files[path] = $("pg-editor").value;
   path = p;
   $("pg-editor").value = files[p];
   $("pg-editor-label").textContent = p;
@@ -22,8 +23,8 @@ function show(p) {
 
 function load(name) {
   current = examples.examples.find((e) => e.name === name);
-  files = structuredClone(current.files);
-  path = "";
+  if (!drafts.has(name)) drafts.set(name, structuredClone(current.files));
+  files = drafts.get(name);
   $("pg-description").textContent = current.description;
   $("pg-backend").value = current.backends[0];
   $("pg-tested").textContent = current.backends.join(" and ");
@@ -48,19 +49,38 @@ function load(name) {
   show(Object.keys(files).filter(editable).find((p) => p.startsWith("inventory/targets/")));
 }
 
+// All three views describe the same inputs; hide them together until those inputs compile.
+function hideResults() {
+  $("pg-outputs").hidden = true;
+  $("pg-log").hidden = true;
+  $("pg-prov").hidden = true;
+}
+
+function invalidate() {
+  revision++;
+  hideResults();
+  if (ready) {
+    $("pg-compile").disabled = false;
+    status("Inputs changed. Compile to see updated output.");
+  }
+}
+
 function compile() {
   if (!ready) return; // PG-27: the worker compiles once it is ready, with what is selected then
-  if (path) files[path] = $("pg-editor").value;
   const project = { ...files };
   for (const l of current.libs) {
     for (const [p, text] of Object.entries(examples.libs[l.key])) project[`${l.dir}/${p}`] = text;
   }
+  hideResults();
+  requestedRevision = revision;
   $("pg-compile").disabled = true;
   status("Compiling...");
   worker.postMessage({ id: ++runs, files: project, backend: $("pg-backend").value });
 }
 
 function result(data) {
+  if (data.id !== runs || requestedRevision !== revision) return;
+  $("pg-outputs").hidden = false;
   $("pg-compile").disabled = false;
   const names = Object.keys(data.out);
   status(data.code === 0 ? `Compiled ${names.length} files.` : "The compile failed; Kapitan's log is below.", data.code !== 0);
@@ -205,8 +225,12 @@ async function start() {
 }
 
 $("pg-start").addEventListener("click", start);
-$("pg-example").addEventListener("change", (e) => { load(e.target.value); compile(); });
-$("pg-backend").addEventListener("change", compile);
+$("pg-example").addEventListener("change", (e) => { load(e.target.value); invalidate(); compile(); });
+$("pg-backend").addEventListener("change", () => { invalidate(); compile(); });
+$("pg-editor").addEventListener("input", (e) => {
+  files[path] = e.target.value;
+  invalidate();
+});
 $("pg-compile").addEventListener("click", compile);
 $("pg-target").addEventListener("change", showTarget);
 $("pg-search").addEventListener("input", showParams);
