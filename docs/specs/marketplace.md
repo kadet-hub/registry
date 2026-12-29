@@ -125,9 +125,10 @@ the build job (RISK-10).
   validate each pull request against its own current base.
 
   A dedicated GitHub App reports the trusted check results for both pull
-  request and queue commits. Its checks must be required with the App as
-  their expected source (GI-5). The App has only check-writing and the read
-  permissions it needs. Its credential stays in a `main`-only environment
+  request and queue commits. The required `gate`, `renders` and `pr-checks`
+  contexts use the App as their sole expected source (GI-5, REV-5). The App
+  has only check-writing and the read permissions it needs. Its credential
+  stays in a `main`-only environment
   (GI-15), in a reporting job separate from the gate jobs. The trusted
   workflow consumes neither artifacts nor conclusions from the signal
   workflow. This prevents a queued workflow from supplying its own passing
@@ -137,10 +138,14 @@ the build job (RISK-10).
   the strict up-to-date check. Renovate must have no bypass of that ruleset.
   Its review bypass stays limited to the review ruleset,
   and REV-4 and REV-5 continue to govern which pull requests may merge.
-  The queue must preserve all required checks and Renovate must still wait
-  for every pull request check. The existing `platformAutomerge: false`
-  setting permits Renovate to attempt an enqueue after a refused direct
-  merge ([Renovate merge queue documentation](https://docs.renovatebot.com/key-concepts/automerge/#github-merge-queue)).
+  At queue activation, eligible Renovate automerges switch to
+  `platformAutomerge: true`, so GitHub auto-merge enqueues them
+  ([Renovate merge queue documentation](https://docs.renovatebot.com/key-concepts/automerge/#github-merge-queue)).
+  GitHub waits for required checks, so the App's required `pr-checks`
+  result must enforce REV-5's all-checks requirement before enqueue and
+  again on the queue candidate. AC-17 must demonstrate enqueueing with
+  the existing review bypass. The bypass remains in `pull_request` mode
+  and allows no direct push to `main`.
 
   GitHub permits organization-owned public repositories to use the queue;
   private repositories require Enterprise Cloud ([GitHub merge queue documentation](https://docs.github.com/en/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)).
@@ -646,11 +651,14 @@ cover none of the changed files.
   approval under the existing review bypass, and merge in order without
   rebasing the second branch. A direct Renovate merge is refused. A recipe
   bump needs a successful renders proof; a failing one stays out of `main`.
+  With `platformAutomerge: true`, a pending, missing or failed applicable
+  pull request check such as `sandbox-advisories` prevents enqueue or merge.
   A third-party entry and a change to gate policy still need their existing
   approvals. Repeat with a queued change to the gate workflow and a forged
-  successful check from a queued workflow. Neither can supply the required
-  App check. When `main` changes while a candidate waits, the result for
-  the old candidate cannot authorize the new one. Check: manual: observe
+  successful `gate`, `renders` or `pr-checks` from GitHub Actions. Neither
+  can supply the required App checks. When `main` changes while a candidate
+  waits, the result for the old candidate cannot authorize the new one.
+  Check: manual: observe
   the pull request and queue check SHAs, App identities, gate base commits,
   denied merges and resulting `main` history. Not run: the private test
   repository did not support rulesets on the Free plan.

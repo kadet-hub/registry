@@ -58,16 +58,21 @@ read-only token and no secrets.
 Maintainers are the GitHub numeric user IDs in `policy/maintainers.txt`,
 which only a maintainer pull request changes (GI-2, REV-1).
 
-- GI-1: Every job of the gate workflow MUST check out
-  `pull_request.base.sha` and MUST NOT check out or execute pull request
-  content. It reads the changed entry file through the API, parses it with a
-  safe YAML loader and validates it against `policy/entry.schema.json`.
+- GI-1: Every job of the gate workflow MUST check out the verified base
+  commit and MUST NOT check out or execute pull request or queue candidate
+  content. The base is `pull_request.base.sha` until queue activation under
+  DEC-14, then independently verified for the pull request or queue
+  candidate by the trusted workflow. The gate reads the changed entry file
+  through the API, parses it with a safe YAML loader and validates it against
+  `policy/entry.schema.json`.
 
-  The workflow file itself comes from the merge commit, as for every
-  `pull_request` workflow. Gate integrity says what covers it.
+  Until queue activation the workflow file itself comes from the merge
+  commit, as for every `pull_request` workflow. Gate integrity says what
+  covers it.
 
   - Test: manual: AC-9 run on #9 (2026-10-08, `pull_request_target`);
-    workflow job `gate` on the pull request that moved it to `pull_request`
+    workflow job `gate` on the pull request that moved it to `pull_request`;
+    queue activation: AC-17
   - Since: #8; `pull_request` and the base checkout: this change
 
 - GI-2: A pull request from a non-maintainer MUST add or modify exactly one
@@ -120,10 +125,21 @@ which only a maintainer pull request changes (GI-2, REV-1).
   - Test: none (partial: `gate-comment.yml` job permissions)
   - Since: #12; `renders`: #389; `workflow_run`: this change
 
-- GI-5: The required status checks MUST be the `gate.yml` jobs `gate`
-  and `renders` (REC-9) with GitHub Actions as expected source. A fork
-  workflow reporting a check of either name MUST NOT make a pull request
-  mergeable without the code owner's approval (AC-9).
+- GI-5: Until queue activation under DEC-14, the required status checks
+  MUST be the `gate.yml` jobs `gate` and `renders` (REC-9) with GitHub
+  Actions as expected source. A fork workflow reporting a check of either
+  name MUST NOT make a pull request mergeable without the code owner's
+  approval (AC-9).
+
+  For queue activation under DEC-14, the `gate`, `renders` and `pr-checks`
+  (REV-5) required contexts MUST use the dedicated GitHub App as their
+  sole expected source, for pull request heads and queue candidate SHAs
+  alike. The live ruleset and `.github/ruleset.json` (or its replacement
+  queue ruleset file) must replace `integration_id: 15368` for `gate` and
+  `renders` with the App's integration ID and require `pr-checks` from
+  that same App. A workflow reporting any of these names through GitHub
+  Actions MUST NOT satisfy an App requirement, even if it runs within
+  this repository on a queue candidate. AC-17 must pass before activation.
 
   Under `pull_request_target` a fork could not report such a check in this
   repository at all, and a maintainer's approval left the pull request
@@ -136,7 +152,7 @@ which only a maintainer pull request changes (GI-2, REV-1).
   decides alone.
 
   - Test: manual: AC-9 run on #9 (2026-10-08) (partial: not repeated for
-    `renders`, not repeated for `pull_request`)
+    `renders`, not repeated for `pull_request`); queue activation: AC-17
   - Since: #8; `renders`: #389; `pull_request`: this change
 
 - GI-6a: Every download of a tool in `.github/` MUST be tried again when it
@@ -486,16 +502,19 @@ exceptions, capability changes, the output diff (SEC-13) and a compare link
 from the previously approved SHA to the new one. The maintainer reviews the
 code diff and the output diff, not only the verdict.
 
-- REV-1: A ruleset on `main` MUST require a pull request with one approval
+- REV-1: Rulesets on `main` MUST require a pull request with one approval
   from someone other than the last pusher, dismiss approvals on new pushes,
   require code owner review for `.github/`, `policy/`, `gate/`, `scan/` and
   `sandbox/`, require the gate checks (GI-5) on a branch up to date with
-  `main` (DEC-14), and block force pushes and deletion. The organization
+  `main` until queue activation under DEC-14, then on the verified queue
+  candidate, and block force pushes and deletion. The organization
   MUST require two-factor authentication. The maintainer's own pull
   requests use the admin bypass (RISK-1). Renovate has a bypass in
-  `pull_request` mode for REV-5. No other actor may have one.
+  `pull_request` mode for REV-5. On queue activation this bypass MUST apply
+  only to the review ruleset, leaving the queue and status-check ruleset
+  enforced for Renovate. No other actor may have one.
 
-  - Test: manual: `gh api repos/kadet-hub/registry/rulesets` matches `.github/ruleset.json`
+  - Test: manual: `gh api repos/kadet-hub/registry/rulesets` matches `.github/ruleset.json`; queue activation: AC-17
   - Since: #10; `renders`: #389; no other bypass: #837
 
 - REV-2: The gate MUST post the comment described above on every pull request
@@ -581,10 +600,27 @@ code diff and the output diff, not only the verdict.
   Action, or an entry bump (REG-7). None of these exceptions covers an entry
   bump to a new version of kadet-hub/generators or kadet-hub/recipes.
 
-  Renovate merges without GitHub's auto-merge (`platformAutomerge: false`),
+  Until queue activation under DEC-14, Renovate merges without GitHub's
+  auto-merge (`platformAutomerge: false`),
   so it waits for every check, including the ones the ruleset does not
   require such as `sandbox-advisories`. It merges through its bypass of the
   `main` ruleset, which is in `pull_request` mode and allows no direct push.
+
+  On queue activation, eligible Renovate automerges MUST use
+  `platformAutomerge: true` and be subject to the queue and status-check
+  ruleset. GitHub auto-merge waits for required checks, so the trusted App's
+  required `pr-checks` check MUST verify that every applicable pull request
+  check other than the App's own required checks has passed or been skipped
+  as expected. The trusted workflow identifies expected checks from the
+  base commit's workflow definitions and verifies their workflow identity,
+  event, repository and exact pull request head through the GitHub API. It
+  also checks any other reported checks on that head. A missing, pending,
+  cancelled, unexpectedly skipped or
+  failed check cannot produce a passing `pr-checks`. It rechecks the same
+  pull request head when reporting on the queue candidate SHA. AC-17 must
+  demonstrate that GitHub auto-merge enqueues with the retained review
+  bypass and that Renovate cannot directly merge or push to `main`.
+
   A bump of a third party's entry publishes a new version nobody here has
   read, which DEC-3 leaves to a maintainer. In kadet-hub/generators and
   kadet-hub/recipes the change was approved in its own pull request. Only
@@ -599,7 +635,7 @@ code diff and the output diff, not only the verdict.
   days of release age still apply to everything else that reports a release
   timestamp.
 
-  - Test: manual: `renovate.json` `automerge` rules; `gh api repos/kadet-hub/registry/rulesets` lists Integration 2740 with `bypass_mode: pull_request` on `main`; `release tags` in `gh api repos/kadet-hub/recipes/rulesets` and `gh api repos/kadet-hub/generators/rulesets` has the rules `update` and `deletion` and no bypass
+  - Test: manual: `renovate.json` `automerge` rules; `gh api repos/kadet-hub/registry/rulesets` lists Integration 2740 with `bypass_mode: pull_request` on `main`; `release tags` in `gh api repos/kadet-hub/recipes/rulesets` and `gh api repos/kadet-hub/generators/rulesets` has the rules `update` and `deletion` and no bypass; queue activation: AC-17
   - Since: #441; entry bumps from kadet-hub's own repositories: this change
 
 - REV-6: README.md MUST say how changes are reviewed: that `neat-bot` is
