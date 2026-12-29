@@ -1,4 +1,4 @@
-// PG-3, PG-7 to PG-10, PG-15, PG-17 to PG-19, PG-21 to PG-24, PG-26 to PG-28, PG-30 in a browser: node browser.mjs <built site dir>
+// PG-3, PG-7 to PG-10, PG-15, PG-17 to PG-19, PG-21 to PG-24, PG-26 to PG-28, PG-30, PG-32, PG-33 in a browser: node browser.mjs <built site dir>
 // Serves the site, opens /playground/ in Chrome ($CHROME, default
 // /usr/bin/google-chrome) and exits 1 on any finding.
 import { createServer } from "node:http";
@@ -45,6 +45,21 @@ const step = async (runs, label) => {
 
 try {
   if (await csp(`${origin}/playground/`) !== await csp(`${origin}/`)) fail("PG-7: the page's CSP differs from the home page's");
+  // Observe worker replies even when the page discards them as outdated (PG-33).
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (data) {
+      this.addEventListener("message", function received(event) {
+        if (event.data.id !== data.id) return;
+        document.body.dataset.pgReceived = String(data.id);
+        if (document.body.dataset.pgRuns === String(data.id)) {
+          document.body.dataset.pgAccepted = `${document.body.dataset.pgAccepted || ""} ${data.id}`;
+        }
+        this.removeEventListener("message", received);
+      });
+      return post.call(this, data);
+    };
+  });
   await page.goto(`${origin}/playground/`);
   await page.waitForTimeout(1000);
   if (requests.some((u) => /\/playground\/(pyodide|prism)\/|\/(worker|syntax)\.js$/.test(u))) fail("PG-9, PG-24: Pyodide or Prism loaded before the start");
@@ -64,12 +79,23 @@ try {
     const $ = (id) => document.getElementById(id);
     const seen = { ready: !!document.body.dataset.pgReady, disabled: $("pg-compile").disabled, progress: $("pg-progress")?.checkVisibility() ?? false };
     $("pg-editor").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true }));
-    return { ...seen, status: $("pg-status").textContent };
+    const editor = $("pg-editor"), original = editor.value;
+    const select = $("pg-example");
+    const change = (index) => { select.selectedIndex = index; select.dispatchEvent(new Event("change")); };
+    const edit = (value) => { editor.value = value; editor.dispatchEvent(new Event("input")); };
+    const draft = original + "\n# edited while loading";
+    edit(draft);
+    change(1);
+    const switched = $("pg-editor").value !== draft;
+    change(0);
+    const kept = $("pg-editor").value === draft;
+    return { ...seen, switched, kept, status: $("pg-status").textContent };
   });
   release();
   if (early.ready) fail("PG-27, PG-28: the worker was ready although Pyodide was held back");
   if (!early.disabled) fail("PG-27: Compile is enabled before the worker is ready");
   if (!early.progress) fail("PG-28: no progress bar while the worker loads");
+  if (!early.switched || !early.kept || !early.status.startsWith("Loading")) fail("PG-27, PG-32: switching while loading loses edits or loading status");
   // An extra compile would shift every run number the steps below wait for.
   if (early.status.startsWith("Compiling")) throw new Error("PG-27: Ctrl+Enter compiled before the worker was ready");
   const options = await page.$$eval("#pg-example option", (os) => os.map((o) => o.value));
@@ -77,6 +103,7 @@ try {
   let r = await step(runs, options[0]);
   console.log(`first output ${((Date.now() - t0) / 1000).toFixed(1)} s after the start`);
   if (r.exit !== "0" || r.files === 0) fail(`${options[0]}: no output`);
+  if (!(await page.inputValue("#pg-editor")).endsWith("\n# edited while loading")) fail("PG-32: draft was lost when the worker became ready");
   if (await page.isVisible("#pg-progress")) fail("PG-28: the progress bar stays after the worker is ready");
   if (await page.$eval("#pg-status", (s) => s.classList.contains("warning"))) fail("PG-30: a successful compile is shown as a warning");
   // The first example is basics: dev lists apps.web, which lists common, and each sets app.replicas.
@@ -103,11 +130,75 @@ try {
   });
   console.log(`highlighted ${shaded.lines} lines of YAML in ${shaded.ms.toFixed(1)} ms`);
   if (!shaded.kept) fail("PG-23: highlighting changed an output's text or left it plain");
+  // PG-32, PG-33: keep edits in two files, invalidate all three result views immediately,
+  // and compile the retained project when returning to the example.
+  const target = '#pg-files button[data-path="inventory/targets/dev.yml"]';
+  const common = '#pg-files button[data-path="inventory/classes/common.yml"]';
+  const original = await page.inputValue("#pg-editor");
+  const edited = original.replace("replicas: 3", "replicas: 5");
+  const stale = async () => {
+    if (!(await page.textContent("#pg-status")).includes("Inputs changed") ||
+        await page.isVisible("#pg-outputs") || await page.isVisible("#pg-log") || await page.isVisible("#pg-prov")) fail("PG-33: outdated output, log or trace is still presented");
+  };
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.fill("#pg-editor", edited);
+  await stale();
+  await page.click(common);
+  const second = (await page.inputValue("#pg-editor")) + "\n# retain the second file\n";
+  await page.fill("#pg-editor", second);
+  await page.selectOption("#pg-example", options[1]);
+  await page.selectOption("#pg-example", options[0]);
+  runs += 2;
+  r = await step(runs, "returned to edited example");
+  if (r.exit !== "0" || !(await page.textContent("#pg-outputs")).includes("5 replicas")) fail("PG-32: returned example did not compile the edit");
+  if (await page.inputValue("#pg-editor") !== edited) fail("PG-32: target edit was lost");
+  await page.click(common);
+  if (await page.inputValue("#pg-editor") !== second) fail("PG-32: second file edit was lost");
+  await page.click(target);
+  // Start a compile and immediately edit before its reply can be handled.
+  await page.evaluate(() => {
+    const editor = document.getElementById("pg-editor");
+    document.getElementById("pg-compile").click();
+    editor.value = "classes: [invalid";
+    editor.dispatchEvent(new Event("input"));
+  });
+  await page.waitForSelector(`body[data-pg-received="${++runs}"]`, { timeout: 600000 });
+  await stale();
+  await page.selectOption("#pg-example", options[1]);
+  await page.selectOption("#pg-example", options[0]);
+  runs += 2;
+  r = await step(runs, "returned to invalid edit");
+  if (r.exit === "0" || await page.inputValue("#pg-editor") !== "classes: [invalid" || !(await page.isVisible("#pg-log"))) fail("PG-32, PG-33: invalid edit or its error was lost");
+  await page.fill("#pg-editor", original);
+  await stale();
+  await page.fill("#pg-editor", edited);
+  await stale();
+  await page.press("#pg-editor", "Control+Enter");
+  r = await step(++runs, "recovered edited example");
+  if (r.exit !== "0" || !(await page.textContent("#pg-outputs")).includes("5 replicas") || !(await page.isVisible("#pg-prov"))) fail("PG-33: edit did not compile with current output and trace");
+  await page.fill("#pg-search", "app.replicas");
+  if (!(await page.textContent("#pg-params")).includes("final dev (target) 5")) fail("PG-33: trace does not match the edited target");
+  await page.fill("#pg-search", "");
+  await page.setViewportSize({ width: 1280, height: 720 });
   for (const name of options.slice(1)) {
     await page.selectOption("#pg-example", name);
     r = await step(++runs, name);
     if (r.exit !== "0" || r.files === 0) fail(`${name}: no output`);
     if (!(await page.isVisible("#pg-params details")) || await page.isVisible("#pg-prov-warning")) fail(`PG-17, PG-19: ${name}: no trace, or it differs`);
+    if (name === options[1]) {
+      // Queue two backend changes in the same event turn; only the last may render.
+      await page.evaluate(() => {
+        const backend = document.getElementById("pg-backend");
+        for (const value of ["reclass", "omegaconf"]) {
+          backend.value = value;
+          backend.dispatchEvent(new Event("change"));
+        }
+      });
+      runs += 2;
+      r = await step(runs, "rapid backend changes");
+      const accepted = (await page.getAttribute("body", "data-pg-accepted")).split(" ");
+      if (accepted.includes(String(runs - 1)) || r.exit !== "0" || await page.textContent("#pg-prov-backend") !== "omegaconf") fail("PG-33: stale backend output or trace");
+    }
     if (name === "terraform") {
       const outs = await page.$$eval("#pg-outputs summary", (ss) => ss.map((s) => s.textContent));
       if (!outs.length || !outs.every((o) => o.endsWith(".tf.json"))) fail(`PG-21: terraform output ${outs.join(", ")}`);

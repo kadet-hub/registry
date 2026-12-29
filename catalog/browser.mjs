@@ -1,4 +1,4 @@
-// AC-50 and the rendered checks of CAT-9f, CAT-9h, CAT-25a, CAT-35c, CAT-54, CAT-71b, CAT-76 and CAT-79: node browser.mjs <built site dir> [<screenshot dir>]
+// AC-50 and the rendered checks of CAT-9f, CAT-9h, CAT-9i, CAT-25a, CAT-35c, CAT-54, CAT-67n, CAT-71b, CAT-76 and CAT-79: node browser.mjs <built site dir> [<screenshot dir>]
 // Serves the site as http://kadet-hub.test, opens one page of every page type in Chrome ($CHROME, default
 // /usr/bin/google-chrome) in the light and the dark theme, writes the 20 screenshots of AC-50 when a directory is given,
 // and exits 1 on any finding. playwright-core is the one catalog/playground/package.json pins.
@@ -200,6 +200,54 @@ try {
         await context.close();
       }
     }
+  }
+
+  // CAT-9i, CAT-67n: the smallest viewport fits the full start page, and the keyboard
+  // enters the navigation when it opens. The menu is closed at first, even at 768px.
+  for (const width of [320, 375, 768, 1440]) {
+    const { context, page } = await open("/", { width, reducedMotion: "reduce" });
+    const fit = await page.evaluate(() => {
+      const { clientWidth, scrollWidth } = document.documentElement;
+      const search = document.querySelector(".find").getBoundingClientRect();
+      const button = document.querySelector(".find button").getBoundingClientRect();
+      const input = document.querySelector(".find input").getBoundingClientRect();
+      return scrollWidth === clientWidth && search.right <= clientWidth && button.right <= search.right &&
+        input.width >= 24 && input.height >= 44 && button.height >= 44;
+    });
+    if (!fit) fail(`CAT-67n: start page or search overflows at ${width}px`);
+    const menu = page.locator("#menu"), nav = page.locator("#site-nav");
+    if (width <= 768) {
+      if (await nav.isVisible()) fail(`CAT-9i: closed menu is visible at ${width}px`);
+      // The nav precedes both buttons in DOM order, so start on the brand to test its closed tab stops.
+      await page.locator("header.site .brand").focus();
+      await page.keyboard.press("Tab");
+      if (await page.evaluate(() => document.activeElement.id) !== "theme") fail(`CAT-9i: hidden menu interrupts focus from brand to theme at ${width}px`);
+      await page.keyboard.press("Tab");
+      if (await page.evaluate(() => document.activeElement.id) !== "menu") fail(`CAT-9i: focus did not reach closed menu button at ${width}px`);
+      await menu.focus();
+      await page.keyboard.press("Enter");
+      for (const label of ["Quickstart", "Generators", "Recipes", "Stacks", "Guides", "More"]) {
+        if (await page.evaluate(() => document.activeElement.textContent) !== label) fail(`CAT-9i: focus did not reach ${label} at ${width}px`);
+        if (label !== "More") await page.keyboard.press("Tab");
+      }
+      await page.keyboard.press("Shift+Tab");
+      if (await page.evaluate(() => document.activeElement.textContent) !== "Guides") fail(`CAT-9i: reverse focus order at ${width}px`);
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Escape");
+      if (await page.locator(".nav-more[open]").count() !== 0 || await menu.getAttribute("aria-expanded") !== "true" ||
+          await page.evaluate(() => document.activeElement.textContent) !== "More") fail(`CAT-9i: Escape did not close More first at ${width}px`);
+      await page.keyboard.press("Escape");
+      if (await nav.isVisible() || await page.evaluate(() => document.activeElement.id) !== "menu") fail(`CAT-9i: Escape did not restore menu focus at ${width}px`);
+      await page.keyboard.press("Enter");
+      if (await page.evaluate(() => document.activeElement.textContent) !== "Quickstart") fail(`CAT-9i: repeat open at ${width}px`);
+    } else if (await menu.isVisible() || !(await nav.isVisible())) fail("CAT-9i: desktop navigation is hidden");
+    if (width === 320) {
+      await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+      if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) fail("CAT-67n: start page overflows at 320px with 200% text");
+    }
+    await context.close();
   }
 
   // CAT-25a: a query reaches the counter neither as the page counted nor as the next page's referrer. The fixture's

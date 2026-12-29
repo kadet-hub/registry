@@ -2797,6 +2797,7 @@ class Site(unittest.TestCase):
             with open(os.path.join(out, "style.css"), "a", encoding="utf-8") as f:
                 f.write("/* a note */\n")
             css = os.path.getsize(os.path.join(out, "style.css")) + os.path.getsize(os.path.join(out, "extra.css"))
+            js = sum(os.path.getsize(os.path.join(out, name)) for name in ("theme.js", "site.js", "count.js", "big.js"))
             with open(os.path.join(out, "extra.css"), "rb") as f:
                 packed = len(gzip.compress(f.read(), 9))
             short = "How kadet-hub.org handles personal data: no cookies, nothing from other origins."
@@ -2856,7 +2857,7 @@ class Site(unittest.TestCase):
             "CAT-11u: privacy/index.html: font from https://fonts.example.org in extra.css",
             "CAT-11u: privacy/index.html: script from https://cdn.example.org",
             f"CAT-11u: privacy/index.html: loads {css} bytes of css, more than the budget of 100000",
-            "CAT-11u: privacy/index.html: loads 51778 bytes of js, more than the budget of 46000",
+            f"CAT-11u: privacy/index.html: loads {js} bytes of js, more than the budget of 46000",
             "CAT-11t: quickstart/index.html: no TechArticle JSON-LD",
             "CAT-11w: guides/helm-vs-terraform/index.html: linked from 1 other page, not two",
             "CAT-11w: guides/verify-oci/index.html: linked from 1 other page, not two",  # the home page's link is gone (CAT-67k)

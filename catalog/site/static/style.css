@@ -158,10 +158,10 @@ button.link { padding: 0; border: 0; background: none; color: var(--accent); fon
 main:has(> .home-hero) { max-width: none; padding-inline: 0; }
 .wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 16px; }
 @media (min-width: 48rem) { .wrap { padding-inline: 24px; } }
-.home-hero { display: grid; gap: 1.5rem 3.5rem; align-items: end; padding-block: 2rem 1.75rem; }
+.home-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem 3.5rem; align-items: end; padding-block: 2rem 1.75rem; }
 .home-hero h1 { margin: 0; font-size: clamp(1.9rem, 1.05rem + 2.4vw, 2.9rem); line-height: 1.08; letter-spacing: -.03em; text-wrap: balance; }
-.nb { white-space: nowrap; }
-.hero-side { display: grid; gap: 1rem; }
+.nb { display: inline-block; max-width: 100%; }
+.hero-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .hero-side .lead { margin: 0; max-width: none; text-wrap: pretty; }
 .hero-side .disclaimer { margin: 0; }
 @media (min-width: 62rem) { .home-hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }

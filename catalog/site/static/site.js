@@ -24,7 +24,11 @@ const setMenu = (open) => {
 };
 menuButton.hidden = false;
 setMenu(false);
-menuButton.addEventListener("click", () => setMenu(header.dataset.menu === "closed"));
+menuButton.addEventListener("click", () => {
+  const open = header.dataset.menu === "closed";
+  setMenu(open);
+  if (open) header.querySelector("nav a").focus();
+});
 // CAT-63a: the open "More" disclosure closes on Escape, before the menu around it, and when focus leaves it.
 const more = header.querySelector(".nav-more");
 header.addEventListener("keydown", (e) => {
