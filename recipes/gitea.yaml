@@ -1,7 +1,7 @@
 source:
   repo: https://github.com/kadet-hub/recipes.git
   path: gitea
-  tag: gitea-v1.0.2
-  sha: deb1f40ed4e89a12cb8934f4d5dec991e13594b7
+  tag: gitea-v1.0.3
+  sha: 7d7abd43173ce21ac5f3b03c43f819d63f012634
 owners: [3042152]
 exceptions: []
