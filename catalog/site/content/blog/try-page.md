@@ -1,5 +1,5 @@
 ---
-title: "Kapitan without a cluster: one Docker command renders the manifests"
+title: "Kapitan without a cluster: one Docker command renders manifests"
 date: 2026-12-30
 tools: [Kubernetes]
 description: "Kapitan installs nothing. It compiles Kubernetes manifests and Terraform files from YAML, and you apply the files yourself."
