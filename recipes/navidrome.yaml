@@ -1,7 +1,7 @@
 source:
   repo: https://github.com/kadet-hub/recipes.git
   path: navidrome
-  tag: navidrome-v1.0.0
-  sha: ad1b429d5ed18712aca2d5213a8ba810dd4dfe29
+  tag: navidrome-v1.0.1
+  sha: 7d7abd43173ce21ac5f3b03c43f819d63f012634
 owners: [3042152]
 exceptions: []
